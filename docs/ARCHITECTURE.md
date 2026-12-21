@@ -309,6 +309,34 @@ więc nie ma osobnego kroku budowania pakietów.
     ustawienia domyślne. Po kliknięciu myszą przycisk oddaje fokus, żeby Spacja dalej
     prowadziła dialog.
 
+## Dopracowanie: obóz, ruiny, ekrany, zapis
+
+54. **Rekwizyty jako dane.** Obóz (ognisko, ławka, pień z siekierą, drogowskaz) i ruiny
+    (posadzka, ściany, łuk, kolumny, lis, gruz) są rozstawione ręcznie w
+    `scene/forest/props.ts`. Te same dane rysuje scena i z nich powstają kolizje, jak z
+    układem lasu. Silnik zna tylko okręgi, więc ściana to rząd zachodzących okręgów, a
+    rozmiary wzięto z wymiarów GLB. Posadzka i drobiazgi nie blokują, a trawa, kwiaty i krzaki
+    nie rosną pod rekwizytami. Ruiny stoją po dalekiej stronie placu, żeby kamera zawsze
+    widziała goblina. Wylot ścieżki zostaje wolny, co pilnują testy przejścia.
+55. **Ognisko jest jedynym światłem punktowym** (bez cieni). Zastąpiło stałe światło nad
+    polaną i migocze sumą wolnych sinusów. Płomień to model z pętlą `burn_loop`.
+56. **Wieko skrzyni czyta `shownRules`.** Otwiera się raz, gdy gracz zobaczy łup; w każdym
+    innym razie (restart, wczytany zapis) od razu stoi otwarte albo zamknięte.
+57. **Ekrany (GDD 12, etap 6).** `screenShown` w store wylicza ekran: tytułowy przed
+    startem i podsumowanie po ukończeniu questa, gdy rozmowa z leśniczym jest już zamknięta.
+    Na ekranie bohater stoi, a klawisze działają jak w dialogu (E, cyfry, Esc). Podsumowanie
+    liczy się ze stanu silnika (`game/screens/screens.ts`): sposób odzyskania amuletu wynika
+    z losu goblina. „Zostań w lesie” chowa podsumowanie na stałe, a „Nowa przygoda” i
+    restart po porażce wracają od razu do lasu, bez ekranu tytułowego.
+58. **Zapis w localStorage (`tiny-realms.save`).** Zapisywane są tylko zmienne części stanu
+    reguł, pozycja bohatera i to, czy zamknięto podsumowanie. Statystyki, maksymalne PŻ i
+    tabele łupów zawsze pochodzą z silnika. Odczyt przechodzi przez Zod i limity silnika
+    (PŻ, ilość przedmiotów, wersja zapisu). Zły zapis jest pomijany, a gra startuje od nowa.
+    Dialog ani rzut w toku nie są zapisywane. Hook `useGamePersistence` tylko słucha store:
+    zapisuje po każdej zmianie reguł, przy starcie i zamknięciu podsumowania, a także przy
+    ukryciu karty (aktualna pozycja). Poległy bohater kasuje zapis, żeby przeładowanie nie
+    cofało porażki. Ekran tytułowy proponuje „Kontynuuj” tylko po świeżym wczytaniu strony.
+
 ## Narzędzia
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Wersja 7.x nie jest jeszcze obsługiwana

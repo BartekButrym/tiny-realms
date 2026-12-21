@@ -711,3 +711,102 @@ kbd {
   border-color: #ffd68a;
   outline: none;
 }
+
+/* Title and quest-complete screens over the forest. */
+.screen {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, rgb(14 20 10 / 55%), rgb(6 9 5 / 88%));
+  pointer-events: auto;
+}
+
+.screen__card {
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  padding: 28px 32px 24px;
+  border: 1px solid #8a7348;
+  border-top: 3px solid #ffd68a;
+  border-radius: 10px;
+  background: linear-gradient(rgb(34 27 17 / 96%), rgb(22 17 11 / 96%));
+  box-shadow: 0 10px 40px rgb(0 0 0 / 55%);
+  color: #f3e6c4;
+  text-align: center;
+}
+
+.screen__title {
+  margin: 0;
+  color: #ffd68a;
+  font-size: 40px;
+  letter-spacing: 0.02em;
+}
+
+.screen__title--ending {
+  margin-bottom: 14px;
+  font-size: 26px;
+}
+
+.screen__subtitle {
+  margin: 2px 0 18px;
+  color: #c9b98f;
+  font-size: 18px;
+  font-style: italic;
+}
+
+.screen__text {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.screen__controls {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px 20px;
+  justify-content: center;
+  margin: 18px 0 22px;
+  color: #c9b98f;
+  font-size: 14px;
+}
+
+.screen__control {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.screen__control dt,
+.screen__control dd {
+  margin: 0;
+}
+
+.screen__start,
+.screen__choice {
+  padding: 8px 18px;
+  border: 1px solid #8a7348;
+  border-radius: 6px;
+  background: rgb(60 45 25 / 90%);
+  color: #f3e6c4;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.screen__start:hover,
+.screen__start:focus-visible,
+.screen__choice:hover,
+.screen__choice:focus-visible {
+  border-color: #ffd68a;
+  outline: none;
+}
+
+.screen__choices {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}

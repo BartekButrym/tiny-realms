@@ -1,11 +1,15 @@
 import { getInteractable } from '../game/interactables';
-import { isCombatShown, useGameStore } from '../store/gameStore';
+import { isCombatShown, screenShown, useGameStore } from '../store/gameStore';
 
 /** "E — Rozmawiaj · Leśniczy": shown while an object is in range and no dialogue is open. */
 export function InteractionPrompt() {
   const nearbyId = useGameStore((state) => state.nearbyInteractableId);
   const busy = useGameStore(
-    (state) => state.dialogue !== null || state.pendingRolls.length > 0 || isCombatShown(state),
+    (state) =>
+      state.dialogue !== null ||
+      state.pendingRolls.length > 0 ||
+      isCombatShown(state) ||
+      screenShown(state) !== null,
   );
 
   if (!nearbyId || busy) return null;

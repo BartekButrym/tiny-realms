@@ -25,6 +25,8 @@ import type {
   GameMasterResponse,
   GameMasterTrigger,
 } from '@tiny-realms/shared';
+import { clearSave, readSave, type LoadedGame } from '../game/save/saveGame';
+import type { ScreenId } from '../game/screens/screens';
 import { createGameMasterClient, type GameMasterClient } from '../api/gameMaster';
 import { combatChoices } from '../game/combat/combatView';
 import { conversationFor } from '../game/dialogue/conversations';
@@ -78,7 +80,7 @@ export type ShownEvents = { readonly id: number; readonly events: readonly GameE
 /** The die of the first pending roll is still tumbling, or already shows its face. */
 export type RollPhase = 'rolling' | 'settled';
 
-type GameStoreState = {
+export type GameStoreState = {
   /** The rules state. Only the engine (`applyAction`) produces new versions of it. */
   readonly rules: GameState;
   /** Randomness for the engine; replaced with a scripted one in tests. */
@@ -93,6 +95,12 @@ type GameStoreState = {
   readonly player: ActorMovement;
   /** The object E would interact with right now, or null when none is in range. */
   readonly nearbyInteractableId: InteractableId | null;
+  /** The title screen has been left. Before that the hero does not move. */
+  readonly started: boolean;
+  /** The adventure saved on an earlier visit, offered on the title screen; null once left. */
+  readonly savedGame: LoadedGame | null;
+  /** The quest-complete screen was closed to keep exploring; it does not come back. */
+  readonly endingDismissed: boolean;
   /** The open conversation, or null. While it is open the hero does not move. */
   readonly dialogue: DialogueState<InteractableId> | null;
   /**
@@ -139,6 +147,12 @@ type GameStoreState = {
   readonly applyItem: (itemId: ItemId) => void;
   /** Starts the adventure over: fresh rules state, hero back at the spawn point. */
   readonly restart: () => void;
+  /** Leaves the title screen for a new adventure (a saved one is dropped). */
+  readonly startAdventure: () => void;
+  /** Leaves the title screen where the saved adventure stopped. */
+  readonly continueAdventure: () => void;
+  /** Leaves the quest-complete screen to keep walking the forest. */
+  readonly dismissEnding: () => void;
   /** The die animation finished: show the face and the result. */
   readonly settleRoll: () => void;
   /** E/Space/click on the dice panel: reveal the result, or move on to the next roll. */
@@ -181,6 +195,25 @@ function logEntries(log: readonly LogEntry[], texts: readonly string[]): readonl
   return [...log, ...added].slice(-EVENT_LOG_SIZE);
 }
 
+/**
+ * The full screen on top of the game, if any: the title before the adventure starts, and the
+ * summary once the quest is completed, its last words have been read (no dialogue, no rolls)
+ * and the player has not chosen to stay in the forest.
+ */
+export function screenShown(
+  state: Pick<
+    GameStoreState,
+    'started' | 'endingDismissed' | 'shownRules' | 'dialogue' | 'pendingRolls'
+  >,
+): ScreenId | null {
+  if (!state.started) return 'title';
+  const completed = state.shownRules.quest.status === 'completed';
+  if (completed && !state.endingDismissed && !state.dialogue && state.pendingRolls.length === 0) {
+    return 'ending';
+  }
+  return null;
+}
+
 /** The combat panel is up: a fight is on, or its result is still on screen. */
 export function isCombatShown(state: Pick<GameStoreState, 'rules' | 'combatResult'>): boolean {
   return state.rules.combat !== null || state.combatResult !== null;
@@ -209,6 +242,9 @@ function initialState() {
     gmTranscript: [] as readonly GameMasterLine[],
     player: createActorMovement(PLAYER_SPAWN, PLAYER_SPAWN_FACING),
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
+    started: false,
+    savedGame: null as LoadedGame | null,
+    endingDismissed: false,
     dialogue: null,
     shownRules: rules,
     combatResult: null,
@@ -359,12 +395,18 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
   return {
     ...initialState(),
+    // Only a fresh page load offers the saved adventure; restarts do not.
+    savedGame: readSave(),
 
     movePlayer: (direction, deltaSeconds) => {
       const state = get();
       const { player: current, dialogue, nearbyInteractableId, rules, pendingRolls } = state;
       const busy =
-        dialogue !== null || pendingRolls.length > 0 || isCombatShown(state) || isGameOver(rules);
+        dialogue !== null ||
+        pendingRolls.length > 0 ||
+        isCombatShown(state) ||
+        isGameOver(rules) ||
+        screenShown(state) !== null;
       const next = stepMovement(
         current,
         busy ? STAND_STILL : direction,
@@ -381,6 +423,10 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     interact: () => {
+      if (screenShown(get())) {
+        get().advanceDialogue();
+        return;
+      }
       const { dialogue, player, rules, pendingRolls } = get();
       if (pendingRolls.length > 0) {
         get().advanceRoll();
@@ -413,6 +459,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     advanceDialogue: () => {
+      // E/Space/Enter on a full screen takes its first option.
+      if (screenShown(get())) {
+        get().chooseOption(0);
+        return;
+      }
       const { dialogue, pendingRolls, combatResult } = get();
       if (pendingRolls.length > 0) {
         get().advanceRoll();
@@ -435,6 +486,22 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
     chooseOption: (index) => {
       const state = get();
+      const screen = screenShown(state);
+      if (screen === 'title') {
+        const hasSave = state.savedGame !== null;
+        if (index === 0) {
+          if (hasSave) get().continueAdventure();
+          else get().startAdventure();
+        } else if (index === 1 && hasSave) {
+          get().startAdventure();
+        }
+        return;
+      }
+      if (screen === 'ending') {
+        if (index === 0) get().dismissEnding();
+        else if (index === 1) get().restart();
+        return;
+      }
       if (state.pendingRolls.length > 0) return;
       if (isCombatShown(state)) {
         chooseCombatOption(index);
@@ -503,6 +570,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     closeDialogue: () => {
+      // Escape leaves the ending to the forest; the title needs a start.
+      if (screenShown(get()) === 'ending') {
+        get().dismissEnding();
+        return;
+      }
       const { dialogue, rules, player, pendingRolls, combatResult } = get();
       if (pendingRolls.length > 0) {
         get().skipRolls();
@@ -526,7 +598,34 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     restart: () => {
       cancelGameMasterRequest();
       // A fresh adventure, with the same Game Master connection.
-      set({ ...initialState(), gameMaster: get().gameMaster });
+      // Straight back into the forest: the title is only shown once.
+      set({ ...initialState(), gameMaster: get().gameMaster, started: true });
+    },
+
+    startAdventure: () => {
+      if (get().started) return;
+      if (get().savedGame) clearSave();
+      set({ started: true, savedGame: null });
+    },
+
+    continueAdventure: () => {
+      const { started, savedGame } = get();
+      if (started || !savedGame) return;
+      const { rules, hero, endingDismissed } = savedGame;
+      const position = { x: hero.x, z: hero.z };
+      set({
+        rules,
+        shownRules: rules,
+        player: createActorMovement(position, hero.facing),
+        nearbyInteractableId: nearestInteractableId(position, rules),
+        endingDismissed,
+        started: true,
+        savedGame: null,
+      });
+    },
+
+    dismissEnding: () => {
+      set({ endingDismissed: true });
     },
 
     settleRoll: () => {

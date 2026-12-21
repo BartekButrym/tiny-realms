@@ -23,7 +23,7 @@ const ROCK_FOOTPRINT_RADIUS = [0.6, 0.79, 0.57, 0.57, 0.97] as const;
 const ROCK_COVERAGE = 0.85;
 
 /** Smallest collider: keeps the engine's sub-step size safe for tunnelling. */
-const MIN_OBSTACLE_RADIUS = 0.2;
+export const MIN_OBSTACLE_RADIUS = 0.2;
 
 function obstacle(p: Placement, radius: number): CircleObstacle {
   return { x: p.x, z: p.z, radius: Math.max(MIN_OBSTACLE_RADIUS, radius) };

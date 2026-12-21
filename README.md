@@ -10,6 +10,10 @@ questa i zdarzeń. Każdy rzut kością pokazuje animowany panel z modyfikatoram
 Działają skrzynia z łupem, trzy ścieżki zdobycia amuletu (perswazja, kradzież, walka
 turowa z własnym panelem i krótkimi animacjami) i porażka z restartem. Rozmowy z leśniczym i goblinem prowadzi AI Game
 Master, jeśli jest włączony (poniżej). Bez niego gra korzysta ze statycznych dialogów.
+Gra zaczyna się ekranem tytułowym, a kończy podsumowaniem questa. Na mapie są obóz z ogniskiem
+i ruiny. Postęp zapisuje się sam w przeglądarce (localStorage), a ekran tytułowy proponuje
+„Kontynuuj przygodę”. „Nowa przygoda” kasuje zapis; ręcznie można go usunąć, kasując klucz
+`tiny-realms.save` w narzędziach deweloperskich.
 
 ## Wymagania
 

@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { DoubleSide, type Mesh, type MeshBasicMaterial } from 'three';
 import { getInteractable } from '../../game/interactables';
-import { isCombatShown, useGameStore } from '../../store/gameStore';
+import { isCombatShown, screenShown, useGameStore } from '../../store/gameStore';
 
 /** Gap between the object's footprint and the ring, in map units. */
 const RING_GAP = 0.15;
@@ -17,7 +17,11 @@ export function InteractionMarker() {
   const nearbyId = useGameStore((state) => state.nearbyInteractableId);
   // Hidden together with the E hint: in a dialogue, on the dice panel and in a fight.
   const busy = useGameStore(
-    (state) => state.dialogue !== null || state.pendingRolls.length > 0 || isCombatShown(state),
+    (state) =>
+      state.dialogue !== null ||
+      state.pendingRolls.length > 0 ||
+      isCombatShown(state) ||
+      screenShown(state) !== null,
   );
   const ring = useRef<Mesh>(null);
   const material = useRef<MeshBasicMaterial>(null);

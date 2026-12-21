@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useGameAudio } from '../audio/useGameAudio';
 import { useAppStore } from '../store/appStore';
+import { useGamePersistence } from '../store/useGamePersistence';
+import { AdventureScreen } from '../ui/AdventureScreen';
 import { CombatPanel } from '../ui/CombatPanel';
 import { DiceRollPanel } from '../ui/DiceRollPanel';
 import { DialogueBox } from '../ui/DialogueBox';
@@ -21,6 +23,7 @@ export function App() {
 
   useInteractionKeys();
   useGameAudio();
+  useGamePersistence();
 
   return (
     <div className="app">
@@ -41,6 +44,7 @@ export function App() {
         <CombatPanel />
         <DiceRollPanel />
       </div>
+      <AdventureScreen />
     </div>
   );
 }

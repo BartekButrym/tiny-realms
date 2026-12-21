@@ -9,6 +9,7 @@ import { NATURE_MODELS } from '../scene/assets/natureModels';
 import { FOREST_INTERACTABLES, type ForestInteractable } from './interactables';
 import { createForestObstacles } from '../scene/forest/colliders';
 import { PLAYABLE_HALF_SIZE, generateForestLayout } from '../scene/forest/layout';
+import { PROP_PLACEMENTS, propObstacles } from '../scene/forest/props';
 
 /**
  * Map data of Forgotten Forest shared by the renderer and the movement rules: one
@@ -32,7 +33,10 @@ export const PLAYABLE_BOUNDS: Bounds = {
   maxZ: PLAYABLE_HALF_SIZE,
 };
 
-const FOREST_OBSTACLES = createForestObstacles(FOREST_LAYOUT, PLAYABLE_BOUNDS);
+const FOREST_OBSTACLES = [
+  ...createForestObstacles(FOREST_LAYOUT, PLAYABLE_BOUNDS),
+  ...propObstacles(PROP_PLACEMENTS),
+];
 
 function collisionMapWith(objects: readonly ForestInteractable[]): CollisionMap {
   return {
@@ -43,7 +47,7 @@ function collisionMapWith(objects: readonly ForestInteractable[]): CollisionMap 
 
 const WITHOUT_GOBLIN = FOREST_INTERACTABLES.filter((object) => object.id !== 'goblin');
 
-/** Trees and rocks from the layout, plus the NPCs and the chest, which block movement too. */
+/** Trees, rocks, the camp and the ruins, plus the NPCs and the chest, which block movement too. */
 export const FOREST_COLLISION_MAP: CollisionMap = collisionMapWith(FOREST_INTERACTABLES);
 const COLLISION_MAP_WITHOUT_GOBLIN: CollisionMap = collisionMapWith(WITHOUT_GOBLIN);
 

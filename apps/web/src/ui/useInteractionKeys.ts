@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { bindInteractionKeys, type InteractionCommand } from '../game/input/interactionKeys';
-import { isCombatShown, useGameStore } from '../store/gameStore';
+import { isCombatShown, screenShown, useGameStore } from '../store/gameStore';
 
 function runCommand(command: InteractionCommand): void {
   const game = useGameStore.getState();
@@ -28,9 +28,14 @@ export function useInteractionKeys(): void {
       bindInteractionKeys(
         window,
         () => {
-          // The dice and combat panels take the same keys as a dialogue.
+          // The dice and combat panels and the full screens take the same keys as a dialogue.
           const state = useGameStore.getState();
-          return state.dialogue !== null || state.pendingRolls.length > 0 || isCombatShown(state);
+          return (
+            state.dialogue !== null ||
+            state.pendingRolls.length > 0 ||
+            isCombatShown(state) ||
+            screenShown(state) !== null
+          );
         },
         runCommand,
       ),

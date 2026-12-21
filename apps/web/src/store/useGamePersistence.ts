@@ -1,0 +1,43 @@
+import { useEffect } from 'react';
+import { clearSave, shouldKeepSave, toSavedGame, writeSave } from '../game/save/saveGame';
+import { useGameStore, type GameStoreState } from './gameStore';
+
+function save(state: GameStoreState): void {
+  if (!state.started) return;
+  if (!shouldKeepSave(state.rules)) {
+    clearSave();
+    return;
+  }
+  const { position, facing } = state.player;
+  writeSave(toSavedGame(state.rules, { ...position, facing }, state.endingDismissed));
+}
+
+/**
+ * Keeps the adventure in localStorage: after every change of the rules state (each action),
+ * when the adventure starts or its ending is left, and when the page is hidden or closed (for
+ * the hero's latest position). It only reads the store; loading happens on the title screen.
+ */
+export function useGamePersistence(): void {
+  useEffect(() => {
+    const stop = useGameStore.subscribe((state, previous) => {
+      if (
+        state.rules !== previous.rules ||
+        state.started !== previous.started ||
+        state.endingDismissed !== previous.endingDismissed
+      ) {
+        save(state);
+      }
+    });
+    const saveNow = () => save(useGameStore.getState());
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') saveNow();
+    };
+    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      window.removeEventListener('pagehide', saveNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+}

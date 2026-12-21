@@ -38,7 +38,7 @@ Pełny katalog dostępnych modeli i dźwięków jest w [`ASSET_CATALOG.md`](./AS
 | `models/characters/hero-knight.glb` | `glTF/Knight_Male.gltf` (konwersja `npx @gltf-transform/cli copy`, wszystkie 17 klipów) | Ultimate Animated Character Pack | CC0 — ✔ *w grze* |
 | `models/characters/goblin.glb` | `glTF/Goblin_Male.gltf` (konwersja `npx @gltf-transform/cli copy`, wszystkie 17 klipów) | Ultimate Animated Character Pack | CC0 — ✔ *w grze* |
 | `models/characters/ranger-elf.glb` | `glTF/Elf.gltf` (konwersja `npx @gltf-transform/cli copy`, wszystkie 17 klipów) | Ultimate Animated Character Pack | CC0 — ✔ *w grze* |
-| `models/ruins/*.glb` (17 plików) | `OBJ/{Wall, Wall_Half, Wall_Broken, Wall_Overgrown, Wall_Double_Broken, Wall_ArchRound_Broken, Column_Round, Column_Round_Short, Floor_Standard, Floor_Squares, Bricks, Brick, Pot1_Broken, Statue_Fox, Skull, Torch, Bush_1x1}.obj` | Ultimate Modular Ruins Pack | CC0 |
+| `models/ruins/*.glb` (12 plików, nazwy w kebab-case) | `OBJ/{Wall, Wall_Half, Wall_Broken, Wall_Overgrown, Wall_ArchRound_Overgrown_Broken, Column_Round, Column_Round_Short, Floor_Standard, Bricks, Pot1_Broken, Statue_Fox, Skull}.obj` (konwersja `npx obj2gltf`, tylko kolory wierzchołków) | Ultimate Modular Ruins Pack | CC0 — ✔ *w grze* |
 | `models/nature/pine-trees.glb` | `Pine Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
 | `models/nature/trees.glb` | `Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
 | `models/nature/dead-trees-a.glb` | `Dead Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
@@ -47,16 +47,13 @@ Pełny katalog dostępnych modeli i dźwięków jest w [`ASSET_CATALOG.md`](./AS
 | `models/nature/bushes.glb` | `Bushes.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
 | `models/nature/grass.glb` | `Grass.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
 | `models/nature/flowers.glb` | `Flowers.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
-| `models/items/chest-wood.glb` | `Exports/glTF/Chest_Wood.gltf` (`npx @gltf-transform/cli resize --width 512 --height 512`, potem `prune`; z klipami `Chest_Open`/`Chest_Close`) | Fantasy Props MegaKit | CC0 — ✔ *w grze* |
+| `models/items/chest-wood.glb` | `Exports/glTF/Chest_Wood.gltf` (`npx @gltf-transform/cli resize --width 512 --height 512`, potem `prune`; klipy `Chest_Open`, `Chest_Opened`, `Chest_Closed` otwierają wieko) | Fantasy Props MegaKit | CC0 — ✔ *w grze* |
 | `models/items/sword-bronze.glb` | `Exports/glTF/Sword_Bronze.gltf` | Fantasy Props MegaKit | CC0 |
 | `models/items/coin-pile.glb` | `Exports/glTF/Coin_Pile.gltf` | Fantasy Props MegaKit | CC0 |
 | `models/items/potion-red.glb` | `Exports/glTF/Potion_1.gltf` | Fantasy Props MegaKit | CC0 |
 | `models/camp/{barrel, crate, bucket, bag, rope}.glb` | `Exports/glTF/{Barrel, Crate_Wooden, Bucket_Wooden_1, Bag, Rope_1}.gltf` | Fantasy Props MegaKit | CC0 |
-| `models/camp/campfire.glb` | `GLB/09_campfire_with_stones_and_logs.glb` | Low Poly Fantasy Village Props | CC0 |
-| `models/camp/bench.glb` | `GLB/10_wooden_bench.glb` | Low Poly Fantasy Village Props | CC0 |
-| `models/camp/stump-axe.glb` | `GLB/02_tree_stump_with_an_axe_stuck_in_it.glb` | Low Poly Fantasy Village Props | CC0 |
-| `models/camp/signpost.glb` | `GLB/14_wooden_signpost_with_three_arrows.glb` | Low Poly Fantasy Village Props | CC0 |
-| `models/fx/flame.glb` | `glTF/mdvl_dungeon_flame_01.glb` | Dungeon & Ruins (Avramania) | nieokreślona |
+| `models/camp/{campfire, bench, stump-axe, signpost}.glb` | `GLB/{09_campfire_with_stones_and_logs, 10_wooden_bench, 02_tree_stump_with_an_axe_stuck_in_it, 14_wooden_signpost_with_three_arrows}.glb` (`npx @gltf-transform/cli resize` do 512 px, `prune`, `webp`) | Low Poly Fantasy Village Props | CC0 — ✔ *w grze* |
+| `models/fx/flame.glb` | `glTF/mdvl_dungeon_flame_01.glb` (bez zmian, klip `burn_loop`) | Dungeon & Ruins (Avramania) | nieokreślona — ✔ *w grze* |
 
 ### 2.2. Audio
 

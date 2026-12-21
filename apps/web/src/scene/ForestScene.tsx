@@ -5,6 +5,8 @@ import { InstancedModel } from './components/InstancedModel';
 import { Ground } from './components/Ground';
 import { NATURE_MODELS, NATURE_MODEL_URLS } from './assets/natureModels';
 import { isBackdrop, type Placement } from './forest/layout';
+import { isUnderProp } from './forest/props';
+import { Props } from './components/Props';
 
 const DEAD_TREES_PER_FILE = NATURE_MODELS.deadTreesA.nodes.length;
 
@@ -39,10 +41,12 @@ const deadTreesA = layout.deadTrees.filter((p) => p.variant < DEAD_TREES_PER_FIL
 const deadTreesB = layout.deadTrees
   .filter((p) => p.variant >= DEAD_TREES_PER_FILE)
   .map((p) => ({ ...p, variant: p.variant - DEAD_TREES_PER_FILE }));
-const grass = layout.grass.filter((p) => !isUnderInteractable(p));
-const flowers = layout.flowers.filter((p) => !isUnderInteractable(p));
+const isCovered = (p: Placement) => isUnderInteractable(p) || isUnderProp(p);
+const grass = layout.grass.filter((p) => !isCovered(p));
+const flowers = layout.flowers.filter((p) => !isCovered(p));
+const bushes = layout.bushes.filter((p) => !isUnderProp(p));
 
-/** Static Forgotten Forest set dressing: ground and instanced vegetation. */
+/** Static Forgotten Forest set dressing: ground, instanced vegetation, the camp and the ruins. */
 export function ForestScene() {
   return (
     <group>
@@ -58,9 +62,10 @@ export function ForestScene() {
       <InstancedModel source={NATURE_MODELS.deadTreesA} placements={deadTreesA} />
       <InstancedModel source={NATURE_MODELS.deadTreesB} placements={deadTreesB} />
       <InstancedModel source={NATURE_MODELS.rocks} placements={layout.rocks} receiveShadow />
-      <InstancedModel source={NATURE_MODELS.bushes} placements={layout.bushes} />
+      <InstancedModel source={NATURE_MODELS.bushes} placements={bushes} />
       <InstancedModel source={NATURE_MODELS.grass} placements={grass} castShadow={false} />
       <InstancedModel source={NATURE_MODELS.flowers} placements={flowers} castShadow={false} />
+      <Props />
     </group>
   );
 }
