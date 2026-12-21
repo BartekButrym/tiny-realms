@@ -22,6 +22,8 @@ export function DialogueBox() {
   const last = isLastLine(dialogue);
   const choosing = isAwaitingChoice(dialogue);
   const narrated = line.speaker === 'narrator';
+  // The Game Master is answering: the placeholder line pulses and E skips the wait.
+  const thinking = dialogue.waiting === true && last;
   const title = narrated ? getInteractable(dialogue.objectId).name : SPEAKER_NAMES[line.speaker];
 
   return (
@@ -29,6 +31,11 @@ export function DialogueBox() {
       <header className="dialogue__header">
         <h2 id="dialogue-speaker" className="dialogue__speaker">
           {title}
+          {line.ai && (
+            <span className="dialogue__ai" title="Kwestię napisał Mistrz Gry (AI)">
+              AI
+            </span>
+          )}
         </h2>
         <button
           type="button"
@@ -40,12 +47,21 @@ export function DialogueBox() {
           ×
         </button>
       </header>
-      <p
-        className={narrated ? 'dialogue__text dialogue__text--narration' : 'dialogue__text'}
-        aria-live="polite"
-      >
-        {line.text}
-      </p>
+      {thinking ? (
+        <p className="dialogue__text dialogue__text--thinking" aria-busy="true">
+          {/* The footer says what is going on; the dots are decoration. */}
+          <span className="dialogue__thinking" aria-hidden="true">
+            {line.text}
+          </span>
+        </p>
+      ) : (
+        <p
+          className={narrated ? 'dialogue__text dialogue__text--narration' : 'dialogue__text'}
+          aria-live="polite"
+        >
+          {line.text}
+        </p>
+      )}
       {choosing ? (
         <ol className="dialogue__choices" aria-label="Odpowiedzi">
           {dialogue.choices.map((choice, index) => (
@@ -59,10 +75,12 @@ export function DialogueBox() {
       ) : (
         <footer className="dialogue__footer">
           <span className="dialogue__progress">
-            {dialogue.lineIndex + 1} / {dialogue.lines.length}
+            {thinking
+              ? 'Mistrz Gry się zastanawia…'
+              : `${dialogue.lineIndex + 1} / ${dialogue.lines.length}`}
           </span>
           <button type="button" className="dialogue__next" onClick={advance}>
-            {last ? 'Zakończ' : 'Dalej'} <kbd>E</kbd>
+            {thinking ? 'Pomiń' : last ? 'Zakończ' : 'Dalej'} <kbd>E</kbd>
           </button>
         </footer>
       )}

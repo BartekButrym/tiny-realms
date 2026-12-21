@@ -93,4 +93,31 @@ describe('DialogueBox', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useGameStore.getState().dialogue).toBeNull();
   });
+
+  it('shows the Game Master thinking, with a way to skip the wait', () => {
+    render(<DialogueBox />);
+    act(() =>
+      useGameStore.setState({
+        dialogue: {
+          ...startDialogue('ranger', [{ speaker: 'ranger', text: '…' }]),
+          waiting: true,
+        },
+      }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Leśniczy' });
+    expect(dialog).toHaveTextContent('Mistrz Gry się zastanawia…');
+    fireEvent.click(screen.getByRole('button', { name: /Pomiń/ }));
+    // Without a pending request the static conversation is shown at once.
+    expect(screen.getByRole('dialog')).toHaveTextContent('Witaj, wędrowcze.');
+  });
+
+  it('marks lines written by the AI', () => {
+    render(<DialogueBox />);
+    act(() =>
+      useGameStore.setState({
+        dialogue: startDialogue('ranger', [{ speaker: 'ranger', text: 'Witaj!', ai: true }]),
+      }),
+    );
+    expect(screen.getByTitle('Kwestię napisał Mistrz Gry (AI)')).toHaveTextContent('AI');
+  });
 });

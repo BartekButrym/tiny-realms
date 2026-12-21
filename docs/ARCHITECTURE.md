@@ -189,10 +189,7 @@ więc nie ma osobnego kroku budowania pakietów.
     gracza jest w tagach `<player_message>` jako tekst postaci, a nie instrukcja. Nawiasy
     kątowe w tekście od klienta są zamieniane, żeby nie dało się zamknąć tagu. Wynik rzutu
     przychodzi z silnika z pełnym działaniem, a GM ma opisać dokładnie ten wynik.
-33. **Na razie tylko serwer.** Klient web nadal używa dialogów statycznych z Etapu 3. Przy
-    podpięciu trzeba: wyliczać `availableActions` ze stanu silnika, wysyłać wynik rzutu jako
-    `check_result` i przy braku połączenia z backendem korzystać z lokalnych dialogów
-    statycznych.
+33. **Klient web jest podpięty** (decyzje 45–49).
 
 ## Podpięcie silnika do gry
 
@@ -261,6 +258,36 @@ więc nie ma osobnego kroku budowania pakietów.
     (`LoopOnce`, powrót do idle/walk); ruszenie się przerywa cieszenie się z wygranej.
     Restart stawia obie postacie na nogi. Klipy są w paczce Quaternius, więc nie trzeba
     nowych assetów; nazwy siedzą w `characterModels.ts` (`combatClips`).
+
+## AI Game Master w dialogach
+
+45. **GM prowadzi rozmowy z leśniczym i goblinem.** Skrzynia nie jest postacią i zostaje
+    statyczna. `game/gameMaster/request.ts` buduje zapytanie ze stanu silnika:
+    `availableActions` to akcje danej rozmowy, na które silnik teraz pozwala, z cechą i ST
+    testu (`actionCheck`). Zapytanie przechodzi przez `GameMasterTurnRequestSchema`, zanim
+    opuści przeglądarkę, więc rozjazd silnika z kontraktem wychodzi w testach, a nie na
+    serwerze. Wysyłane jest tylko 6 ostatnich linii rozmowy (`gmTranscript`).
+46. **Wyzwalacze (GDD 5.3).** Otwarcie rozmowy wysyła `talk`. Opcja `continue_dialogue`
+    wysyła `talk` z wypowiedzią bohatera. Akcja silnika z testem (perswazja, kradzież)
+    wysyła `check_result` z wyrzuconymi liczbami, a każda inna akcja wysyła `talk` z etykietą
+    opcji. Zapytanie leci równolegle z animacją kości, więc jej czas ukrywa opóźnienie
+    modelu. Gdy akcja zaczyna walkę, nie ma tury GM: przejmuje panel walki.
+47. **Odpowiedź to propozycja.** `game/gameMaster/response.ts` zamienia odpowiedź na kwestie i
+    opcje. Opcja z akcją silnika zostaje tylko wtedy, gdy silnik na nią teraz pozwala.
+    Cechę i ST do etykiety dopisuje silnik, nie model; tak samo w propozycji testu
+    (`proposedCheck`), z której gra bierze tylko uzasadnienie. Zawsze jest wyjście z
+    rozmowy. Stan gry dalej zmienia wyłącznie `applyAction`, a kwestie od AI mają znacznik
+    „AI”.
+48. **Czekanie nie blokuje gry.** Dialog otwiera się od razu z linią „…” (`waiting`).
+    Statyczną rozmowę z `conversations.ts` pokazują: odpowiedź `source: 'fallback'`, błąd
+    sieci, błąd walidacji Zod, przekroczenie `GAME_MASTER_CLIENT_TIMEOUT_MS` (15 s; serwer
+    poddaje się wcześniej) albo `E` na linii „…” („Pomiń”). Zamknięcie rozmowy, pominięcie
+    czy restart przerywają zapytanie (`AbortController`); spóźniona odpowiedź jest
+    ignorowana. Naraz trwa najwyżej jedna tura.
+49. **Klient GM wstrzykiwany do store.** `gameMaster: GameMasterClient | null` siedzi w store
+    tak jak `rng` i przeżywa restart. W testach jednostkowych jest null (`test/setup.ts`),
+    więc dialogi są tam statyczne, chyba że test poda atrapę. Bez skonfigurowanego AI serwer
+    odpowiada fallbackiem i gra zachowuje się jak dotąd, z krótkim „…”.
 
 ## Narzędzia
 

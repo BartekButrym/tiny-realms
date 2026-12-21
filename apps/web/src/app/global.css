@@ -643,3 +643,41 @@ kbd {
   color: #c9b98f;
   font-size: 13px;
 }
+
+/* AI Game Master: a small mark on lines it wrote, a pulsing placeholder while it answers. */
+.dialogue__ai {
+  margin-left: 8px;
+  padding: 0 5px;
+  border: 1px solid #8a7348;
+  border-radius: 3px;
+  color: #c9b98f;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+}
+
+.dialogue__thinking {
+  display: inline-block;
+  color: #c9b98f;
+  font-size: 22px;
+  letter-spacing: 0.2em;
+  animation: dialogue-thinking 1.2s ease-in-out infinite;
+}
+
+@keyframes dialogue-thinking {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogue__thinking {
+    animation: none;
+  }
+}

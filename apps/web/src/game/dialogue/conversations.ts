@@ -18,8 +18,11 @@ export type Conversation = {
 
 const close = (label: string): DialogueChoice => ({ label, effect: { type: 'close' } });
 
-/** "Spróbuj przekonać goblina (Charyzma, ST 12)": checks show their ability and DC up front. */
-function actionLabel(label: string, action: GameAction): string {
+/**
+ * "Spróbuj przekonać goblina (Charyzma, ST 12)": checks show their ability and DC up front.
+ * The numbers always come from the engine, also under labels written by the Game Master.
+ */
+export function actionLabel(label: string, action: GameAction): string {
   const check = actionCheck(action);
   return check ? `${label} (${ABILITY_NAMES[check.ability]}, ST ${check.difficultyClass})` : label;
 }

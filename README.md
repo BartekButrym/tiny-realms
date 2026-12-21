@@ -8,8 +8,8 @@ architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 dialogi z wyborami zależą od stanu gry, a w HUD są HP, monety, ekwipunek (mikstura), dziennik
 questa i zdarzeń. Każdy rzut kością pokazuje animowany panel z modyfikatorami, sumą i wynikiem.
 Działają skrzynia z łupem, trzy ścieżki zdobycia amuletu (perswazja, kradzież, walka
-turowa z własnym panelem i krótkimi animacjami) i porażka z restartem. Serwerowy AI Game Master (Etap 6) jest gotowy, ale gra
-jeszcze z niego nie korzysta.
+turowa z własnym panelem i krótkimi animacjami) i porażka z restartem. Rozmowy z leśniczym i goblinem prowadzi AI Game
+Master, jeśli jest włączony (poniżej). Bez niego gra korzysta ze statycznych dialogów.
 
 ## Wymagania
 
@@ -55,6 +55,11 @@ Dane logowania: `ant auth login` (logowanie w przeglądarce do Claude Console) a
 `ANTHROPIC_API_KEY`. Klucz zostaje wyłącznie na backendzie. Wywołania API są płatne.
 Gdy AI nie odpowie albo odpowie niepoprawnie, endpoint zwraca odpowiedź awaryjną
 (`"source": "fallback"`), a powód zapisuje w logu.
+
+W grze GM prowadzi rozmowy z leśniczym i goblinem oraz opisuje skutki perswazji i kradzieży.
+Kwestie, które napisał, mają znacznik „AI”. Podczas czekania dialog pokazuje „…”, a `E`
+(„Pomiń”) od razu przechodzi do statycznej rozmowy. Opcje od GM to tylko propozycje: gra
+pokazuje wyłącznie te, na które pozwala silnik, a cechę i ST testu podaje silnik.
 
 ### Sterowanie
 

@@ -9,14 +9,21 @@ export type DialogueSpeaker = 'ranger' | 'goblin' | 'narrator';
 export type DialogueLine = {
   readonly speaker: DialogueSpeaker;
   readonly text: string;
+  /** Written by the AI Game Master (shown with a small mark); static lines leave it out. */
+  readonly ai?: true;
 };
 
 /** A dialogue always has at least one line. */
 export type DialogueScript = readonly [DialogueLine, ...DialogueLine[]];
 
-/** What picking a choice does: ask the engine for an action, end the talk or start over. */
+/**
+ * What picking a choice does: ask the engine for an action, end the talk, or (in a Game Master
+ * conversation) say the line to the NPC and wait for its answer.
+ */
 export type ChoiceEffect =
-  { readonly type: 'action'; readonly action: GameAction } | { readonly type: 'close' };
+  | { readonly type: 'action'; readonly action: GameAction }
+  | { readonly type: 'close' }
+  | { readonly type: 'talk'; readonly message: string };
 
 /** A reply the player can pick on the last line of a dialogue. */
 export type DialogueChoice = { readonly label: string; readonly effect: ChoiceEffect };
@@ -28,7 +35,19 @@ export type DialogueState<Id extends string = string> = {
   readonly lineIndex: number;
   /** Shown on the last line; empty means the dialogue simply ends after it. */
   readonly choices: readonly DialogueChoice[];
+  /**
+   * The last line is a placeholder while the Game Master answers. Reading on to it skips the
+   * wait: the static conversation is shown instead.
+   */
+  readonly waiting?: true;
 };
+
+/** Lines as a script; a dialogue cannot be empty. */
+export function dialogueScript(lines: readonly DialogueLine[]): DialogueScript {
+  const [first, ...rest] = lines;
+  if (!first) throw new Error('A dialogue needs at least one line');
+  return [first, ...rest];
+}
 
 export function startDialogue<Id extends string>(
   objectId: Id,
