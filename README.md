@@ -4,9 +4,11 @@ Mała izometryczna gra RPG fantasy w przeglądarce, z rzutami kośćmi i agentem
 Zakres i zasady: [`GAME_DESIGN.md`](./GAME_DESIGN.md), zasady pracy: [`AGENTS.md`](./AGENTS.md),
 architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
-**Status:** Etapy 4–5 — mechaniki RPG w silniku (`packages/engine`): D20/D6, modyfikatory, testy z DC,
-krytyki, HP, walka turowa, ekwipunek, łup ze skrzyni i stan questa. Reguły są przetestowane, ale jeszcze
-niepodpięte do HUD. W grze działają eksploracja, NPC i statyczne dialogi z Etapu 3.
+**Status:** Etap 6 — serwerowy AI Game Master (`apps/server/src/game-master`): endpoint
+`POST /api/game-master/turn`, prompt systemowy, kontekst questa, bohatera i goblina, odpowiedzi
+walidowane przez Zod, allowlista akcji, timeout i statyczny fallback. Etapy 4–5 — mechaniki RPG
+w silniku (`packages/engine`). Silnik i GM nie są jeszcze podpięte do HUD. W grze działają
+eksploracja, NPC i statyczne dialogi z Etapu 3.
 
 ## Wymagania
 
@@ -36,6 +38,22 @@ Frontend wywołuje wyłącznie ścieżki `/api/*`. Serwer deweloperski Vite prze
 
 Po uruchomieniu obu serwerów strona http://localhost:5173 pokazuje scenę Forgotten Forest
 (polana, ścieżka, las, miejsce przyszłych ruin) i status **„Backend: online”**. Health check: http://127.0.0.1:3001/api/health.
+
+### AI Game Master
+
+Domyślnie (`GAME_MASTER_PROVIDER=none`) backend nie wywołuje modelu i odpowiada statycznymi
+dialogami. Quest da się ukończyć bez AI. Żeby włączyć Claude, ustaw w `.env`:
+
+```bash
+GAME_MASTER_PROVIDER=anthropic
+GAME_MASTER_MODEL=claude-opus-5-5   # domyślny model
+GAME_MASTER_TIMEOUT_MS=12000        # po tym czasie gracz dostaje odpowiedź awaryjną
+```
+
+Dane logowania: `ant auth login` (logowanie w przeglądarce do Claude Console) albo
+`ANTHROPIC_API_KEY`. Klucz zostaje wyłącznie na backendzie. Wywołania API są płatne.
+Gdy AI nie odpowie albo odpowie niepoprawnie, endpoint zwraca odpowiedź awaryjną
+(`"source": "fallback"`), a powód zapisuje w logu.
 
 ### Sterowanie
 
@@ -89,9 +107,11 @@ tiny-realms/
 │   │       ├── store/      # Zustand: adaptery stanu aplikacji i stanu gry
 │   │       ├── ui/         # komponenty HUD
 │   │       └── test/       # konfiguracja testów (jsdom, jest-dom)
-│   └── server/             # Fastify (health check; w przyszłości AI Game Master)
+│   └── server/             # Fastify: health check i AI Game Master
 │       └── src/
 │           ├── config/     # zmienne środowiskowe (walidacja Zod)
+│           ├── game-master/ # GameMasterService: prompt, walidacja, allowlista, fallback
+│           ├── providers/  # dostawcy modelu za interfejsem GameMasterProvider (Anthropic)
 │           └── routes/
 ├── packages/
 │   ├── engine/             # reguły gry — czysty TypeScript, bez React/Three/I/O:
@@ -105,4 +125,4 @@ tiny-realms/
 ## Stos technologiczny
 
 TypeScript 6 (strict) · React 19 · Vite 8 · Three.js · React Three Fiber 9 · Drei 10 · Zustand 5 ·
-Zod 4 · Howler.js · Node.js + Fastify 5 · Vitest 5 · ESLint · Prettier
+Zod 4 · Howler.js · Node.js + Fastify 5 · Anthropic SDK (Claude API) · Vitest 5 · ESLint · Prettier

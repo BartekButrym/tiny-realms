@@ -3,13 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Tiny Realms backend (Fastify). Hosts the AI Game Master endpoint in later stages.",
+  "description": "Tiny Realms backend (Fastify). Health check and the AI Game Master endpoint.",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@tiny-realms/shared": "*",
     "fastify": "^5.12.9",
     "zod": "^4.6.7"

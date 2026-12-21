@@ -7,7 +7,7 @@ Zaakceptowane decyzje architektoniczne. Zmiany wymagają akceptacji (patrz `AGEN
 | Pakiet | Rola | Zależy od |
 |---|---|---|
 | `apps/web` | render 3D (R3F), UI/HUD, input, audio (Howler), klient API | `shared`, `engine` (od Etapu 2) |
-| `apps/server` | Fastify: health check, w Etapie 6 endpoint AI Game Mastera | `shared` |
+| `apps/server` | Fastify: health check i endpoint AI Game Mastera | `shared`, `@anthropic-ai/sdk` |
 | `packages/engine` | reguły gry jako czysty reducer `applyAction(state, action, rng) → { state, events }` | — |
 | `packages/shared` | kontrakt sieciowy web ↔ server: typy, schematy Zod, stałe | `zod` |
 
@@ -149,6 +149,52 @@ więc nie ma osobnego kroku budowania pakietów.
 26. **Na razie tylko silnik.** Reguły nie są jeszcze podpięte do store'u ani HUD. Przy podpięciu
     `useGameStore` będzie trzymał `GameState` i wołał `applyAction`, a goblin po śmierci
     przestanie blokować ruch (decyzja 14).
+
+## Etap 6: AI Game Master (serwer)
+
+27. **Kontrakt w `packages/shared`.** `schemas/gameMaster.ts` definiuje żądanie
+    (`GameMasterTurnRequestSchema`) i odpowiedź (`GameMasterResponseSchema`) endpointu
+    `POST /api/game-master/turn`. Żądanie zawiera: NPC (`ranger` | `goblin`), wyzwalacz
+    (`talk` z opcjonalną wypowiedzią gracza albo `check_result` z wynikiem rzutu z silnika),
+    ograniczony kontekst stanu (quest, bohater, goblin, czy trwa walka) oraz do 6 ostatnich
+    kwestii. Obiekty są `strict`, więc nadmiarowe pola dają 400. Limity są w `GM_LIMITS`.
+    Enumy powtarzają typy silnika. Niezgodność wyjdzie jako błąd typów w kliencie web, który
+    buduje kontekst z `GameState`.
+28. **Allowlista akcji liczona przez silnik.** Kontekst zawiera `availableActions`, czyli akcje
+    silnika dozwolone teraz w tej rozmowie (`accept_quest`, `return_amulet`, `persuade_goblin`,
+    `steal_amulet`, `start_combat`), wraz z testem (cecha + DC) tam, gdzie akcja go ma.
+    Opcje dialogowe `continue_dialogue` i `end_dialogue` są dozwolone zawsze. Serwer usuwa
+    opcje spoza listy, zostawia jedną opcję na akcję silnika i zawsze dokłada wyjście z rozmowy.
+    Wybrana opcja to tylko propozycja: silnik i tak waliduje akcję w `applyAction`.
+29. **Model nie podaje liczb.** Schemat odpowiedzi modelu (`AiTurnSchema`) ma tylko: mówiącego,
+    narrację, emocję, opcje `{ label, action }` i propozycję testu `{ action, reason }`.
+    Cechę i DC propozycji serwer przepisuje z kontekstu silnika, więc AI nie ustala trudności.
+    Nie ma pól na HP, przedmioty, monety, status questa ani rzuty. Każde dodatkowe pole, akcja
+    spoza allowlisty, za długi tekst albo mówiący będący drugim NPC odrzuca całą odpowiedź.
+30. **Fallback zawsze działa.** `GameMasterService.respond` nigdy nie rzuca. Gdy AI jest wyłączone,
+    zajęte (limit równoległych wywołań: 2), przekroczy timeout (domyślnie 12 s, sygnał abort
+    przerywa żądanie), zwróci błąd albo niepoprawną odpowiedź, gracz dostaje statyczną
+    odpowiedź z `fallback.ts`. Odpowiedź zależy od stanu: leśniczy daje questa i odbiera amulet,
+    goblin oferuje perswazję, kradzież i walkę. Quest da się więc ukończyć bez AI. Fallback
+    przechodzi przez tę samą allowlistę. Endpoint zwraca wtedy 200 z `source: "fallback"`,
+    a powód trafia tylko do logów.
+31. **Dostawca za interfejsem `GameMasterProvider`.** `complete({ system, prompt, outputSchema },
+    { signal })` zwraca sparsowany JSON bez walidacji. Walidację Zod wykonuje serwis, więc
+    każdy dostawca podlega tym samym regułom. Jedyna implementacja to
+    `providers/anthropic.ts` (`@anthropic-ai/sdk`, Messages API ze structured outputs,
+    `effort: low`, serwerowy fallback modelu przy odmowie). Zmiana dostawcy = nowa
+    implementacja interfejsu i wpis w `providers/index.ts`. Prompt, walidacja, allowlista
+    i fallback zostają bez zmian. Wybór: `GAME_MASTER_PROVIDER` (`none` domyślnie, bez kosztów)
+    i `GAME_MASTER_MODEL` (domyślnie `claude-opus-5-5`).
+32. **Prompt.** Stały prompt systemowy (`GAME_MASTER_SYSTEM_PROMPT`) opisuje rolę, postacie
+    i granice odpowiedzialności. Zmienny kontekst idzie w wiadomości użytkownika. Wypowiedź
+    gracza jest w tagach `<player_message>` jako tekst postaci, a nie instrukcja. Nawiasy
+    kątowe w tekście od klienta są zamieniane, żeby nie dało się zamknąć tagu. Wynik rzutu
+    przychodzi z silnika z pełnym działaniem, a GM ma opisać dokładnie ten wynik.
+33. **Na razie tylko serwer.** Klient web nadal używa dialogów statycznych z Etapu 3. Przy
+    podpięciu trzeba: wyliczać `availableActions` ze stanu silnika, wysyłać wynik rzutu jako
+    `check_result` i przy braku połączenia z backendem korzystać z lokalnych dialogów
+    statycznych.
 
 ## Narzędzia
 

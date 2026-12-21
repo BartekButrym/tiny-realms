@@ -1,10 +1,26 @@
 import { buildApp } from './app';
 import { loadEnvFile, parseEnv } from './config/env';
+import { GameMasterService } from './game-master/service';
+import { createGameMasterProvider } from './providers';
 
 loadEnvFile();
 const env = parseEnv(process.env);
 
-const app = buildApp({ logger: { level: env.LOG_LEVEL } });
+const provider = createGameMasterProvider({
+  provider: env.GAME_MASTER_PROVIDER,
+  model: env.GAME_MASTER_MODEL,
+  timeoutMs: env.GAME_MASTER_TIMEOUT_MS,
+});
+const gameMaster = new GameMasterService({ provider, timeoutMs: env.GAME_MASTER_TIMEOUT_MS });
+
+const app = buildApp({ server: { logger: { level: env.LOG_LEVEL } }, gameMaster });
+
+app.log.info(
+  provider === null
+    ? { gameMaster: 'static fallback only' }
+    : { gameMaster: provider.name, model: env.GAME_MASTER_MODEL },
+  'Game Master configured',
+);
 
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   app.log.info({ signal }, 'Shutting down');

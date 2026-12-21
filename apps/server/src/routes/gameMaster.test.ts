@@ -1,0 +1,80 @@
+import { GAME_MASTER_TURN_ENDPOINT, GameMasterResponseSchema } from '@tiny-realms/shared';
+import type { FastifyInstance } from 'fastify';
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../app';
+import { GameMasterService } from '../game-master/service';
+import { goblinAiTurn, GOBLIN_ACTIONS, startContext } from '../game-master/testFixtures';
+
+const validBody = {
+  npcId: 'goblin',
+  trigger: { type: 'talk', playerMessage: 'Oddaj amulet leśniczego.' },
+  context: startContext({ quest: { status: 'active' }, availableActions: GOBLIN_ACTIONS }),
+};
+
+describe(`POST ${GAME_MASTER_TURN_ENDPOINT}`, () => {
+  let app: FastifyInstance;
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('answers with the static fallback when the AI is off', async () => {
+    app = buildApp();
+
+    const response = await app.inject({
+      method: 'POST',
+      url: GAME_MASTER_TURN_ENDPOINT,
+      payload: validBody,
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = GameMasterResponseSchema.parse(response.json());
+    expect(body.source).toBe('fallback');
+  });
+
+  it('answers with the AI reply when the provider works', async () => {
+    const gameMaster = new GameMasterService({
+      provider: { name: 'fake', complete: async () => goblinAiTurn() },
+    });
+    app = buildApp({ gameMaster });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: GAME_MASTER_TURN_ENDPOINT,
+      payload: validBody,
+    });
+
+    expect(GameMasterResponseSchema.parse(response.json()).source).toBe('ai');
+  });
+
+  it.each([
+    ['an unknown NPC', { ...validBody, npcId: 'dragon' }],
+    [
+      'a too long player message',
+      { ...validBody, trigger: { type: 'talk', playerMessage: 'a'.repeat(281) } },
+    ],
+    [
+      'extra fields in the context',
+      { ...validBody, context: { ...validBody.context, debug: true } },
+    ],
+  ])('rejects %s with 400', async (_, payload) => {
+    app = buildApp();
+
+    const response = await app.inject({ method: 'POST', url: GAME_MASTER_TURN_ENDPOINT, payload });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ error: 'invalid_request' });
+  });
+
+  it('rejects an oversized body', async () => {
+    app = buildApp();
+
+    const response = await app.inject({
+      method: 'POST',
+      url: GAME_MASTER_TURN_ENDPOINT,
+      payload: { ...validBody, padding: 'x'.repeat(20_000) },
+    });
+
+    expect(response.statusCode).toBe(413);
+  });
+});
