@@ -8,6 +8,7 @@ export default defineConfig({
       'apps/server/vitest.config.ts',
       'packages/shared/vitest.config.ts',
       'packages/engine/vitest.config.ts',
+      'tests/integration/vitest.config.ts',
     ],
   },
 });

@@ -337,6 +337,17 @@ więc nie ma osobnego kroku budowania pakietów.
     ukryciu karty (aktualna pozycja). Poległy bohater kasuje zapis, żeby przeładowanie nie
     cofało porażki. Ekran tytułowy proponuje „Kontynuuj” tylko po świeżym wczytaniu strony.
 
+## Testy integracyjne (GDD 14)
+
+59. **Cała droga, tylko model na niby.** `tests/integration` to osobny projekt Vitest
+    (środowisko Node, bez nowych zależności). Prawdziwy store gry rozmawia przez prawdziwy
+    klient web z aplikacją Fastify (`buildApp`) i `GameMasterService`. `fetch` klienta idzie
+    przez `app.inject`, więc obywa się bez sieci, a skryptowany jest tylko dostawca modelu.
+    Trzy scenariusze z GDD 14: propozycja testu od GM → rzut silnika → narracja wyniku; walka
+    z goblinem → amulet → powrót do leśniczego → ekran końcowy; błąd albo nieuczciwa
+    odpowiedź modelu i brak backendu → fallback → ukończony quest. Testy importują kod web i
+    server ścieżkami względnymi; typecheck obejmuje je osobnym `tsconfig.json`.
+
 ## Narzędzia
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Wersja 7.x nie jest jeszcze obsługiwana

@@ -133,7 +133,8 @@ type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function storage(): Storage | undefined {
   try {
-    return globalThis.localStorage;
+    // Only a browser page has one; outside it (Node) even looking warns.
+    return typeof window === 'undefined' ? undefined : window.localStorage;
   } catch {
     // Storage can be blocked by the browser.
     return undefined;

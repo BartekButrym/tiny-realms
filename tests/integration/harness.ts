@@ -1,0 +1,146 @@
+import { expect, vi } from 'vitest';
+import { createActorMovement, rngForRolls, type ScriptedRoll } from '@tiny-realms/engine';
+import { GameMasterTurnRequestSchema, type GameMasterTurnRequest } from '@tiny-realms/shared';
+import { buildApp } from '../../apps/server/src/app';
+import type { AiTurn } from '../../apps/server/src/game-master/aiTurn';
+import type { GameMasterProvider } from '../../apps/server/src/game-master/provider';
+import { GameMasterService } from '../../apps/server/src/game-master/service';
+import { createGameMasterClient } from '../../apps/web/src/api/gameMaster';
+import { combatChoices } from '../../apps/web/src/game/combat/combatView';
+import { isAwaitingChoice } from '../../apps/web/src/game/dialogue/dialogue';
+import { getInteractable, type InteractableId } from '../../apps/web/src/game/interactables';
+import { isCombatShown, useGameStore } from '../../apps/web/src/store/gameStore';
+
+/**
+ * End-to-end harness for GDD 14: the real game store talks through the real web client to
+ * the real Fastify app and `GameMasterService`. Only the language model is scripted. No
+ * network: the client's `fetch` goes through `app.inject`.
+ */
+
+/** What the scripted model does on one call: answer, throw, or reply with garbage. */
+export type ModelStep = AiTurn | Error | { readonly garbage: unknown };
+
+export type Backend = {
+  /** Every turn request the game sent, parsed as the server parses it. */
+  readonly requests: GameMasterTurnRequest[];
+  /** How many times the server called the model. */
+  readonly modelCalls: () => number;
+};
+
+export const d20 = (value: number): ScriptedRoll => ({ sides: 20, value });
+export const d6 = (value: number): ScriptedRoll => ({ sides: 6, value });
+
+function scriptedModel(steps: readonly ModelStep[]): GameMasterProvider & { calls: number } {
+  const queue = [...steps];
+  return {
+    name: 'scripted',
+    calls: 0,
+    async complete() {
+      this.calls += 1;
+      const step = queue.shift();
+      if (!step) throw new Error('The scripted model has no more answers');
+      if (step instanceof Error) throw step;
+      if ('garbage' in step) return step.garbage;
+      return step;
+    },
+  };
+}
+
+/**
+ * Starts a fresh adventure (past the title screen) wired to a backend whose model plays
+ * `steps` in order; `model: null` runs the server without AI, as by default.
+ */
+export function startAdventure(model: readonly ModelStep[] | null): Backend {
+  const provider = model ? scriptedModel(model) : null;
+  const app = buildApp({ gameMaster: new GameMasterService({ provider, timeoutMs: 2_000 }) });
+  const requests: GameMasterTurnRequest[] = [];
+
+  const fetchViaServer: typeof fetch = async (input, init) => {
+    const body = typeof init?.body === 'string' ? init.body : '';
+    requests.push(GameMasterTurnRequestSchema.parse(JSON.parse(body)));
+    const reply = await app.inject({
+      method: 'POST',
+      url: String(input),
+      headers: { 'content-type': 'application/json' },
+      payload: body,
+    });
+    return new Response(reply.body, { status: reply.statusCode });
+  };
+
+  useGameStore.getState().restart();
+  useGameStore.setState({ gameMaster: createGameMasterClient(fetchViaServer) });
+  return { requests, modelCalls: () => provider?.calls ?? 0 };
+}
+
+export const game = () => useGameStore.getState();
+
+/** Waits for the Game Master's turn to land (or fall back) in the open dialogue. */
+export async function settled(): Promise<void> {
+  await vi.waitFor(() => expect(game().dialogue?.waiting).not.toBe(true));
+}
+
+/** Past the dice panel and through the lines, to the replies, the combat panel or the end. */
+export async function readOn(): Promise<void> {
+  for (let i = 0; i < 20; i += 1) {
+    await settled();
+    game().skipRolls();
+    const { dialogue } = game();
+    if (!dialogue || isAwaitingChoice(dialogue) || isCombatShown(game())) return;
+    game().advanceDialogue();
+  }
+}
+
+/** Walks up to an object (skipping the walk) and opens the conversation. */
+export async function talkTo(id: InteractableId): Promise<void> {
+  game().closeDialogue();
+  const object = getInteractable(id);
+  useGameStore.setState({
+    player: createActorMovement({
+      x: object.position.x + object.interactionRange - 0.3,
+      z: object.position.z,
+    }),
+  });
+  game().interact();
+  await readOn();
+}
+
+/** The options on screen: of the combat panel when it is up, otherwise of the dialogue. */
+export function choiceLabels(): string[] {
+  const state = game();
+  if (isCombatShown(state)) {
+    return combatChoices(state.rules, state.combatResult).map((choice) => choice.label);
+  }
+  return state.dialogue?.choices.map((choice) => choice.label) ?? [];
+}
+
+/** Picks the option starting with `prefix`, with these dice, and reads on. */
+export async function choose(prefix: string, rolls: readonly ScriptedRoll[] = []): Promise<void> {
+  const index = choiceLabels().findIndex((label) => label.startsWith(prefix));
+  expect(
+    index,
+    `no option "${prefix}" in ${JSON.stringify(choiceLabels())}`,
+  ).toBeGreaterThanOrEqual(0);
+  useGameStore.setState({ rng: rngForRolls(rolls) });
+  game().chooseOption(index);
+  await readOn();
+}
+
+/** Every line of the open dialogue, as the player reads them. */
+export function dialogueText(): string {
+  return (
+    game()
+      .dialogue?.lines.map((line) => line.text)
+      .join('\n') ?? ''
+  );
+}
+
+/** An AI answer with the defaults filled in. */
+export function aiTurn(turn: Partial<AiTurn> & Pick<AiTurn, 'narration'>): AiTurn {
+  return {
+    speaker: 'narrator',
+    emotion: 'neutral',
+    options: [],
+    proposedCheck: null,
+    ...turn,
+  };
+}

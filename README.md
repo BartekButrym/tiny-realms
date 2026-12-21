@@ -113,7 +113,8 @@ przyciskiem „Użyj” w ekwipunku, poza walką.
 
 | Polecenie | Co robi |
 |---|---|
-| `npm test` | wszystkie testy (Vitest, projekty: web, server, shared, engine) |
+| `npm test` | wszystkie testy (Vitest, projekty: web, server, shared, engine, integration) |
+| `npx vitest run --project integration` | same testy integracyjne z GDD 14 (`tests/integration`) |
 | `npm run test:watch` | testy w trybie watch |
 | `npm run typecheck` | `tsc` (strict) we wszystkich pakietach |
 | `npm run lint` | ESLint |
@@ -145,6 +146,7 @@ tiny-realms/
 │   ├── engine/             # reguły gry — czysty TypeScript, bez React/Three/I/O:
 │   │                       #   ruch, interakcje, kości, testy, HP, walka, ekwipunek, łup, quest
 │   └── shared/             # kontrakt sieciowy: typy i schematy Zod
+├── tests/integration/      # testy integracyjne GDD 14: store → klient → Fastify → GM (model na niby)
 ├── docs/                   # architektura, katalog i źródła assetów
 ├── scripts/dev.mjs         # wspólne uruchamianie backendu i frontendu
 └── assets/                 # surowe pobrane paczki (poza gitem i buildem)
