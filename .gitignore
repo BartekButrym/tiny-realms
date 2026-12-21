@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Raw downloaded asset packs (large, source material only).
+# Selected and optimized files live in apps/web/public/assets/.
+/assets/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

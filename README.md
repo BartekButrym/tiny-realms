@@ -1,0 +1,77 @@
+# Tiny Realms — Forgotten Forest
+
+Mała izometryczna gra RPG fantasy w przeglądarce, z rzutami kośćmi i agentem AI w roli Mistrza Gry.
+Zakres i zasady: [`GAME_DESIGN.md`](./GAME_DESIGN.md), zasady pracy: [`AGENTS.md`](./AGENTS.md),
+architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+
+**Status:** Etap 1 — wizualny prototyp Forgotten Forest (scena 3D bez postaci, mechanik i AI).
+
+## Wymagania
+
+- Node.js **≥ 22.12** (rozwijane na Node 26)
+- npm **≥ 10** (workspaces)
+
+## Pierwsze uruchomienie
+
+```bash
+npm install
+cp .env.example .env   # opcjonalnie; bez pliku .env backend używa wartości domyślnych
+```
+
+## Uruchamianie
+
+| Polecenie | Co robi |
+|---|---|
+| `npm run dev` | uruchamia backend i frontend razem (Ctrl+C zatrzymuje oba) |
+| `npm run dev:server` | tylko backend: Fastify na http://127.0.0.1:3001 (tryb watch) |
+| `npm run dev:web` | tylko frontend: Vite na http://localhost:5173 |
+| `npm run start:server` | backend bez trybu watch |
+| `npm run build` | build produkcyjny frontendu do `apps/web/dist` |
+| `npm run preview` | podgląd builda produkcyjnego |
+
+Frontend wywołuje wyłącznie ścieżki `/api/*`. Serwer deweloperski Vite przekazuje je do backendu
+(proxy). Adres backendu dla proxy można zmienić zmienną `TINY_REALMS_API_URL`.
+
+Po uruchomieniu obu serwerów strona http://localhost:5173 pokazuje scenę Forgotten Forest
+(polana, ścieżka, las, miejsce przyszłych ruin) i status **„Backend: online”**. Health check: http://127.0.0.1:3001/api/health.
+
+## Jakość kodu
+
+| Polecenie | Co robi |
+|---|---|
+| `npm test` | wszystkie testy (Vitest, projekty: web, server, shared, engine) |
+| `npm run test:watch` | testy w trybie watch |
+| `npm run typecheck` | `tsc` (strict) we wszystkich pakietach |
+| `npm run lint` | ESLint |
+| `npm run format` / `npm run format:check` | Prettier |
+| `npm run check` | typecheck + lint + format:check + testy |
+
+## Struktura repozytorium
+
+```text
+tiny-realms/
+├── apps/
+│   ├── web/                # React + Vite + React Three Fiber (render, UI, input, audio)
+│   │   ├── public/assets/  # wybrane, zoptymalizowane modele, tekstury i dźwięki
+│   │   └── src/
+│   │       ├── app/        # App, główny Canvas
+│   │       ├── api/        # klient HTTP do backendu (walidacja Zod)
+│   │       ├── store/      # Zustand (stan aplikacji/UI)
+│   │       ├── ui/         # komponenty HUD
+│   │       └── test/       # konfiguracja testów (jsdom, jest-dom)
+│   └── server/             # Fastify (health check; w przyszłości AI Game Master)
+│       └── src/
+│           ├── config/     # zmienne środowiskowe (walidacja Zod)
+│           └── routes/
+├── packages/
+│   ├── engine/             # reguły gry — czysty TypeScript, bez React/Three/I/O
+│   └── shared/             # kontrakt sieciowy: typy i schematy Zod
+├── docs/                   # architektura, katalog i źródła assetów
+├── scripts/dev.mjs         # wspólne uruchamianie backendu i frontendu
+└── assets/                 # surowe pobrane paczki (poza gitem i buildem)
+```
+
+## Stos technologiczny
+
+TypeScript 6 (strict) · React 19 · Vite 8 · Three.js · React Three Fiber 9 · Drei 10 · Zustand 5 ·
+Zod 4 · Howler.js · Node.js + Fastify 5 · Vitest 5 · ESLint · Prettier

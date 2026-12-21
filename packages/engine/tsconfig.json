@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // No DOM and no Node types on purpose: the engine must stay environment-independent.
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src"]
+}
