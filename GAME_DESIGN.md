@@ -1,268 +1,283 @@
-# Tiny Realms --- Forgotten Forest
-
-## Dokument projektowy i plan implementacji MVP
-
-**Wersja:** 1.0\
-**Status:** Założenia zatwierdzone do rozpoczęcia implementacji\
-**Docelowa platforma:** przeglądarka desktopowa\
-**Język projektu:** TypeScript\
-**Nazwa robocza:** Tiny Realms
-
-------------------------------------------------------------------------
+# Tiny Realms — Forgotten Forest
 
-## 1. Cel projektu
+## Design document and MVP implementation plan
 
-Zbudować małą, grywalną grę RPG w klimacie fantasy, z izometrycznym
-widokiem 3D, prostą eksploracją, rzutami kośćmi w stylu D&D i agentem AI
-pełniącym rolę Mistrza Gry (Game Master, GM).
+**Version:** 1.0\
+**Status:** assumptions approved for the start of implementation\
+**Target platform:** desktop browser\
+**Project language:** TypeScript\
+**Working title:** Tiny Realms
 
-Projekt jest jednocześnie eksperymentem z wykorzystaniem agentów AI w
-aplikacji interaktywnej. AI ma wzbogacać narrację i reagować na
-działania gracza, ale **nie może być odpowiedzialne za deterministyczne
-reguły gry** (rzuty, obrażenia, ekwipunek, warunki ukończenia questa).
+---
 
-Pierwsze MVP ma być krótką, zamkniętą przygodą, którą można ukończyć w
-jednej sesji.
+## 1. Project goal
 
-### 1.1. Zakres MVP --- zatwierdzony
+Build a small, playable fantasy RPG with an isometric 3D view, simple exploration, D&D-style dice
+rolls and an AI agent acting as the Game Master (GM).
 
--   Jedna mała lokacja: **Forgotten Forest**.
--   Jedna izometryczna mapa.
--   Jedna postać sterowana przez gracza.
--   Jeden NPC --- leśniczy.
--   Jeden przeciwnik --- goblin.
--   Jedna skrzynia z losowym lootem.
--   Prosty ekwipunek.
--   Rzuty D20 i D6.
--   Jeden quest: odnalezienie zaginionego amuletu leśniczego.
--   Agent AI Game Master prowadzący krótką przygodę, dialogi i narrację.
--   Trzy sposoby rozwiązania głównego problemu: perswazja,
-    skradanie/kradzież albo walka.
+The project is also an experiment with AI agents in an interactive application. The AI should
+enrich the narration and react to what the player does, but it **must not be responsible for the
+deterministic game rules** (rolls, damage, inventory, quest completion conditions).
 
-### 1.2. Poza zakresem MVP
+The first MVP should be a short, self-contained adventure that can be finished in one session.
 
-Nie implementować na początku: - multiplayera i synchronizacji
-sieciowej; - otwartego świata, wielu map i proceduralnego generowania
-poziomów; - rozbudowanego systemu klas, poziomów, talentów i magii; -
-ekonomii, sklepów i craftingu; - rozbudowanego systemu dialogowego z
-dziesiątkami NPC; - autonomicznej symulacji życia NPC; - osobnych
-agentów do każdej funkcji; - fizyki ragdoll, realistycznych kolizji i
-swobodnego obracania kamery; - generowania modeli 3D w czasie gry.
+### 1.1. MVP scope — approved
 
-------------------------------------------------------------------------
+- One small location: **Forgotten Forest**.
+- One isometric map.
+- One player-controlled character.
+- One NPC — the ranger.
+- One enemy — the goblin.
+- One chest with random loot.
+- A simple inventory.
+- D20 and D6 rolls.
+- One quest: finding the ranger's lost amulet.
+- An AI Game Master agent running a short adventure, dialogues and narration.
+- Three ways to solve the main problem: persuasion, sneaking/theft or combat.
 
-## 2. Wizja wizualna i kierunek artystyczny
+### 1.2. Out of MVP scope
 
-### 2.1. Styl
+Do not implement at first:
 
-Docelowy styl to **stylized low-poly 3D fantasy** --- kolorowe, czytelne
-modele o uproszczonych kształtach, z miękkim, kierunkowym oświetleniem i
-wyraźnym kontrastem między jasnymi polanami a ciemnym lasem.
+- multiplayer and network synchronisation;
+- an open world, many maps or procedural level generation;
+- an elaborate system of classes, levels, talents and magic;
+- an economy, shops and crafting;
+- an elaborate dialogue system with dozens of NPCs;
+- autonomous simulation of NPC life;
+- separate agents for each function;
+- ragdoll physics, realistic collisions and a free-rotating camera;
+- generating 3D models at runtime.
 
-Referencje wizualne dostarczone w rozmowie wskazują na: - izometryczny /
-ukośny widok z góry; - trójwymiarowe drzewa iglaste, skały, trawę i
-ruiny; - leśne ścieżki, polany, ogniska i małe obiekty otoczenia; -
-lekko kreskówkowe postacie, które są czytelne z daleka; - ciepłe światło
-na polanie i chłodniejsze, ciemniejsze obrzeża lasu; - prosty, dyskretny
-HUD.
+---
 
-Nie kopiować dokładnie wyglądu żadnej z referencyjnych gier. Użyć ich
-jako kierunku artystycznego.
+## 2. Visual vision and art direction
 
-### 2.2. Decyzja renderowania: prawdziwe 3D
+### 2.1. Style
 
-Wybrać **Three.js + React Three Fiber**, a nie sprite-based 2D.
+The target style is **stylized low-poly 3D fantasy**: colourful, readable models with simplified
+shapes, soft directional lighting and a clear contrast between bright clearings and the dark
+forest.
 
-Uzasadnienie: - docelowe assety są modelami 3D; - modele można obracać i
-animować bez tworzenia osobnych sprite sheetów; - drzewa, skały,
-skrzynie i ruiny można swobodnie ustawiać w scenie; - kamera
-ortograficzna daje wizualny efekt izometryczny bez perspektywicznego
-zniekształcenia; - nadal można uprościć gameplay do poruszania się po
-logicznej siatce 2D.
+The visual references provided point to:
 
-### 2.3. Kamera i scena
+- an isometric / oblique top-down view;
+- three-dimensional conifers, rocks, grass and ruins;
+- forest paths, clearings, campfires and small environment objects;
+- slightly cartoony characters that are readable from afar;
+- warm light on the clearing and cooler, darker forest edges;
+- a simple, unobtrusive HUD.
 
--   Kamera ortograficzna, ustawiona ukośnie z góry.
--   Kamera podąża za graczem z łagodnym wygładzaniem.
--   Kamera nie obraca się w MVP.
--   Brak swobodnego zoomu; ewentualnie jeden kontrolowany poziom zoomu.
--   Świat jest sceną 3D, ale logika ruchu opiera się o siatkę X/Z.
--   Używać cieni kierunkowych i ciepłego światła punktowego przy
-    ognisku.
--   Ograniczyć liczbę dynamicznych świateł i kosztownych efektów
-    post-processingu.
+Do not copy the exact look of any of the reference games. Use them as an art direction.
 
-### 2.4. Mapa Forgotten Forest
+### 2.2. Rendering decision: real 3D
 
-Jedna niewielka mapa, orientacyjnie 24 × 24 pola logiczne. Wymiary mogą
-zostać zmienione podczas prototypowania.
+Choose **Three.js + React Three Fiber**, not sprite-based 2D.
 
-Proponowane obszary: 1. **Leśna polana / obóz** --- miejsce startu,
-leśniczy, ognisko i skrzynia. 2. **Leśna ścieżka** --- prowadzi w głąb
-lasu; drzewa i skały ograniczają przejście. 3. **Stara ruina** --- mała
-przestrzeń z goblinem i amuletem. 4. **Ukryte przejście / pobocze** ---
-opcjonalna droga umożliwiająca podejście do goblina z ukrycia.
+Rationale:
 
-Nie budować ogromnej mapy. Ważna jest czytelność i krótki czas
-przejścia.
+- the target assets are 3D models;
+- models can be rotated and animated without separate sprite sheets;
+- trees, rocks, chests and ruins can be placed freely in the scene;
+- an orthographic camera gives an isometric look without perspective distortion;
+- the gameplay can still be simplified to movement on a logical 2D grid.
 
-------------------------------------------------------------------------
+### 2.3. Camera and scene
 
-## 3. Pętla rozgrywki i quest
+- An orthographic camera, placed obliquely from above.
+- The camera follows the player with gentle smoothing.
+- The camera does not rotate in the MVP.
+- No free zoom; at most one controlled zoom level.
+- The world is a 3D scene, but the movement logic is based on an X/Z grid.
+- Use directional shadows and a warm point light at the campfire.
+- Limit the number of dynamic lights and expensive post-processing effects.
 
-### 3.1. Założenie fabularne
+### 2.4. The Forgotten Forest map
 
-Leśniczy zgubił rodzinny amulet podczas patrolu. Ostatni raz widziano go
-w pobliżu starych ruin. Goblin znalazł amulet i zabrał go do swojej
-kryjówki.
+One small map, roughly 24 × 24 logical cells. The size may change during prototyping.
 
-Gracz ma odnaleźć amulet i zwrócić go leśniczemu.
+Proposed areas:
 
-### 3.2. Przebieg questa
+1. **Forest clearing / camp** — the starting point, the ranger, the campfire and the chest.
+2. **Forest path** — leads deeper into the forest; trees and rocks limit the way.
+3. **Old ruin** — a small space with the goblin and the amulet.
+4. **Hidden passage / side way** — an optional route to approach the goblin unseen.
 
-1.  Gracz rozpoczyna przy obozie w Forgotten Forest.
-2.  Rozmawia z leśniczym.
-3.  Leśniczy wyjaśnia, że zgubił amulet i prosi o pomoc.
-4.  Gracz rusza ścieżką w stronę ruin.
-5.  Odkrywa goblina i jego kryjówkę.
-6.  Gracz wybiera sposób rozwiązania problemu:
-    -   **Perswazja:** rozmowa z goblinem i test Charisma (D20).
-    -   **Skradanie / kradzież:** test Dexterity (D20), aby zabrać
-        amulet bez walki.
-    -   **Walka:** turowy pojedynek, atak D20 i obrażenia D6.
-7.  Gracz zdobywa amulet.
-8.  Wraca do leśniczego.
-9.  Quest zostaje ukończony, a gracz otrzymuje nagrodę.
+Do not build a huge map. Readability and a short walk matter.
 
-### 3.3. Warunki ukończenia
+---
 
-Quest jest ukończony, jeśli: - gracz posiada przedmiot
-`ranger_amulet`; - rozmawia z leśniczym; - leśniczy odbiera amulet.
+## 3. Gameplay loop and quest
 
-Śmierć goblina nie jest wymagana. Goblin może pozostać przy życiu po
-udanej perswazji lub kradzieży.
+### 3.1. Story premise
 
-### 3.4. Skrzynia i loot
+The ranger lost a family amulet while on patrol. It was last seen near the old ruins. A goblin
+found the amulet and took it to its hideout.
 
-Jedna skrzynia w pobliżu obozu. Po otwarciu przyznaje jeden losowy
-przedmiot z małej, kontrolowanej tabeli: - 2--5 monet; - mikstura
-lecząca; - mała ilość surowców / ziół.
+The player has to find the amulet and return it to the ranger.
 
-Wynik losowania ma pochodzić z kodu gry, nie od LLM. Skrzynia może być
-otwarta tylko raz.
+### 3.2. Quest flow
 
-------------------------------------------------------------------------
+1. The player starts at the camp in the Forgotten Forest.
+2. The player talks to the ranger.
+3. The ranger explains that the amulet is lost and asks for help.
+4. The player follows the path towards the ruins.
+5. The player discovers the goblin and its hideout.
+6. The player chooses how to solve the problem:
+   - **Persuasion:** talk to the goblin and make a Charisma check (D20).
+   - **Sneaking / theft:** a Dexterity check (D20) to take the amulet without a fight.
+   - **Combat:** a turn-based duel, D20 attacks and D6 damage.
+7. The player gets the amulet.
+8. The player returns to the ranger.
+9. The quest is completed and the player gets a reward.
 
-## 4. Mechaniki gry
+### 3.3. Completion conditions
 
-### 4.1. Statystyki gracza
+The quest is completed when:
 
-Na potrzeby MVP wystarczą cztery statystyki:
+- the player has the `ranger_amulet` item;
+- the player talks to the ranger;
+- the ranger takes the amulet back.
 
-  Statystyka     Zastosowanie
-  -------------- -----------------------------
-  Strength       atak wręcz
-  Dexterity      skradanie, kradzież i uniki
-  Charisma       perswazja
-  Constitution   maksymalne HP
+The goblin does not have to die. It can stay alive after a successful persuasion or theft.
 
-Wartości początkowe powinny być proste i zbalansowane ręcznie. Nie
-implementować pełnego systemu D&D.
+### 3.4. Chest and loot
 
-Przykładowa postać: - HP: 20/20 - Strength: +2 - Dexterity: +2 -
-Charisma: +1 - Constitution: +2
+One chest near the camp. When opened, it gives one random item from a small, controlled table:
 
-### 4.2. Rzuty kośćmi
+- 2–5 coins;
+- a healing potion;
+- a small amount of materials / herbs.
 
--   D20: testy umiejętności i trafienia.
--   D6: obrażenia w walce.
--   Wynik rzutu jest generowany po stronie silnika gry.
--   UI pokazuje animację kości, a następnie wynik, modyfikator i próg
-    trudności.
--   Dla prototypu można zacząć od animacji wizualnej 3D lub animowanego
-    widgetu UI; wynik matematyczny zawsze pochodzi z logiki gry.
+The roll must come from the game code, not from the LLM. The chest can be opened only once.
 
-Podstawowy test: `total = d20 + modifier`
+---
 
-Sukces, jeśli `total >= difficultyClass`.
+## 4. Game mechanics
 
-Zasady krytyczne dla uproszczonego systemu: - naturalne 20 oznacza
-sukces krytyczny; - naturalne 1 oznacza porażkę krytyczną; - w
-pozostałych przypadkach wynik porównuje się z DC.
+### 4.1. Player stats
 
-Nie należy przedstawiać tego jako pełnej zgodności z oficjalnymi
-zasadami D&D. To własny, uproszczony system inspirowany tabletop RPG.
+Four stats are enough for the MVP:
 
-### 4.3. Walka
+| Stat | Used for |
+|---|---|
+| Strength | melee attacks |
+| Dexterity | sneaking, theft and dodging |
+| Charisma | persuasion |
+| Constitution | max HP |
 
-Minimalna walka turowa: 1. Gracz wybiera „Atak". 2. Silnik wykonuje
-D20 + Strength. 3. Jeśli wynik osiąga AC goblina, atak trafia. 4. Silnik
-wykonuje D6 + ewentualny modyfikator obrażeń. 5. HP goblina zostaje
-zmniejszone. 6. Jeśli goblin przeżyje, wykonuje prosty atak. 7. Walka
-trwa do zwycięstwa, ucieczki albo porażki gracza.
+Starting values should be simple and balanced by hand. Do not implement the full D&D system.
 
-Nie wymagać zaawansowanego pathfindingu ani animacji bojowych. Wystarczą
-czytelne stany i krótkie animacje.
+Sample character:
 
-### 4.4. Ruch i interakcje
+- HP: 20/20
+- Strength: +2
+- Dexterity: +2
+- Charisma: +1
+- Constitution: +2
 
--   Ruch klawiaturą WASD lub strzałkami.
--   Ruch po siatce logicznej, z płynną interpolacją modelu.
--   Obiekty interaktywne mają zasięg interakcji.
--   Klawisz `E` uruchamia interakcję z najbliższym obiektem.
--   Kliknięcie obiektu może być dodatkową metodą interakcji.
--   Kolizje i blokady ruchu są określone przez dane mapy, nie przez
-    fizykę rigid-body.
+### 4.2. Dice rolls
 
-------------------------------------------------------------------------
+- D20: ability checks and attacks.
+- D6: combat damage.
+- The roll result is generated by the game engine.
+- The UI shows a dice animation, then the result, the modifier and the difficulty class.
+- A prototype can start with a 3D animation or an animated UI widget; the mathematical result
+  always comes from the game logic.
 
-## 5. Agent AI --- Game Master
+Basic check: `total = d20 + modifier`
 
-### 5.1. Rola agenta
+Success if `total >= difficultyClass`.
 
-Game Master jest narratorem i prowadzącym przygodę. Ma sprawiać, że gra
-reaguje na działania gracza, a dialogi są bardziej naturalne niż zestaw
-statycznych kwestii.
+Critical rules of the simplified system:
 
-Agent: - prowadzi dialog z leśniczym i goblinem; - opisuje miejsca i
-odkrycia; - przedstawia konsekwencje działań gracza; - proponuje testy
-umiejętności w uzasadnionych sytuacjach; - reaguje narracyjnie na wynik
-testu; - pomaga utrzymać spójność fabularną questa.
+- a natural 20 is a critical success;
+- a natural 1 is a critical failure;
+- otherwise the result is compared with the DC.
 
-### 5.2. Granice odpowiedzialności
+Do not present this as full compliance with the official D&D rules. It is our own simplified
+system inspired by tabletop RPGs.
 
-**Silnik gry jest jedynym źródłem prawdy o stanie gry.**
+### 4.3. Combat
 
-Agent nie może: - samodzielnie ustalać wyniku rzutu; - zmieniać HP,
-statystyk, ekwipunku ani liczby monet; - przyznawać amuletu bez
-przejścia przez reguły gry; - oznaczać questa jako ukończonego; -
-tworzyć nieistniejących obiektów na mapie; - omijać walidacji warunków
-akcji.
+Minimal turn-based combat:
 
-Agent może: - zaproponować typ testu i jego trudność z dozwolonego
-zestawu; - wygenerować dialog i opis narracyjny; - wskazać jedną z
-dozwolonych intencji NPC; - zinterpretować przekazany przez grę wynik
-rzutu.
+1. The player chooses "Attack".
+2. The engine rolls D20 + Strength.
+3. If the result reaches the goblin's AC, the attack hits.
+4. The engine rolls D6 + any damage modifier.
+5. The goblin's HP goes down.
+6. If the goblin survives, it makes a simple attack.
+7. The fight lasts until a victory, an escape or the player's defeat.
 
-### 5.3. Przykładowy przebieg integracji
+Do not require advanced pathfinding or combat animations. Readable states and short animations are
+enough.
 
-1.  Gracz wybiera rozmowę z NPC.
-2.  Frontend wysyła do backendu identyfikator NPC, wypowiedź gracza i
-    aktualny, ograniczony kontekst.
-3.  Backend pobiera stan gry z autorytatywnego Game Engine / sesji.
-4.  Backend wywołuje model językowy z instrukcjami Game Mastera.
-5.  Model zwraca odpowiedź w ustrukturyzowanym formacie.
-6.  Backend waliduje odpowiedź (np. Zod).
-7.  Frontend wyświetla dialog i ewentualną propozycję testu.
-8.  Jeśli gracz zaakceptuje test, silnik wykonuje rzut.
-9.  Wynik trafia do kolejnego wywołania GM, który opisuje konsekwencję.
-10. Silnik aktualizuje stan gry według własnych reguł.
+### 4.4. Movement and interactions
 
-### 5.4. Proponowany kontrakt odpowiedzi GM
+- Movement with WASD or the arrow keys.
+- Movement on a logical grid, with smooth interpolation of the model.
+- Interactive objects have an interaction range.
+- The `E` key interacts with the nearest object.
+- Clicking an object can be an additional way to interact.
+- Collisions and movement blocks are defined by the map data, not by rigid-body physics.
 
-Przykładowy typ TypeScript:
+---
 
-``` ts
+## 5. AI agent — Game Master
+
+### 5.1. The agent's role
+
+The Game Master is the narrator and the host of the adventure. It should make the game react to
+what the player does and make the dialogues feel more natural than a set of static lines.
+
+The agent:
+
+- runs the dialogue with the ranger and the goblin;
+- describes places and discoveries;
+- presents the consequences of the player's actions;
+- proposes ability checks when there is a good reason;
+- reacts to check results with narration;
+- helps keep the quest's story consistent.
+
+### 5.2. Limits of responsibility
+
+**The game engine is the only source of truth about the game state.**
+
+The agent must not:
+
+- decide a roll result on its own;
+- change HP, stats, the inventory or the number of coins;
+- give the amulet without going through the game rules;
+- mark the quest as completed;
+- create objects that do not exist on the map;
+- bypass the validation of action conditions.
+
+The agent may:
+
+- propose a check type and its difficulty from an allowed set;
+- generate dialogue and narrative descriptions;
+- choose one of the NPC's allowed intentions;
+- interpret a roll result passed to it by the game.
+
+### 5.3. Sample integration flow
+
+1. The player chooses to talk to an NPC.
+2. The frontend sends the backend the NPC id, the player's words and the current, limited context.
+3. The backend gets the game state from the authoritative Game Engine / session.
+4. The backend calls the language model with the Game Master instructions.
+5. The model returns an answer in a structured format.
+6. The backend validates the answer (e.g. with Zod).
+7. The frontend shows the dialogue and any proposed check.
+8. If the player accepts the check, the engine rolls.
+9. The result goes to the next GM call, which describes the consequence.
+10. The engine updates the game state by its own rules.
+
+### 5.4. Proposed GM response contract
+
+Sample TypeScript type:
+
+```ts
 type GameMasterResponse = {
   narration: string;
   speaker?: "ranger" | "goblin" | "narrator";
@@ -284,340 +299,313 @@ type GameMasterResponse = {
 };
 ```
 
-To format poglądowy. Przed implementacją należy dopasować go do
-rzeczywistego flow i walidować na backendzie.
+This format is illustrative. Before implementation it has to be fitted to the real flow and
+validated on the backend.
 
-### 5.5. Ograniczenie swobody AI
+### 5.5. Limiting the AI's freedom
 
--   GM działa w ramach konkretnego questa i znanych postaci.
--   Backend przesyła tylko niezbędny kontekst.
--   Akcje są wybierane z allowlisty.
--   Odpowiedzi są walidowane schematem.
--   Nieznana akcja lub niepoprawny JSON oznacza bezpieczny fallback do
-    statycznej odpowiedzi.
--   Należy ograniczyć długość odpowiedzi i liczbę wywołań modelu.
--   Klucz API nigdy nie trafia do przeglądarki.
--   MVP nie wymaga osobnego frameworka agentowego ani systemu wielu
-    agentów. Wystarczy jeden serwerowy moduł GM z wywołaniem LLM i
-    kontrolowanymi narzędziami.
+- The GM works within a specific quest and known characters.
+- The backend sends only the necessary context.
+- Actions are chosen from an allowlist.
+- Answers are validated against a schema.
+- An unknown action or invalid JSON means a safe fallback to a static answer.
+- Limit the answer length and the number of model calls.
+- The API key never reaches the browser.
+- The MVP needs no separate agent framework or multi-agent system. One server-side GM module with an
+  LLM call and controlled tools is enough.
 
-### 5.6. Koszt i niezawodność
+### 5.6. Cost and reliability
 
--   Wywołania AI tylko przy dialogach i zdarzeniach fabularnych, nie w
-    każdej klatce gry.
--   Nie wysyłać całej historii rozmowy bez ograniczeń; używać krótkiego
-    podsumowania i bieżącego kontekstu.
--   Dodać timeout, obsługę błędów i prosty fallback.
--   Dodać limit długości wejścia/wyjścia.
--   Przechowywać klucz API w zmiennej środowiskowej backendu.
--   Jeśli AI jest niedostępne, gracz nadal może ukończyć quest za pomocą
-    przygotowanych odpowiedzi awaryjnych.
+- AI calls only for dialogues and story events, not every game frame.
+- Do not send the whole conversation history without limits; use a short summary and the current
+  context.
+- Add a timeout, error handling and a simple fallback.
+- Add input/output length limits.
+- Keep the API key in a backend environment variable.
+- If the AI is unavailable, the player can still finish the quest with prepared fallback answers.
 
-------------------------------------------------------------------------
+---
 
-## 6. Stack technologiczny
+## 6. Technology stack
 
 ### 6.1. Frontend
 
-  Obszar                Wybór
-  --------------------- --------------------------------
-  Język                 TypeScript
-  UI                    React
-  Bundler/dev server    Vite
-  3D                    Three.js
-  Integracja React/3D   React Three Fiber
-  Helpery R3F           @react-three/drei
-  Stan UI i gry         Zustand
-  Walidacja danych      Zod
-  Audio                 Howler.js
-  Testy                 Vitest + React Testing Library
+| Area | Choice |
+|---|---|
+| Language | TypeScript |
+| UI | React |
+| Bundler/dev server | Vite |
+| 3D | Three.js |
+| React/3D integration | React Three Fiber |
+| R3F helpers | @react-three/drei |
+| UI and game state | Zustand |
+| Data validation | Zod |
+| Audio | Howler.js |
+| Tests | Vitest + React Testing Library |
 
 ### 6.2. Backend
 
-  Obszar      Wybór
-  ----------- -----------------------------------------------------------------
-  Runtime     Node.js
-  Język       TypeScript
-  HTTP API    Fastify
-  Walidacja   Zod
-  AI          API wybranego dostawcy LLM, za interfejsem `GameMasterProvider`
-  Testy       Vitest
-
-Backend jest potrzebny głównie do bezpiecznej komunikacji z LLM. Nie
-trzeba na początku budować kont, bazy danych ani systemu multiplayer.
-
-### 6.3. Biblioteki i dokumentacja
-
--   React: https://react.dev/
--   Vite: https://vite.dev/
--   Three.js: https://threejs.org/
--   React Three Fiber: https://r3f.docs.pmnd.rs/
--   Drei: https://drei.docs.pmnd.rs/
--   Zustand: https://zustand.docs.pmnd.rs/
--   Howler.js: https://howlerjs.com/
--   Fastify: https://fastify.dev/
--   Zod: https://zod.dev/
--   Vitest: https://vitest.dev/
-
-### 6.4. Dlaczego nie Godot?
-
-Godot jest dobrym silnikiem gier, ale w tym projekcie priorytetem jest
-wykorzystanie istniejącego doświadczenia JavaScript/TypeScript/Node.js i
-integracja z AI. React Three Fiber pozwala budować grę w znanym
-ekosystemie webowym.
-
-------------------------------------------------------------------------
-
-## 7. Assety --- konkretna lista do pobrania
-
-Poniższe paczki są propozycją startową, a nie obowiązkiem wykorzystania
-wszystkich modeli. Przed włączeniem assetu do repozytorium należy
-sprawdzić zawartość pobranego archiwum, formaty, licencję i to, czy
-model wizualnie pasuje do reszty sceny.
-
-**Preferować GLB/glTF**, ponieważ dobrze współpracuje z Three.js. Jeśli
-paczka zawiera tylko FBX/OBJ/Blend, przekonwertować wybrane modele do
-GLB w Blenderze.
-
-### 7.1. Środowisko --- drzewa, skały, roślinność
-
-#### Quaternius --- Ultimate Stylized Nature Pack
-
--   Link:
-    https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr
--   Ponad 60 assetów natury.
--   Drzewa, skały, krzewy, kwiaty, trawa i inne elementy otoczenia.
--   Formaty FBX i GLB.
--   Licencja wskazana na stronie: CC0 / Public Domain.
--   **Rekomendacja: główna paczka roślinności dla Forgotten Forest.**
-
-Ta paczka jest szczególnie interesująca ze względu na stylizowany
-wygląd, który odpowiada referencjom.
-
-#### Quaternius --- Texture Fantasy Nature Pack
-
--   Link: https://quaternius.com/packs/texturedfantasynature.html
--   Fantasy-themed drzewa, kwiaty, krzewy i grzyby.
--   Tekstury oparte na gradientach.
--   Formaty FBX, OBJ i Blend.
--   Licencja: CC0.
--   **Rekomendacja: opcjonalne uzupełnienie, jeśli modele pasują
-    stylistycznie do głównej paczki.**
-
-Nie mieszać bez potrzeby wielu zestawów drzew o mocno różnej geometrii i
-kolorystyce.
-
-### 7.2. Bohater i goblin
-
-#### Quaternius --- Ultimate Animated Character Pack
-
--   Link: https://quaternius.com/packs/ultimatedanimatedcharacter
--   Ponad 50 animowanych postaci.
--   Zawiera wiele animacji.
--   Formaty FBX, OBJ i Blend.
--   Licencja: CC0.
--   **Rekomendacja: przejrzeć modele i wybrać bohatera pasującego do
-    stylu gry.**
-
-Uwaga: strona wymienia FBX/OBJ/Blend, a nie GLB. W razie wyboru modelu
-należy przekonwertować go w Blenderze do GLB i sprawdzić, czy animacje
-szkieletowe eksportują się poprawnie.
-
-#### Quaternius --- Cute Animated Monsters Pack
-
--   Link: https://quaternius.com/packs/cutemonsters
--   21 animowanych potworów.
--   Tekstury i animacje.
--   Wymienione formaty obejmują glTF.
--   Licencja: CC0.
--   **Rekomendacja: pierwsza paczka do sprawdzenia pod kątem goblina lub
-    innego małego przeciwnika.**
-
-Nie zakładać, że paczka zawiera konkretnie goblina --- trzeba sprawdzić
-podglądy i pobrane modele. Jeśli nie ma odpowiedniego goblina, na MVP
-użyć najbardziej pasującego małego potwora albo prostego placeholdera.
-Nie kupować ani nie tworzyć dodatkowego modelu tylko po to, by odtworzyć
-dokładnie goblina z koncepcji.
-
-#### Quaternius --- Ultimate Monsters
-
--   Link: https://quaternius.com/packs/ultimatemonsters.html
--   50 animowanych potworów.
--   Formaty obejmują glTF.
--   Licencja: CC0.
--   **Rekomendacja: alternatywna biblioteka przeciwników; warto
-    sprawdzić, czy któryś model nadaje się do roli goblina.**
-
-### 7.3. Skrzynie, przedmioty, broń i elementy obozu
-
-#### Quaternius --- Fantasy Props MegaKit
-
--   Link: https://quaternius.com/packs/fantasypropsmegakit
--   Ponad 200 średniowiecznych rekwizytów.
--   Skrzynie, broń, narzędzia, mikstury, meble, stoiska i inne obiekty.
--   Formaty obejmują glTF.
--   CC0 dla bezpłatnej zawartości wskazanej przez autora; strona
-    rozróżnia część bezpłatną i pełny zestaw.
--   **Rekomendacja: źródło skrzyni, broni, mikstur i drobnych
-    przedmiotów.**
-
-Pobierając, upewnić się, że wybrane modele znajdują się w bezpłatnej
-wersji paczki.
-
-#### Quaternius --- Medieval Village Pack
+| Area | Choice |
+|---|---|
+| Runtime | Node.js |
+| Language | TypeScript |
+| HTTP API | Fastify |
+| Validation | Zod |
+| AI | The API of the chosen LLM vendor, behind a `GameMasterProvider` interface |
+| Tests | Vitest |
 
--   Link: https://poly.pizza/bundle/Medieval-Village-Pack-NsHhjhlrfY
--   Średniowieczne budynki i rekwizyty.
--   M.in. domy, ogrodzenia, ścieżki, beczki, ławki, ognisko, skrzynie i
-    studnia.
--   Formaty FBX i GLB.
--   Licencja: CC0.
--   **Rekomendacja: wykorzystać pojedyncze elementy, np. ławkę, ognisko,
-    płot lub kamienne fragmenty ruin.**
+The backend is needed mainly for safe communication with the LLM. There is no need to build
+accounts, a database or a multiplayer system at first.
 
-Nie trzeba budować wioski --- paczka jest źródłem pojedynczych
-rekwizytów.
-
-#### Kenney --- Fantasy Town Kit
-
--   Link: https://kenney.nl/assets/fantasy-town-kit
--   160 elementów modularnych.
--   Budynki, ściany, ogrodzenia i elementy średniowiecznego miasteczka.
--   Modele low-poly.
--   Licencja: CC0.
--   **Rekomendacja: opcjonalne elementy ruin lub małej zabudowy.**
-
-Modele Kenney mogą mieć nieco inny charakter niż wybrane modele
-Quaternius. Przed użyciem należy sprawdzić, czy dobrze wyglądają razem.
-
-### 7.4. Proponowany minimalny zestaw assetów do MVP
-
-Na początku pobrać tylko:
-
-1.  Quaternius Ultimate Stylized Nature Pack --- drzewa, krzewy, skały i
-    trawa.
-2.  Quaternius Cute Animated Monsters Pack --- poszukać przeciwnika.
-3.  Quaternius Ultimate Animated Character Pack --- wybrać bohatera.
-4.  Quaternius Fantasy Props MegaKit --- skrzynia, mikstura, broń i
-    rekwizyty.
-5.  Quaternius Medieval Village Pack --- opcjonalnie ognisko, ławka i
-    elementy ruin.
-
-Nie pobierać wszystkich możliwych paczek i nie importować całej
-zawartości do sceny. Najpierw przygotować mały katalog wybranych modeli.
-
-### 7.5. Pipeline assetów
-
-1.  Pobrać archiwum paczki.
-2.  Sprawdzić pliki i licencję.
-3.  Wybrać tylko potrzebne modele.
-4.  Jeśli model nie jest w GLB/glTF, otworzyć go w Blenderze.
-5.  Sprawdzić materiały, tekstury, skalę i orientację osi.
-6.  Wyeksportować do GLB.
-7.  Jeśli model ma animacje, sprawdzić ich eksport i nazwy klipów.
-8.  Dodać plik do `public/assets/models/`.
-9.  Zapisać źródło i licencję w `ASSET_CREDITS.md`.
-
-Ważne: - ujednolicić skalę modeli; - ustalić wspólny kierunek przodu
-postaci; - sprawdzić, czy tekstury są dołączone lub poprawnie
-wskazane; - unikać niepotrzebnie dużych tekstur; - nie zakładać, że
-każdy model z paczki ma animacje.
-
-------------------------------------------------------------------------
-
-## 8. Dźwięki i audio
-
-### 8.1. Paczki rekomendowane
-
-#### Kenney --- RPG Audio
-
--   Link: https://kenney.nl/assets/rpg-audio
--   50 plików audio.
--   Kategoria: RPG, kroki, broń i efekty akcji.
--   Licencja: CC0.
--   **Rekomendacja: podstawowy zestaw dźwięków akcji do MVP.**
-
-#### Kenney --- Interface Sounds
-
--   Link: https://kenney.nl/assets/interface-sounds
--   100 efektów interfejsu.
--   Kliknięcia, przyciski, przełączniki i potwierdzenia.
--   Licencja: CC0.
--   **Rekomendacja: HUD, ekwipunek, przyciski i interakcje.**
-
-#### Kenney --- UI Audio
-
--   Link: https://kenney.nl/assets/ui-audio
--   50 efektów interfejsu.
--   Licencja: CC0.
--   **Rekomendacja: alternatywa lub uzupełnienie Interface Sounds. Nie
-    trzeba pobierać obu na samym początku.**
-
-### 8.2. Konkretne efekty z Freesound
-
-#### Sword slash --- colorsCrimsonTears
-
--   Link: https://freesound.org/people/colorsCrimsonTears/sounds/580307/
--   Krótki efekt cięcia mieczem.
--   WAV, ok. 0,44 s.
--   Licencja: CC0.
--   **Zastosowanie: atak gracza.**
-
-#### Forest birds --- Magnesus
-
--   Link: https://freesound.org/people/Magnesus/sounds/723913/
--   Zapętlony ambient śpiewu ptaków nagrany w polskim lesie.
--   WAV, ok. 27 s.
--   Licencja: CC0.
--   **Zastosowanie: tło Forgotten Forest.**
-
-#### Forest Ambient LOOP --- Imjeax
-
--   Link: https://freesound.org/people/Imjeax/sounds/427400/
--   Ambient lasu przygotowany do zapętlania.
--   Licencja i informacje o źródłach są na stronie nagrania.
--   **Uwaga: sprawdzić licencje wszystkich użytych nagrań składowych i
-    warunki autora przed dystrybucją. Jeśli nie ma pewności, użyć
-    nagrania CC0 zamiast tego pliku.**
-
-### 8.3. Dodatkowe źródło --- D&D Soundboard
-
--   Link: https://sfxmint.com/soundboard/dnd
--   Zestaw krótkich efektów fantasy: rzuty kośćmi, miecze, magia,
-    potwory, skrzynia, monety i ambienty.
--   Strona deklaruje CC0 i możliwość pobierania.
--   **Rekomendacja: szczególnie przydatne do znalezienia dźwięku rzutu
-    kością i otwierania skrzyni.**
--   Przed użyciem sprawdzić warunki licencji na stronie i zachować kopię
-    informacji o licencji.
-
-### 8.4. Minimalna lista dźwięków MVP
-
-  Zdarzenie                  Proponowane źródło
-  -------------------------- ---------------------------------------------------
-  Kliknięcie UI              Kenney Interface Sounds
-  Otwarcie ekwipunku         Kenney Interface Sounds
-  Rzut D20                   SFXMint D&D Soundboard
-  Rzut D6                    ten sam efekt rzutu lub wariant
-  Atak mieczem               Freesound Sword Slash
-  Trafienie / uderzenie      Kenney RPG Audio
-  Kroki                      Kenney RPG Audio
-  Otwieranie skrzyni         SFXMint D&D Soundboard
-  Ognisko                    SFXMint D&D Soundboard lub inny zweryfikowany CC0
-  Ambient lasu               Freesound Forest birds
-  Dźwięk ukończenia questa   Kenney Interface Sounds lub własny efekt
-
-Audio odtwarzać przez Howler.js. Dźwięki ambientowe zapętlać, a efekty
-jednorazowe odtwarzać z kontrolą głośności. Dodać możliwość wyciszenia
-dźwięków i muzyki.
-
-------------------------------------------------------------------------
-
-## 9. Struktura repozytorium
-
-Proponowana struktura monorepo:
-
-``` text
+### 6.3. Libraries and documentation
+
+- React: https://react.dev/
+- Vite: https://vite.dev/
+- Three.js: https://threejs.org/
+- React Three Fiber: https://r3f.docs.pmnd.rs/
+- Drei: https://drei.docs.pmnd.rs/
+- Zustand: https://zustand.docs.pmnd.rs/
+- Howler.js: https://howlerjs.com/
+- Fastify: https://fastify.dev/
+- Zod: https://zod.dev/
+- Vitest: https://vitest.dev/
+
+### 6.4. Why not Godot?
+
+Godot is a good game engine, but this project puts the existing JavaScript/TypeScript/Node.js
+experience and the AI integration first. React Three Fiber lets us build the game in a familiar web
+ecosystem.
+
+---
+
+## 7. Assets — a concrete download list
+
+The packs below are a starting proposal, not an obligation to use every model. Before adding an
+asset to the repository, check the downloaded archive's contents, formats, license and whether the
+model fits the rest of the scene visually.
+
+**Prefer GLB/glTF**, because it works well with Three.js. If a pack has only FBX/OBJ/Blend, convert
+the chosen models to GLB in Blender.
+
+### 7.1. Environment — trees, rocks, vegetation
+
+#### Quaternius — Ultimate Stylized Nature Pack
+
+- Link: https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr
+- Over 60 nature assets.
+- Trees, rocks, bushes, flowers, grass and other environment pieces.
+- FBX and GLB formats.
+- License stated on the page: CC0 / Public Domain.
+- **Recommendation: the main vegetation pack for the Forgotten Forest.**
+
+This pack is especially interesting because its stylised look matches the references.
+
+#### Quaternius — Texture Fantasy Nature Pack
+
+- Link: https://quaternius.com/packs/texturedfantasynature.html
+- Fantasy-themed trees, flowers, bushes and mushrooms.
+- Gradient-based textures.
+- FBX, OBJ and Blend formats.
+- License: CC0.
+- **Recommendation: an optional addition, if the models fit the main pack's style.**
+
+Do not mix several tree sets with very different geometry and colours without a reason.
+
+### 7.2. Hero and goblin
+
+#### Quaternius — Ultimate Animated Character Pack
+
+- Link: https://quaternius.com/packs/ultimatedanimatedcharacter
+- Over 50 animated characters.
+- Includes many animations.
+- FBX, OBJ and Blend formats.
+- License: CC0.
+- **Recommendation: review the models and pick a hero that fits the game's style.**
+
+Note: the page lists FBX/OBJ/Blend, not GLB. If a model is chosen, convert it to GLB in Blender and
+check that the skeletal animations export correctly.
+
+#### Quaternius — Cute Animated Monsters Pack
+
+- Link: https://quaternius.com/packs/cutemonsters
+- 21 animated monsters.
+- Textures and animations.
+- The listed formats include glTF.
+- License: CC0.
+- **Recommendation: the first pack to check for a goblin or another small enemy.**
+
+Do not assume the pack contains a goblin as such — check the previews and the downloaded models. If
+there is no suitable goblin, use the best-fitting small monster or a simple placeholder for the
+MVP. Do not buy or create an extra model only to reproduce the concept's goblin exactly.
+
+#### Quaternius — Ultimate Monsters
+
+- Link: https://quaternius.com/packs/ultimatemonsters.html
+- 50 animated monsters.
+- Formats include glTF.
+- License: CC0.
+- **Recommendation: an alternative enemy library; worth checking whether any model can play the
+  goblin.**
+
+### 7.3. Chests, items, weapons and camp pieces
+
+#### Quaternius — Fantasy Props MegaKit
+
+- Link: https://quaternius.com/packs/fantasypropsmegakit
+- Over 200 medieval props.
+- Chests, weapons, tools, potions, furniture, stalls and other objects.
+- Formats include glTF.
+- CC0 for the free content named by the author; the page separates the free part from the full set.
+- **Recommendation: the source of the chest, weapons, potions and small items.**
+
+When downloading, make sure the chosen models are in the free version of the pack.
+
+#### Quaternius — Medieval Village Pack
+
+- Link: https://poly.pizza/bundle/Medieval-Village-Pack-NsHhjhlrfY
+- Medieval buildings and props.
+- Among others houses, fences, paths, barrels, benches, a campfire, chests and a well.
+- FBX and GLB formats.
+- License: CC0.
+- **Recommendation: use single pieces, e.g. a bench, a campfire, a fence or stone ruin fragments.**
+
+There is no need to build a village — the pack is a source of single props.
+
+#### Kenney — Fantasy Town Kit
+
+- Link: https://kenney.nl/assets/fantasy-town-kit
+- 160 modular pieces.
+- Buildings, walls, fences and pieces of a medieval town.
+- Low-poly models.
+- License: CC0.
+- **Recommendation: optional ruin pieces or small buildings.**
+
+Kenney models may have a slightly different character from the chosen Quaternius models. Before
+using them, check that they look good together.
+
+### 7.4. Proposed minimal asset set for the MVP
+
+At first download only:
+
+1. Quaternius Ultimate Stylized Nature Pack — trees, bushes, rocks and grass.
+2. Quaternius Cute Animated Monsters Pack — look for an enemy.
+3. Quaternius Ultimate Animated Character Pack — pick a hero.
+4. Quaternius Fantasy Props MegaKit — a chest, a potion, weapons and props.
+5. Quaternius Medieval Village Pack — optionally a campfire, a bench and ruin pieces.
+
+Do not download every possible pack and do not import whole packs into the scene. First prepare a
+small catalog of the chosen models.
+
+### 7.5. Asset pipeline
+
+1. Download the pack archive.
+2. Check the files and the license.
+3. Choose only the models you need.
+4. If a model is not GLB/glTF, open it in Blender.
+5. Check the materials, textures, scale and axis orientation.
+6. Export to GLB.
+7. If the model has animations, check their export and clip names.
+8. Add the file to `public/assets/models/`.
+9. Record the source and the license in `ASSET_CREDITS.md`.
+
+Important:
+
+- unify the model scale;
+- agree on a common "forward" direction for characters;
+- check that textures are included or correctly referenced;
+- avoid needlessly large textures;
+- do not assume that every model in a pack has animations.
+
+---
+
+## 8. Sound and audio
+
+### 8.1. Recommended packs
+
+#### Kenney — RPG Audio
+
+- Link: https://kenney.nl/assets/rpg-audio
+- 50 audio files.
+- Category: RPG, footsteps, weapons and action effects.
+- License: CC0.
+- **Recommendation: the basic set of action sounds for the MVP.**
+
+#### Kenney — Interface Sounds
+
+- Link: https://kenney.nl/assets/interface-sounds
+- 100 interface effects.
+- Clicks, buttons, switches and confirmations.
+- License: CC0.
+- **Recommendation: HUD, inventory, buttons and interactions.**
+
+#### Kenney — UI Audio
+
+- Link: https://kenney.nl/assets/ui-audio
+- 50 interface effects.
+- License: CC0.
+- **Recommendation: an alternative or addition to Interface Sounds. No need to download both at the
+  very start.**
+
+### 8.2. Specific effects from Freesound
+
+#### Sword slash — colorsCrimsonTears
+
+- Link: https://freesound.org/people/colorsCrimsonTears/sounds/580307/
+- A short sword slash effect.
+- WAV, about 0.44 s.
+- License: CC0.
+- **Use: the player's attack.**
+
+#### Forest birds — Magnesus
+
+- Link: https://freesound.org/people/Magnesus/sounds/723913/
+- A looped ambient of birdsong recorded in a Polish forest.
+- WAV, about 27 s.
+- License: CC0.
+- **Use: the Forgotten Forest background.**
+
+#### Forest Ambient LOOP — Imjeax
+
+- Link: https://freesound.org/people/Imjeax/sounds/427400/
+- A forest ambient prepared for looping.
+- The license and source information are on the recording's page.
+- **Note: check the licenses of all the component recordings and the author's terms before
+  distribution. If in doubt, use a CC0 recording instead of this file.**
+
+### 8.3. An additional source — D&D Soundboard
+
+- Link: https://sfxmint.com/soundboard/dnd
+- A set of short fantasy effects: dice rolls, swords, magic, monsters, a chest, coins and ambients.
+- The page states CC0 and allows downloading.
+- **Recommendation: especially useful for finding a dice-roll sound and a chest opening.**
+- Before use, check the license terms on the page and keep a copy of the license information.
+
+### 8.4. Minimal MVP sound list
+
+| Event | Proposed source |
+|---|---|
+| UI click | Kenney Interface Sounds |
+| Opening the inventory | Kenney Interface Sounds |
+| D20 roll | SFXMint D&D Soundboard |
+| D6 roll | the same roll effect or a variant |
+| Sword attack | Freesound Sword Slash |
+| Hit / strike | Kenney RPG Audio |
+| Footsteps | Kenney RPG Audio |
+| Opening the chest | SFXMint D&D Soundboard |
+| Campfire | SFXMint D&D Soundboard or another verified CC0 file |
+| Forest ambient | Freesound Forest birds |
+| Quest completion sound | Kenney Interface Sounds or a custom effect |
+
+Play audio through Howler.js. Loop the ambient sounds, and play one-shot effects with volume
+control. Add a way to mute sounds and music.
+
+---
+
+## 9. Repository structure
+
+Proposed monorepo structure:
+
+```text
 tiny-realms/
 ├── apps/
 │   ├── web/
@@ -661,31 +649,44 @@ tiny-realms/
 └── README.md
 ```
 
-To propozycja, nie sztywne wymaganie. Jeśli monorepo utrudni start,
-można zacząć od jednego projektu Vite i osobnego katalogu backendu.
+This is a proposal, not a strict requirement. If a monorepo makes the start harder, begin with one
+Vite project and a separate backend folder.
 
-### 9.1. Podział odpowiedzialności
+### 9.1. Division of responsibility
 
-**Frontend** - renderowanie sceny; - obsługa ruchu i interakcji; - HUD,
-dialogi, ekwipunek; - animacje kości; - lokalne przechowywanie bieżącego
-stanu sesji; - odtwarzanie audio.
+**Frontend**
 
-**Game Engine (TypeScript, niezależny od React)** - reguły rzutów; -
-statystyki i HP; - walka; - ekwipunek; - quest state; - interakcje i
-walidacja dozwolonych akcji.
+- rendering the scene;
+- movement and interactions;
+- HUD, dialogues, inventory;
+- dice animations;
+- local storage of the current session state;
+- audio playback.
 
-Game Engine powinien być możliwie czystą warstwą logiki, którą da się
-testować bez renderowania sceny.
+**Game Engine (TypeScript, independent of React)**
 
-**Backend** - wywołania LLM; - walidacja odpowiedzi GM; - ukrywanie
-klucza API; - timeouty i fallbacki; - kontrola kontekstu wysyłanego do
-modelu.
+- roll rules;
+- stats and HP;
+- combat;
+- inventory;
+- quest state;
+- interactions and validation of allowed actions.
 
-------------------------------------------------------------------------
+The Game Engine should be as pure a logic layer as possible, testable without rendering the scene.
 
-## 10. Model danych --- propozycja
+**Backend**
 
-``` ts
+- LLM calls;
+- validation of GM answers;
+- hiding the API key;
+- timeouts and fallbacks;
+- control of the context sent to the model.
+
+---
+
+## 10. Data model — a proposal
+
+```ts
 type ItemId =
   | "ranger_amulet"
   | "health_potion"
@@ -731,279 +732,276 @@ type GameState = {
 };
 ```
 
-To model startowy. Agent programistyczny powinien go dopracować i
-rozdzielić typy domenowe od stanu UI.
+This is a starting model. The coding agent should refine it and separate the domain types from the
+UI state.
 
-------------------------------------------------------------------------
+---
 
 ## 11. UI / UX
 
-Minimalny interfejs: - główny widok gry zajmuje większość ekranu; -
-pasek HP gracza; - mały panel ekwipunku / skrótów; - licznik monet; -
-panel dialogowy z nazwą postaci; - panel rzutu kością z wynikiem i
-opisem testu; - mały dziennik questa; - widoczna wskazówka interakcji,
-np. `E — Rozmawiaj`.
+Minimal interface:
 
-Interfejs powinien być czytelny, ale nie zasłaniać świata. Wizualnie
-dopasować go do fantasy: ciepłe, przygaszone kolory, subtelne ramki,
-proste ikony.
+- the main game view takes most of the screen;
+- the player's HP bar;
+- a small inventory / shortcut panel;
+- a coin counter;
+- a dialogue panel with the character's name;
+- a dice panel with the result and a description of the check;
+- a small quest log;
+- a visible interaction hint, e.g. `E — Talk`.
 
-### 11.1. UX rzutu kością
+The interface should be readable but must not cover the world. Match it visually to fantasy: warm,
+muted colours, subtle frames, simple icons.
 
-Po rozpoczęciu testu: 1. pokazać typ testu i stawkę; 2. odtworzyć dźwięk
-rzutu; 3. pokazać animację kości; 4. wyświetlić wynik kości; 5. pokazać
-modyfikator i końcową sumę; 6. pokazać sukces lub porażkę; 7. przekazać
-wynik do GM, aby wygenerował narracyjny komentarz.
+### 11.1. Dice roll UX
 
-Wynik musi być widoczny i zrozumiały. Nie ukrywać matematyki za samym
-opisem AI.
+When a check starts:
 
-------------------------------------------------------------------------
+1. show the check type and the stake;
+2. play the roll sound;
+3. show the dice animation;
+4. show the die result;
+5. show the modifier and the final total;
+6. show success or failure;
+7. pass the result to the GM so it can write a narrative comment.
 
-## 12. Plan implementacji
+The result must be visible and understandable. Do not hide the math behind an AI description.
 
-Kolejność jest ważniejsza niż szacowany czas. Nie należy przechodzić do
-kolejnego etapu, jeśli podstawowy przepływ z poprzedniego nie działa.
+---
 
-### Etap 0 --- przygotowanie projektu
+## 12. Implementation plan
 
--   Utworzyć repozytorium i aplikację Vite + React + TypeScript.
--   Dodać backend Fastify.
--   Dodać Zustand, R3F, Drei, Zod i Howler.
--   Ustawić linting, formatowanie i testy.
--   Utworzyć katalog assetów i plik `ASSET_CREDITS.md`.
+The order matters more than the time estimate. Do not move to the next stage while the basic flow
+of the previous one does not work.
 
-**Gotowe, gdy:** aplikacja uruchamia się lokalnie, backend odpowiada na
-health check, testy działają.
+### Stage 0 — project setup
 
-### Etap 1 --- scena 3D i kamera
+- Create the repository and a Vite + React + TypeScript app.
+- Add a Fastify backend.
+- Add Zustand, R3F, Drei, Zod and Howler.
+- Set up linting, formatting and tests.
+- Create the asset folder and the `ASSET_CREDITS.md` file.
 
--   Utworzyć teren i prostą siatkę.
--   Dodać kamerę ortograficzną.
--   Dodać światło kierunkowe i ambient.
--   Zaimportować kilka drzew, skał i fragmentów ścieżki.
--   Zbudować pierwszą polanę i fragment lasu.
+**Done when:** the app starts locally, the backend answers a health check and the tests run.
 
-**Gotowe, gdy:** istnieje czytelna scena Forgotten Forest z docelowym
-kierunkiem artystycznym.
+### Stage 1 — 3D scene and camera
 
-### Etap 2 --- postać i poruszanie
+- Create the terrain and a simple grid.
+- Add an orthographic camera.
+- Add a directional light and an ambient light.
+- Import a few trees, rocks and path pieces.
+- Build the first clearing and a piece of forest.
 
--   Zaimportować model gracza.
--   Dodać idle i walk, jeśli dostępne.
--   Dodać ruch WASD po siatce.
--   Dodać płynne przemieszczanie i obracanie postaci w kierunku ruchu.
--   Dodać blokowanie pól zajętych przez przeszkody.
--   Dodać kamerę podążającą za graczem.
+**Done when:** there is a readable Forgotten Forest scene in the target art direction.
 
-**Gotowe, gdy:** gracz może przejść od obozu do ruin i nie przenika
-przez przeszkody.
+### Stage 2 — character and movement
 
-### Etap 3 --- interakcje i quest bez AI
+- Import the player model.
+- Add idle and walk, if available.
+- Add WASD movement on the grid.
+- Add smooth movement and turning of the character towards the direction of travel.
+- Block cells taken by obstacles.
+- Add a camera that follows the player.
 
--   Dodać leśniczego i goblina.
--   Dodać skrzynię.
--   Dodać interakcję klawiszem E.
--   Dodać podstawowe okna dialogowe.
--   Dodać quest state machine.
--   Zaimplementować trzy ścieżki zdobycia amuletu.
--   Dodać ekwipunek i loot.
+**Done when:** the player can walk from the camp to the ruins and does not pass through obstacles.
 
-**Gotowe, gdy:** quest można ukończyć bez integracji LLM, korzystając z
-prostych, statycznych dialogów.
+### Stage 3 — interactions and the quest without AI
 
-### Etap 4 --- kości i walka
+- Add the ranger and the goblin.
+- Add the chest.
+- Add interaction with the E key.
+- Add basic dialogue windows.
+- Add a quest state machine.
+- Implement the three ways of getting the amulet.
+- Add the inventory and loot.
 
--   Zaimplementować D20 i D6.
--   Dodać testy jednostkowe reguł.
--   Dodać wizualizację rzutu.
--   Dodać walkę turową.
--   Dodać HP goblina i gracza.
--   Dodać warunki zwycięstwa i porażki.
+**Done when:** the quest can be finished without the LLM integration, using simple static dialogues.
 
-**Gotowe, gdy:** walka i testy umiejętności działają deterministycznie
-względem przekazanego wyniku RNG.
+### Stage 4 — dice and combat
 
-### Etap 5 --- AI Game Master
+- Implement D20 and D6.
+- Add unit tests for the rules.
+- Add a roll visualisation.
+- Add turn-based combat.
+- Add the goblin's and the player's HP.
+- Add victory and defeat conditions.
 
--   Zdefiniować interfejs `GameMasterProvider`.
--   Dodać endpoint dialogowy w Fastify.
--   Dodać prompt systemowy GM.
--   Dodać schemat Zod odpowiedzi.
--   Dodać ograniczony kontekst gry.
--   Dodać narrację dla rozmowy z leśniczym i goblinem.
--   Dodać obsługę wyniku testu.
--   Dodać timeout, fallback i limit długości odpowiedzi.
+**Done when:** combat and ability checks work deterministically for a given RNG result.
 
-**Gotowe, gdy:** GM prowadzi questa, reaguje na wynik rzutu i nie może
-samodzielnie zmieniać stanu gry.
+### Stage 5 — AI Game Master
 
-### Etap 6 --- audio i dopracowanie
+- Define the `GameMasterProvider` interface.
+- Add a dialogue endpoint in Fastify.
+- Add the GM system prompt.
+- Add a Zod schema for the answer.
+- Add a limited game context.
+- Add narration for the conversations with the ranger and the goblin.
+- Handle check results.
+- Add a timeout, a fallback and an answer length limit.
 
--   Dodać ambient lasu.
--   Dodać kroki, atak, trafienie, skrzynię i UI.
--   Dodać animacje interakcji.
--   Dopracować oświetlenie i kolory.
--   Dodać ekran startowy i ekran ukończenia questa.
--   Dodać zapis sesji w localStorage, jeśli czas pozwoli.
+**Done when:** the GM runs the quest, reacts to roll results and cannot change the game state on its
+own.
 
-**Gotowe, gdy:** można przejść całą przygodę od startu do końca bez
-ręcznej ingerencji developera.
+### Stage 6 — audio and polish
 
-------------------------------------------------------------------------
+- Add the forest ambient.
+- Add footsteps, attack, hit, chest and UI sounds.
+- Add interaction animations.
+- Polish the lighting and colours.
+- Add a start screen and a quest-complete screen.
+- Add session saving in localStorage, if time allows.
 
-## 13. Kryteria akceptacji MVP
+**Done when:** the whole adventure can be played from start to finish without manual help from a
+developer.
 
-MVP uznajemy za gotowe, jeśli:
+---
 
--   [ ] Gra uruchamia się w przeglądarce desktopowej.
--   [ ] Scena ma stałą kamerę ortograficzną i izometryczny wygląd.
--   [ ] Mapa Forgotten Forest zawiera obóz, ścieżkę i ruiny.
--   [ ] Gracz porusza się po mapie i nie przechodzi przez przeszkody.
--   [ ] Gracz może porozmawiać z leśniczym.
--   [ ] Gracz może wejść w interakcję z goblinem.
--   [ ] Gracz może otworzyć skrzynię tylko raz.
--   [ ] Skrzynia przyznaje losowy przedmiot.
--   [ ] Ekwipunek pokazuje zdobyte przedmioty.
--   [ ] D20 działa dla testów umiejętności.
--   [ ] D6 działa dla obrażeń.
--   [ ] Walka z goblinem może zakończyć się zwycięstwem lub porażką.
--   [ ] Gracz może zdobyć amulet przez perswazję, skradanie/kradzież
-    albo walkę.
--   [ ] Gracz może zwrócić amulet leśniczemu.
--   [ ] Quest zmienia stan na ukończony.
--   [ ] Game Master prowadzi dialog i reaguje na wyniki testów.
--   [ ] Błąd API AI nie blokuje ukończenia questa.
--   [ ] Agent nie może bezpośrednio zmieniać HP, ekwipunku ani stanu
-    questa.
--   [ ] Podstawowe dźwięki i ambient działają.
--   [ ] Assety mają udokumentowane źródła i licencje.
+## 13. MVP acceptance criteria
 
-------------------------------------------------------------------------
+The MVP is done when:
 
-## 14. Testowanie
+- [ ] The game runs in a desktop browser.
+- [ ] The scene has a fixed orthographic camera and an isometric look.
+- [ ] The Forgotten Forest map has the camp, the path and the ruins.
+- [ ] The player moves around the map and does not pass through obstacles.
+- [ ] The player can talk to the ranger.
+- [ ] The player can interact with the goblin.
+- [ ] The player can open the chest only once.
+- [ ] The chest gives a random item.
+- [ ] The inventory shows the items collected.
+- [ ] D20 works for ability checks.
+- [ ] D6 works for damage.
+- [ ] The fight with the goblin can end in victory or defeat.
+- [ ] The player can get the amulet through persuasion, sneaking/theft or combat.
+- [ ] The player can return the amulet to the ranger.
+- [ ] The quest changes its state to completed.
+- [ ] The Game Master runs the dialogue and reacts to check results.
+- [ ] An AI API error does not block finishing the quest.
+- [ ] The agent cannot directly change HP, the inventory or the quest state.
+- [ ] Basic sounds and the ambient work.
+- [ ] Assets have documented sources and licenses.
 
-Priorytetowe testy jednostkowe: - wynik D20 i modyfikator; - naturalne 1
-i naturalne 20; - test umiejętności względem DC; - obrażenia D6; -
-śmierć przeciwnika; - dodawanie i usuwanie przedmiotów; - otwieranie
-skrzyni tylko raz; - przejścia stanów questa; - ukończenie questa po
-oddaniu amuletu; - odrzucanie niepoprawnych odpowiedzi GM.
+---
 
-Testy integracyjne: - rozmowa z NPC → propozycja testu → rzut →
-narracja; - goblin → walka → zdobycie amuletu → powrót do leśniczego; -
-błąd LLM → fallback → dalsza rozgrywka.
+## 14. Testing
 
-------------------------------------------------------------------------
+Priority unit tests:
 
-## 15. Zasady pracy agenta programistycznego
+- the D20 result and the modifier;
+- a natural 1 and a natural 20;
+- an ability check against a DC;
+- D6 damage;
+- an enemy's death;
+- adding and removing items;
+- opening the chest only once;
+- quest state transitions;
+- completing the quest after handing over the amulet;
+- rejecting invalid GM answers.
 
-Agent kodujący powinien pracować iteracyjnie, a nie próbować wygenerować
-całą grę w jednym kroku.
+Integration tests:
 
-1.  Najpierw przeczytać ten dokument i zaproponować kolejność prac.
-2.  Przed implementacją większego modułu opisać plan i pliki, które będą
-    zmienione.
-3.  Implementować małe, uruchamialne pionowe wycinki funkcjonalności.
-4.  Po każdej zmianie uruchomić TypeScript, lint i odpowiednie testy.
-5.  Nie dodawać bibliotek bez uzasadnienia.
-6.  Nie wprowadzać multiplayera, bazy danych ani dodatkowych agentów bez
-    wyraźnej potrzeby.
-7.  Nie zastępować działających mechanik gry tekstem wygenerowanym przez
-    LLM.
-8.  Nie tworzyć placeholderów udających gotową funkcjonalność.
-9.  Jeśli model lub asset nie jest dostępny, zastosować jawny
-    placeholder i opisać brak.
-10. Aktualizować `README.md` i `ASSET_CREDITS.md`.
+- talking to an NPC → a proposed check → a roll → narration;
+- the goblin → combat → getting the amulet → back to the ranger;
+- an LLM error → fallback → play continues.
 
-### Pierwsze zadanie dla agenta
+---
 
-Po umieszczeniu tego dokumentu w repozytorium jako `GAME_DESIGN.md`,
-rozpocząć od **Etapu 0 i Etapu 1**. Nie implementować jeszcze całego
-questa ani integracji LLM.
+## 15. Rules for the coding agent
 
-Pierwszym demonstratorem powinien być mały fragment Forgotten Forest z
-kamerą ortograficzną, kilkoma drzewami, skałami, ścieżką i placeholderem
-postaci. Najpierw należy potwierdzić, że wybrane assety dobrze wyglądają
-razem i dają oczekiwany styl wizualny.
+The coding agent should work iteratively instead of trying to generate the whole game in one step.
 
-------------------------------------------------------------------------
+1. First read this document and propose an order of work.
+2. Before implementing a larger module, describe the plan and the files that will change.
+3. Implement small, runnable vertical slices of functionality.
+4. After every change run TypeScript, lint and the relevant tests.
+5. Do not add libraries without a reason.
+6. Do not introduce multiplayer, a database or extra agents without a clear need.
+7. Do not replace working game mechanics with LLM-generated text.
+8. Do not create placeholders that pretend to be finished functionality.
+9. If a model or asset is not available, use an explicit placeholder and describe what is missing.
+10. Keep `README.md` and `ASSET_CREDITS.md` up to date.
 
-## 16. Rejestr decyzji projektowych
+### The agent's first task
 
-  Obszar               Decyzja
-  -------------------- ---------------------------------------------
-  Nazwa                Tiny Realms
-  Pierwsza przygoda    Forgotten Forest
-  Gatunek              Małe izometryczne RPG fantasy
-  Grafika              Stylized low-poly 3D
-  Renderowanie         Three.js + React Three Fiber
-  Kamera               Ortograficzna, stała, ukośna
-  Ruch                 Logiczna siatka 2D w świecie 3D
-  Frontend             React + TypeScript + Vite
-  Stan                 Zustand
-  Backend              Node.js + Fastify
-  Walidacja            Zod
-  Audio                Howler.js
-  AI                   Jeden agent Game Master po stronie backendu
-  Reguły gry           Deterministyczny TypeScript, nie LLM
-  System kości         D20 i D6
-  Quest                Odzyskanie amuletu leśniczego
-  Rozwiązania questa   Perswazja, kradzież/skradanie, walka
-  Multiplayer          Poza MVP
-  Baza danych          Poza MVP
-  Desktop/Electron     Poza MVP; najpierw przeglądarka
+Once this document is in the repository as `GAME_DESIGN.md`, start with **Stage 0 and Stage 1**. Do
+not implement the whole quest or the LLM integration yet.
 
-------------------------------------------------------------------------
+The first demonstrator should be a small part of the Forgotten Forest with an orthographic camera, a
+few trees, rocks, a path and a character placeholder. First confirm that the chosen assets look good
+together and give the expected visual style.
 
-## 17. Możliwe rozszerzenia po MVP
+---
 
-Dopiero po ukończeniu pierwszej przygody rozważyć: - kolejne lokacje i
-questy; - więcej NPC i przeciwników; - pamięć długoterminową Game
-Mastera; - bardziej rozbudowane testy umiejętności; - generowanie
-questów z kontrolowanego zestawu szablonów; - nowe przedmioty i
-ekwipunek; - zapis wielu przygód; - proceduralne warianty map; - tryb
-desktop przez Electron lub Tauri; - dodatkowe efekty wizualne i
-animacje.
+## 16. Design decision log
 
-Najważniejsza zasada rozwoju: najpierw doprowadzić do końca jedną
-krótką, grywalną przygodę. Dopiero potem zwiększać skalę świata i
-autonomię AI.
+| Area | Decision |
+|---|---|
+| Name | Tiny Realms |
+| First adventure | Forgotten Forest |
+| Genre | Small isometric fantasy RPG |
+| Graphics | Stylized low-poly 3D |
+| Rendering | Three.js + React Three Fiber |
+| Camera | Orthographic, fixed, oblique |
+| Movement | A logical 2D grid in a 3D world |
+| Frontend | React + TypeScript + Vite |
+| State | Zustand |
+| Backend | Node.js + Fastify |
+| Validation | Zod |
+| Audio | Howler.js |
+| AI | One Game Master agent on the backend |
+| Game rules | Deterministic TypeScript, not an LLM |
+| Dice system | D20 and D6 |
+| Quest | Recovering the ranger's amulet |
+| Quest solutions | Persuasion, theft/sneaking, combat |
+| Multiplayer | Out of the MVP |
+| Database | Out of the MVP |
+| Desktop/Electron | Out of the MVP; the browser first |
 
-------------------------------------------------------------------------
+---
 
-## 18. Źródła i uwagi licencyjne
+## 17. Possible extensions after the MVP
 
-Źródła assetów wymienione w dokumencie: - [Quaternius --- Ultimate
-Stylized Nature
-Pack](https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr) -
-[Quaternius --- Ultimate Animated Character
-Pack](https://quaternius.com/packs/ultimatedanimatedcharacter) -
-[Quaternius --- Cute Animated Monsters
-Pack](https://quaternius.com/packs/cutemonsters) - [Quaternius ---
-Ultimate Monsters](https://quaternius.com/packs/ultimatemonsters.html) -
-[Quaternius --- Fantasy Props
-MegaKit](https://quaternius.com/packs/fantasypropsmegakit) - [Quaternius
---- Medieval Village
-Pack](https://poly.pizza/bundle/Medieval-Village-Pack-NsHhjhlrfY) -
-[Quaternius --- Texture Fantasy Nature
-Pack](https://quaternius.com/packs/texturedfantasynature.html) - [Kenney
---- Fantasy Town Kit](https://kenney.nl/assets/fantasy-town-kit) -
-[Kenney --- RPG Audio](https://kenney.nl/assets/rpg-audio) - [Kenney ---
-Interface Sounds](https://kenney.nl/assets/interface-sounds) - [Kenney
---- UI Audio](https://kenney.nl/assets/ui-audio) - [Freesound --- Sword
-Slash](https://freesound.org/people/colorsCrimsonTears/sounds/580307/) -
-[Freesound --- Forest
-Birds](https://freesound.org/people/Magnesus/sounds/723913/) -
-[Freesound --- Forest Ambient
-LOOP](https://freesound.org/people/Imjeax/sounds/427400/) - [SFXMint ---
-D&D Soundboard](https://sfxmint.com/soundboard/dnd)
+Only after the first adventure is finished, consider:
 
-**Licencje:** informacje o licencjach w tym dokumencie odzwierciedlają
-opisy stron źródłowych sprawdzone podczas przygotowywania specyfikacji.
-Przed publikacją gry należy ponownie sprawdzić licencję konkretnego
-pobranego pliku i zachować kopię strony/licencji. CC0 jest preferowane,
-ale nie należy zakładać, że wszystkie pliki w danej witrynie lub paczce
-mają identyczne warunki. W przypadku Freesound zawsze sprawdzić licencję
-na stronie konkretnego nagrania. Dla każdego użytego pliku zapisać
-autora, źródło, licencję i ewentualne wymagane przypisanie w
-`ASSET_CREDITS.md`.
+- more locations and quests;
+- more NPCs and enemies;
+- long-term memory for the Game Master;
+- richer ability checks;
+- generating quests from a controlled set of templates;
+- new items and equipment;
+- saving several adventures;
+- procedural map variants;
+- a desktop mode through Electron or Tauri;
+- extra visual effects and animations.
+
+The most important development rule: first finish one short, playable adventure. Only then grow the
+world and the AI's autonomy.
+
+---
+
+## 18. Sources and license notes
+
+Asset sources named in this document:
+
+- [Quaternius — Ultimate Stylized Nature Pack](https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr)
+- [Quaternius — Ultimate Animated Character Pack](https://quaternius.com/packs/ultimatedanimatedcharacter)
+- [Quaternius — Cute Animated Monsters Pack](https://quaternius.com/packs/cutemonsters)
+- [Quaternius — Ultimate Monsters](https://quaternius.com/packs/ultimatemonsters.html)
+- [Quaternius — Fantasy Props MegaKit](https://quaternius.com/packs/fantasypropsmegakit)
+- [Quaternius — Medieval Village Pack](https://poly.pizza/bundle/Medieval-Village-Pack-NsHhjhlrfY)
+- [Quaternius — Texture Fantasy Nature Pack](https://quaternius.com/packs/texturedfantasynature.html)
+- [Kenney — Fantasy Town Kit](https://kenney.nl/assets/fantasy-town-kit)
+- [Kenney — RPG Audio](https://kenney.nl/assets/rpg-audio)
+- [Kenney — Interface Sounds](https://kenney.nl/assets/interface-sounds)
+- [Kenney — UI Audio](https://kenney.nl/assets/ui-audio)
+- [Freesound — Sword Slash](https://freesound.org/people/colorsCrimsonTears/sounds/580307/)
+- [Freesound — Forest Birds](https://freesound.org/people/Magnesus/sounds/723913/)
+- [Freesound — Forest Ambient LOOP](https://freesound.org/people/Imjeax/sounds/427400/)
+- [SFXMint — D&D Soundboard](https://sfxmint.com/soundboard/dnd)
+
+**Licenses:** the license information in this document reflects the descriptions on the source pages
+checked while the specification was prepared. Before publishing the game, check the license of each
+downloaded file again and keep a copy of the page/license. CC0 is preferred, but do not assume that
+every file on a site or in a pack has the same terms. For Freesound, always check the license on the
+page of the specific recording. For every file used, record the author, the source, the license and
+any required attribution in `ASSET_CREDITS.md`.

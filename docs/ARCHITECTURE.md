@@ -1,371 +1,376 @@
-# Tiny Realms — architektura
+# Tiny Realms — Architecture
 
-Zaakceptowane decyzje architektoniczne. Zmiany wymagają akceptacji (patrz `AGENTS.md`).
+Accepted architectural decisions. Changes need approval (see `AGENTS.md`).
 
-## Podział na pakiety (npm workspaces)
+## Packages (npm workspaces)
 
-| Pakiet | Rola | Zależy od |
+| Package | Role | Depends on |
 |---|---|---|
-| `apps/web` | render 3D (R3F), UI/HUD, input, audio (Howler), klient API | `shared`, `engine` (od Etapu 2) |
-| `apps/server` | Fastify: health check i endpoint AI Game Mastera | `shared`, `@anthropic-ai/sdk` |
-| `packages/engine` | reguły gry jako czysty reducer `applyAction(state, action, rng) → { state, events }` | — |
-| `packages/shared` | kontrakt sieciowy web ↔ server: typy, schematy Zod, stałe | `zod` |
+| `apps/web` | 3D rendering (R3F), UI/HUD, input, audio (Howler), API client | `shared`, `engine` (from Stage 2) |
+| `apps/server` | Fastify: health check and the AI Game Master endpoint | `shared`, `@anthropic-ai/sdk` |
+| `packages/engine` | game rules as a pure reducer `applyAction(state, action, rng) → { state, events }` | — |
+| `packages/shared` | the web ↔ server network contract: types, Zod schemas, constants | `zod` |
 
-Pakiety `shared` i `engine` eksportują bezpośrednio źródła `.ts`. Vite i tsx kompilują je w locie,
-więc nie ma osobnego kroku budowania pakietów.
+The `shared` and `engine` packages export their `.ts` sources directly. Vite and tsx compile them
+on the fly, so there is no separate package build step.
 
-## Decyzje
+## Decisions
 
-1. **Stan autorytatywny w przeglądarce.** Silnik działa po stronie klienta i jest jedynym źródłem
-   prawdy o stanie gry. Zustand jest tylko adapterem: przechowuje stan zwrócony przez silnik
-   i stan UI. Komponenty React nie zmieniają stanu gry bezpośrednio.
-2. **Backend bezstanowy.** Bez sesji i bazy danych. Frontend wysyła ograniczony kontekst
-   wygenerowany przez silnik, a backend waliduje go (Zod), wywołuje LLM i waliduje odpowiedź.
-3. **AI Game Master tylko proponuje.** Opcje i testy z odpowiedzi GM są filtrowane przez
-   allowlistę. Rzuty i zmiany stanu wykonuje wyłącznie silnik.
-4. **RNG wstrzykiwany do silnika.** Testy reguł są deterministyczne.
-5. **Silnik bez zależności środowiskowych.** `packages/engine/tsconfig.json` nie zawiera bibliotek
-   DOM ani typów Node, więc import API przeglądarki lub Node kończy się błędem typecheck.
-6. **Komunikacja przez `/api/*`.** W trybie deweloperskim Vite przekazuje te żądania do backendu
-   (proxy), dzięki czemu nie trzeba konfigurować CORS. Klucz API LLM pozostaje wyłącznie
-   w zmiennych środowiskowych backendu.
-7. **Surowe assety poza repozytorium.** Katalog `assets/` (ok. 0,8 GB) jest ignorowany przez git.
-   Do gry trafiają tylko wybrane i zoptymalizowane pliki w `apps/web/public/assets/`
-   (patrz `ASSET_CATALOG.md`).
+1. **Authoritative state in the browser.** The engine runs on the client and is the only source of
+   truth about the game state. Zustand is only an adapter: it holds the state returned by the
+   engine and the UI state. React components never change the game state directly.
+2. **Stateless backend.** No sessions and no database. The frontend sends a limited context built
+   by the engine; the backend validates it (Zod), calls the LLM and validates the answer.
+3. **The AI Game Master only proposes.** Options and checks from the GM's answer are filtered
+   through an allowlist. Only the engine rolls dice and changes the state.
+4. **RNG injected into the engine.** Rule tests are deterministic.
+5. **An engine without environment dependencies.** `packages/engine/tsconfig.json` includes neither
+   the DOM libraries nor the Node types, so importing a browser or Node API fails the type check.
+6. **Communication through `/api/*`.** In development Vite proxies these requests to the backend,
+   so there is no CORS to configure. The LLM API key stays only in the backend's environment
+   variables.
+7. **Raw assets outside the repository.** The `assets/` folder (about 0.8 GB) is ignored by git.
+   Only the selected and optimised files in `apps/web/public/assets/` go into the game
+   (see `ASSET_CATALOG.md`).
 
-## Etap 2: ruch postaci
+## Stage 2: character movement
 
-8. **Ruch ciągły na płaszczyźnie X/Z z kolizjami z danych mapy.** GDD przewiduje „logiczną siatkę
-   2D”. Pozycja gracza jest w jednostkach siatki (1 j. = 1 pole), ale ruch jest ciągły, a nie
-   skokowy o pole. Drzewa i skały stoją w nieregularnych miejscach, a nie w środkach pól, więc
-   blokady to okręgi (`CircleObstacle`) wyliczane z układu lasu, a nie zajęte pola. Nie ma
-   fizyki rigid-body. Postać przy kolizji ślizga się wzdłuż przeszkody. Ruch jest liczony
-   w krokach ≤ 0,1 j., więc postać nie przeniknie przez przeszkodę nawet przy długiej klatce.
-   Pozostaje w obrębie granic mapy 24 × 24.
-   - Silnik: `packages/engine/src/movement/` (`stepMovement`, `isPositionFree`, `PLAYER_MOVEMENT`).
-   - Dane mapy: `apps/web/src/game/forestMap.ts`. Ten sam deterministyczny układ lasu służy
-     do renderowania i do kolizji, więc „co widać, to blokuje”. Promienie kolizji drzew i skał
-     są w `apps/web/src/scene/forest/colliders.ts`. Pnie modeli mają ok. 0,1 j., dlatego
-     promień drzewa obejmuje też najniższe gałęzie. Promienie skał zmierzono z wierzchołków GLB.
-   - Gdy w Etapie 3 pojawią się obiekty interaktywne (skrzynia, ognisko, NPC), dochodzą do
-     `obstacles` jako kolejne okręgi.
-9. **Przepływ klatki.** Na początku każdej klatki `PlayerController` (`useFrame` z priorytetem −1)
-   czyta klawiaturę, zamienia kierunek ekranowy na kierunek w świecie i wywołuje
-   `useGameStore.movePlayer`, a ten wywołuje silnik. Potem w tej samej klatce `Player` (model
-   i animacje) oraz `IsometricCamera` czytają stan przez `getState()`, bez subskrypcji i bez
-   renderów Reacta w każdej klatce. Komponenty nigdy nie zapisują pozycji.
-10. **Animacja i kamera są wyłącznie wizualne.** Obrót modelu, przejścia Idle ↔ Walk (0,2 s)
-    i podążanie kamery są wygładzane wykładniczo, niezależnie od FPS (`game/motion/smoothing.ts`),
-    i nie wpływają na stan gry. Tempo klipu Walk = `speed / walkClipSpeed`, gdzie `walkClipSpeed`
-    (0,85 j./s) zmierzono z ruchu stóp w klipie. Dzięki temu po zmianie prędkości stopy nadal
-    nie ślizgają się po ziemi.
-11. **Canvas renderuje każdą klatkę** (`frameloop="always"` zamiast `"demand"` z Etapu 1), bo
-    postać jest animowana, a kamera się porusza.
+8. **Continuous movement on the X/Z plane with collisions from map data.** The GDD calls for a
+   "logical 2D grid". The player position is in grid units (1 unit = 1 cell), but movement is
+   continuous rather than cell by cell. Trees and rocks stand at irregular places, not in cell
+   centres, so obstacles are circles (`CircleObstacle`) derived from the forest layout, not
+   occupied cells. There is no rigid-body physics. On a collision the character slides along the
+   obstacle. Movement is computed in steps of ≤ 0.1 units, so the character cannot pass through an
+   obstacle even on a long frame. It stays within the 24 × 24 map bounds.
+   - Engine: `packages/engine/src/movement/` (`stepMovement`, `isPositionFree`, `PLAYER_MOVEMENT`).
+   - Map data: `apps/web/src/game/forestMap.ts`. The same deterministic forest layout is used for
+     rendering and for collisions, so "what you see is what blocks". Tree and rock collision radii
+     are in `apps/web/src/scene/forest/colliders.ts`. The model trunks are about 0.1 units thick,
+     so a tree's radius also covers its lowest branches. Rock radii were measured from the GLB
+     vertices.
+   - When interactive objects (chest, campfire, NPCs) arrive in Stage 3, they join `obstacles` as
+     more circles.
+9. **Frame flow.** At the start of every frame `PlayerController` (`useFrame` with priority −1)
+   reads the keyboard, turns the screen direction into a world direction and calls
+   `useGameStore.movePlayer`, which calls the engine. Later in the same frame `Player` (model and
+   animations) and `IsometricCamera` read the state through `getState()`, without subscriptions
+   and without a React render every frame. Components never write the position.
+10. **Animation and camera are visual only.** The model's rotation, the Idle ↔ Walk transitions
+    (0.2 s) and the camera follow are smoothed exponentially, independent of FPS
+    (`game/motion/smoothing.ts`), and do not affect the game state. The Walk clip speed is
+    `speed / walkClipSpeed`, where `walkClipSpeed` (0.85 units/s) was measured from the foot
+    movement in the clip. So the feet do not slide on the ground after a speed change.
+11. **The canvas renders every frame** (`frameloop="always"` instead of Stage 1's `"demand"`),
+    because the character is animated and the camera moves.
 
-## Etap 3: NPC i interakcje
+## Stage 3: NPCs and interactions
 
-12. **Obiekt interaktywny = identyfikator + typ.** Silnik definiuje `Interactable`
-    (`packages/engine/src/interaction/`): `id`, `type` (`npc` | `enemy` | `chest`), pozycja,
-    zasięg interakcji i promień kolizji. Typ mówi, co interakcja znaczy dla reguł (rozmowa,
-    konfrontacja, skrzynia), a `id` wskazuje konkretny obiekt, do którego odwołują się stan gry
-    i dialogi. Obiekty Forgotten Forest (`ranger`, `goblin`, `camp_chest`) wraz z nazwą
-    i etykietą podpowiedzi są w `apps/web/src/game/interactables.ts`.
-13. **Wykrywanie najbliższego obiektu w silniku.** `findNearestInteractable` zwraca obiekt
-    najbliższy graczowi spośród tych, w których zasięgu gracz stoi (odległość środków ≤
-    `interactionRange`; remis rozstrzyga `id`, więc wynik nie zależy od kolejności). Store
-    przelicza go tylko wtedy, gdy zmieni się pozycja gracza, i zapisuje tylko zmianę
-    `nearbyInteractableId`, więc HUD renderuje się rzadko. Przy `E` obiekt jest wyznaczany
-    ponownie z bieżącej pozycji, a nie z zapamiętanej podpowiedzi.
-14. **Obiekty interaktywne blokują ruch.** Ich okręgi kolizji (`interactableObstacles`) są
-    dołączone do `FOREST_COLLISION_MAP`. Na razie są statyczne. Gdy goblin będzie mógł zginąć
-    lub odejść (Etap 4), kolizje obiektów trzeba będzie liczyć ze stanu gry.
-15. **Dialogi statyczne, w formacie przyszłego GM.** Skrypty dialogów
-    (`apps/web/src/game/dialogue/scripts.ts`) to listy kwestii `{ speaker, text }`, gdzie
-    `speaker` to `ranger` | `goblin` | `narrator`, jak w kontrakcie odpowiedzi GM (GDD 5.4).
-    Przebieg dialogu to czyste funkcje (`startDialogue`, `advanceDialogue`). Otwarty dialog
-    przechowuje swoje kwestie, więc w Etapie 5 kwestie z GM mogą trafić do tego samego panelu,
-    a skrypty statyczne zostaną odpowiedziami awaryjnymi. Dialogi nie zmieniają stanu gry.
-    W czasie dialogu `movePlayer` traktuje wejście jak brak ruchu, a bohater odwraca się
-    w stronę rozmówcy.
-16. **Klawisze interakcji poza pętlą klatki.** `E`, `Spacja`, `Enter` i `Esc` to pojedyncze
-    zdarzenia, a nie stan wciśnięcia, więc obsługuje je nasłuch `keydown`
-    (`game/input/interactionKeys.ts`, podpięty w `App` przez `useInteractionKeys`), a nie
-    `useFrame`. Auto-powtarzanie jest ignorowane (przytrzymanie `E` nie przewija dialogu).
-    `Spacja` i `Enter` na fokusowanym przycisku obsługuje sam przycisk, żeby nie przewinąć
-    dwóch kwestii naraz.
-17. **Wizualizacja obiektów jest tylko odczytem.** NPC (`scene/components/Npc.tsx`) grają klip
-    Idle i odwracają się do gracza, gdy jest blisko. Pierścień pod najbliższym obiektem
-    (`InteractionMarker`) i podpowiedź w HUD czytają store i niczego nie zapisują. Wspólne
-    przygotowanie modeli (klon ze szkieletem, matowe materiały, nadpisania kolorów) jest
-    w `scene/assets/prepareModel.ts`.
+12. **An interactive object = an id + a type.** The engine defines `Interactable`
+    (`packages/engine/src/interaction/`): `id`, `type` (`npc` | `enemy` | `chest`), position,
+    interaction range and collision radius. The type says what an interaction means for the rules
+    (talk, confrontation, chest), and the `id` names the specific object that the game state and the
+    dialogues refer to. The Forgotten Forest objects (`ranger`, `goblin`, `camp_chest`), with their
+    names and prompt labels, are in `apps/web/src/game/interactables.ts`.
+13. **The engine finds the nearest object.** `findNearestInteractable` returns the object nearest
+    to the player among those whose range the player stands in (centre distance ≤
+    `interactionRange`; ties are broken by `id`, so the result does not depend on order). The store
+    recomputes it only when the player position changes and writes only a change of
+    `nearbyInteractableId`, so the HUD rarely re-renders. On `E` the object is found again from the
+    current position, not from the remembered prompt.
+14. **Interactive objects block movement.** Their collision circles (`interactableObstacles`) are
+    part of `FOREST_COLLISION_MAP`. For now they are static. Once the goblin can die or leave
+    (Stage 4), object collisions will have to be computed from the game state.
+15. **Static dialogues in the future GM format.** Dialogue scripts
+    (`apps/web/src/game/dialogue/scripts.ts`) are lists of `{ speaker, text }` lines, where
+    `speaker` is `ranger` | `goblin` | `narrator`, as in the GM response contract (GDD 5.4). The
+    dialogue flow is made of pure functions (`startDialogue`, `advanceDialogue`). An open dialogue
+    keeps its own lines, so in Stage 5 GM lines can go to the same panel and the static scripts
+    become fallback answers. Dialogues do not change the game state. During a dialogue
+    `movePlayer` treats input as no movement, and the hero turns to face the other speaker.
+16. **Interaction keys outside the frame loop.** `E`, `Space`, `Enter` and `Esc` are single events,
+    not a held state, so a `keydown` listener handles them (`game/input/interactionKeys.ts`, wired
+    in `App` through `useInteractionKeys`), not `useFrame`. Auto-repeat is ignored (holding `E` does
+    not skip through the dialogue). `Space` and `Enter` on a focused button are left to the button,
+    so two lines are not skipped at once.
+17. **Object visuals only read.** NPCs (`scene/components/Npc.tsx`) play the Idle clip and turn to
+    the player when the player is close. The ring under the nearest object (`InteractionMarker`) and
+    the HUD prompt read the store and write nothing. Shared model preparation (a skeleton-aware
+    clone, matte materials, colour overrides) is in `scene/assets/prepareModel.ts`.
 
-## Etapy 4–5: mechaniki RPG w silniku
+## Stages 4–5: RPG mechanics in the engine
 
-18. **Reguły jako czyste funkcje na dwóch poziomach.** Każda mechanika ma czystą funkcję
-    rozstrzygającą z już wyrzuconych kości (`resolveD20`, `resolveAbilityCheck`,
-    `resolveAttack`, `resolveDamage`, `pickLootEntry`, `nextQuestStatus`) oraz cienką funkcję,
-    która rzuca kośćmi z wstrzykniętego `Rng` i woła tę pierwszą (`rollAbilityCheck`,
-    `performAttack`, `rollLoot`). Testy sprawdzają reguły na konkretnych wynikach kości,
-    bez mockowania losowości.
-19. **`Rng = () => number` z [0, 1).** `createSeededRng` (mulberry32) daje powtarzalne
-    rozgrywki, a `rngForRolls([{ sides: 20, value: 17 }])` ustawia w testach dokładne ścianki
-    kości. Wartość spoza [0, 1) jest błędem (`nextRandom`). Kod reguł nigdy nie woła
-    `Math.random`.
-20. **Statystyki to modyfikatory.** `strength: 2` oznacza „+2 do rzutu”, jak w przykładowej postaci
-    z GDD 4.1, a nie wartość cechy w stylu D&D. Modyfikatory są listą `{ source, value }`, żeby UI
-    mogło pokazać całe działanie (GDD 11.1). Z modyfikatorów wynikają: max HP = 16 + 2 × CON
-    (bohater z GDD ma 20) i AC = 10 + DEX.
-21. **Krytyki.** Naturalne 20 zawsze oznacza sukces, a naturalne 1 zawsze porażkę, niezależnie
-    od DC/AC i modyfikatorów. W walce krytyczne trafienie podwaja kości obrażeń (2 × d6). Trafienie
-    zadaje co najmniej 1 obrażenie.
-22. **Jeden reducer zmienia stan gry.** `applyAction(state, action, rng) → { state, events }`
-    (`game/applyAction.ts`) nie mutuje wejścia. Niedozwolona akcja zwraca ten sam obiekt stanu
-    i jedno zdarzenie `action_rejected` z powodem, i nie zużywa losowości. Błędne wywołania (np.
-    ujemne obrażenia, ścianka 21 na d20) rzucają wyjątek, bo to błędy programisty, a nie
-    gracza. Nazwy akcji przy goblinie (`persuade_goblin`, `steal_amulet`, `start_combat`)
-    odpowiadają allowliście GM z GDD 5.4.
-23. **Zdarzenia opisują, nie zmieniają.** `GameEvent` (rzut, atak, zmiana questa, łup, leczenie…)
-    zawiera pełne wyniki rzutów: naturalny wynik, modyfikatory, sumę i próg. UI animuje kości
-    na podstawie zdarzeń, a GM będzie je opisywał. Stanu nie odtwarza się ze zdarzeń.
-24. **HP ma jedno źródło.** Walka nie przechowuje kopii HP. `GameState.combat` zawiera tylko
-    numer rundy, a walczący (`playerCombatant`, `goblinCombatant`) są wyliczani ze stanu przed
-    każdą rundą. Koniec gry nie ma osobnej flagi: następuje, gdy gracz ma 0 HP (`isGameOver`).
-25. **Zasady questa i goblina** (balans w `game/config.ts`):
-    - perswazja: CHA vs DC 12. Sukces: amulet, goblin `friendly`. Porażka: goblin `hostile`
-      i nie da się go już przekonać. Naturalne 1: dodatkowo goblin atakuje;
-    - kradzież: DEX vs DC 13. Sukces: amulet, goblin niczego nie zauważa. Każda porażka:
-      walka;
-    - walka: gracz zaczyna rundę atakiem (d20 + STR vs AC 12, obrażenia d6 + STR) albo ucieczką
-      (DEX vs DC 10), a potem goblin kontratakuje (d20 + 3 vs AC gracza, obrażenia d6).
-      Goblin ma 9 HP. Zwycięstwo: goblin ginie, a amulet trafia do ekwipunku gracza.
-      Ucieczka: goblin zachowuje rany i wrogość. Porażka: koniec gry. Symulacja 10 000
-      pojedynków: bohater wygrywa ok. 96%, średnio w 3,7 rundy;
-    - w walce wolno tylko atakować i uciekać;
-    - quest: `not_started → active → amulet_found → completed`. Amulet zdobyty przed
-      rozmową z leśniczym przenosi questa od razu do `amulet_found` po jego przyjęciu.
-      `return_amulet` zabiera amulet i wypłaca 10 monet. Śmierć goblina nie jest wymagana;
-    - skrzynia (jedno otwarcie): z równym prawdopodobieństwem 2–5 monet, mikstura albo 1–3
-      zioła. Mikstura leczy d6 + 2 poza walką.
-26. **Silnik podpięty do gry** (decyzje 34–38).
+18. **Rules as pure functions on two levels.** Every mechanic has a pure function that resolves
+    already rolled dice (`resolveD20`, `resolveAbilityCheck`, `resolveAttack`, `resolveDamage`,
+    `pickLootEntry`, `nextQuestStatus`) and a thin function that rolls dice with the injected `Rng`
+    and calls the first one (`rollAbilityCheck`, `performAttack`, `rollLoot`). Tests check the rules
+    on specific dice results, without mocking randomness.
+19. **`Rng = () => number` in [0, 1).** `createSeededRng` (mulberry32) gives repeatable playthroughs,
+    and `rngForRolls([{ sides: 20, value: 17 }])` sets exact die faces in tests. A value outside
+    [0, 1) is an error (`nextRandom`). Rule code never calls `Math.random`.
+20. **Stats are modifiers.** `strength: 2` means "+2 to the roll", as in the sample character of
+    GDD 4.1, not a D&D-style ability score. Modifiers are a list of `{ source, value }`, so the UI
+    can show the whole sum (GDD 11.1). From the modifiers: max HP = 16 + 2 × CON (the GDD hero has
+    20) and AC = 10 + DEX.
+21. **Criticals.** A natural 20 always succeeds and a natural 1 always fails, whatever the DC/AC
+    and the modifiers. In combat a critical hit doubles the damage dice (2 × d6). A hit deals at
+    least 1 damage.
+22. **One reducer changes the game state.** `applyAction(state, action, rng) → { state, events }`
+    (`game/applyAction.ts`) does not mutate its input. A disallowed action returns the same state
+    object and one `action_rejected` event with a reason, and uses no randomness. Wrong calls (e.g.
+    negative damage, a face of 21 on a d20) throw, because they are programmer errors, not player
+    errors. The goblin action names (`persuade_goblin`, `steal_amulet`, `start_combat`) match the
+    GM allowlist of GDD 5.4.
+23. **Events describe, they do not change.** A `GameEvent` (roll, attack, quest change, loot,
+    healing…) carries the full roll results: the natural roll, modifiers, total and target. The UI
+    animates dice from events, and the GM narrates them. The state is never rebuilt from events.
+24. **HP has one source.** Combat keeps no copy of HP. `GameState.combat` holds only the round
+    number, and the combatants (`playerCombatant`, `goblinCombatant`) are computed from the state
+    before every round. The game over has no flag of its own: it happens when the player has 0 HP
+    (`isGameOver`).
+25. **Quest and goblin rules** (balance in `game/config.ts`):
+    - persuasion: CHA vs DC 12. Success: the amulet, the goblin becomes `friendly`. Failure: the
+      goblin becomes `hostile` and can no longer be persuaded. A natural 1: the goblin also attacks;
+    - theft: DEX vs DC 13. Success: the amulet, the goblin notices nothing. Any failure: combat;
+    - combat: the player starts the round with an attack (d20 + STR vs AC 12, damage d6 + STR) or an
+      escape (DEX vs DC 10), then the goblin strikes back (d20 + 3 vs the player's AC, damage d6).
+      The goblin has 9 HP. Victory: the goblin dies and the amulet goes to the player's inventory.
+      Escape: the goblin keeps its wounds and its hostility. Defeat: game over. A simulation of
+      10,000 fights: the hero wins about 96%, in 3.7 rounds on average;
+    - in combat the only actions are attack and flee;
+    - quest: `not_started → active → amulet_found → completed`. An amulet taken before talking to
+      the ranger moves the quest straight to `amulet_found` once it is accepted. `return_amulet`
+      takes the amulet and pays 10 coins. The goblin does not have to die;
+    - chest (opens once): with equal probability 2–5 coins, a potion or 1–3 herbs. A potion heals
+      d6 + 2 outside combat.
+26. **The engine is wired into the game** (decisions 34–38).
 
-## Etap 6: AI Game Master (serwer)
+## Stage 6: AI Game Master (server)
 
-27. **Kontrakt w `packages/shared`.** `schemas/gameMaster.ts` definiuje żądanie
-    (`GameMasterTurnRequestSchema`) i odpowiedź (`GameMasterResponseSchema`) endpointu
-    `POST /api/game-master/turn`. Żądanie zawiera: NPC (`ranger` | `goblin`), wyzwalacz
-    (`talk` z opcjonalną wypowiedzią gracza albo `check_result` z wynikiem rzutu z silnika),
-    ograniczony kontekst stanu (quest, bohater, goblin, czy trwa walka) oraz do 6 ostatnich
-    kwestii. Obiekty są `strict`, więc nadmiarowe pola dają 400. Limity są w `GM_LIMITS`.
-    Enumy powtarzają typy silnika. Niezgodność wyjdzie jako błąd typów w kliencie web, który
-    buduje kontekst z `GameState`.
-28. **Allowlista akcji liczona przez silnik.** Kontekst zawiera `availableActions`, czyli akcje
-    silnika dozwolone teraz w tej rozmowie (`accept_quest`, `return_amulet`, `persuade_goblin`,
-    `steal_amulet`, `start_combat`), wraz z testem (cecha + DC) tam, gdzie akcja go ma.
-    Opcje dialogowe `continue_dialogue` i `end_dialogue` są dozwolone zawsze. Serwer usuwa
-    opcje spoza listy, zostawia jedną opcję na akcję silnika i zawsze dokłada wyjście z rozmowy.
-    Wybrana opcja to tylko propozycja: silnik i tak waliduje akcję w `applyAction`.
-29. **Model nie podaje liczb.** Schemat odpowiedzi modelu (`AiTurnSchema`) ma tylko: mówiącego,
-    narrację, emocję, opcje `{ label, action }` i propozycję testu `{ action, reason }`.
-    Cechę i DC propozycji serwer przepisuje z kontekstu silnika, więc AI nie ustala trudności.
-    Nie ma pól na HP, przedmioty, monety, status questa ani rzuty. Każde dodatkowe pole, akcja
-    spoza allowlisty, za długi tekst albo mówiący będący drugim NPC odrzuca całą odpowiedź.
-30. **Fallback zawsze działa.** `GameMasterService.respond` nigdy nie rzuca. Gdy AI jest wyłączone,
-    zajęte (limit równoległych wywołań: 2), przekroczy timeout (domyślnie 12 s, sygnał abort
-    przerywa żądanie), zwróci błąd albo niepoprawną odpowiedź, gracz dostaje statyczną
-    odpowiedź z `fallback.ts`. Odpowiedź zależy od stanu: leśniczy daje questa i odbiera amulet,
-    goblin oferuje perswazję, kradzież i walkę. Quest da się więc ukończyć bez AI. Fallback
-    przechodzi przez tę samą allowlistę. Endpoint zwraca wtedy 200 z `source: "fallback"`,
-    a powód trafia tylko do logów.
-31. **Dostawca za interfejsem `GameMasterProvider`.** `complete({ system, prompt, outputSchema },
-    { signal })` zwraca sparsowany JSON bez walidacji. Walidację Zod wykonuje serwis, więc
-    każdy dostawca podlega tym samym regułom. Jedyna implementacja to
-    `providers/anthropic.ts` (`@anthropic-ai/sdk`, Messages API ze structured outputs,
-    `effort: low`, serwerowy fallback modelu przy odmowie). Zmiana dostawcy = nowa
-    implementacja interfejsu i wpis w `providers/index.ts`. Prompt, walidacja, allowlista
-    i fallback zostają bez zmian. Wybór: `GAME_MASTER_PROVIDER` (`none` domyślnie, bez kosztów)
-    i `GAME_MASTER_MODEL` (domyślnie `claude-opus-5-5`).
-32. **Prompt.** Stały prompt systemowy (`GAME_MASTER_SYSTEM_PROMPT`) opisuje rolę, postacie
-    i granice odpowiedzialności. Zmienny kontekst idzie w wiadomości użytkownika. Wypowiedź
-    gracza jest w tagach `<player_message>` jako tekst postaci, a nie instrukcja. Nawiasy
-    kątowe w tekście od klienta są zamieniane, żeby nie dało się zamknąć tagu. Wynik rzutu
-    przychodzi z silnika z pełnym działaniem, a GM ma opisać dokładnie ten wynik.
-33. **Klient web jest podpięty** (decyzje 45–49).
+27. **The contract lives in `packages/shared`.** `schemas/gameMaster.ts` defines the request
+    (`GameMasterTurnRequestSchema`) and the response (`GameMasterResponseSchema`) of
+    `POST /api/game-master/turn`. The request carries: the NPC (`ranger` | `goblin`), a trigger
+    (`talk` with an optional player message, or `check_result` with a roll result from the engine),
+    a limited state context (quest, hero, goblin, whether a fight is on) and up to 6 recent lines.
+    The objects are `strict`, so extra fields give a 400. The limits are in `GM_LIMITS`. The enums
+    repeat the engine types; a mismatch shows up as a type error in the web client, which builds the
+    context from `GameState`.
+28. **The engine computes the action allowlist.** The context carries `availableActions`, the
+    engine actions allowed right now in this conversation (`accept_quest`, `return_amulet`,
+    `persuade_goblin`, `steal_amulet`, `start_combat`), with the check (ability + DC) where the
+    action has one. The `continue_dialogue` and `end_dialogue` dialogue options are always allowed.
+    The server removes options outside the list, keeps one option per engine action and always adds
+    a way out of the conversation. A chosen option is only a proposal: the engine still validates
+    the action in `applyAction`.
+29. **The model gives no numbers.** The model's response schema (`AiTurnSchema`) has only: the
+    speaker, the narration, an emotion, `{ label, action }` options and a check proposal
+    `{ action, reason }`. The server copies the ability and DC of a proposal from the engine
+    context, so the AI does not set difficulty. There are no fields for HP, items, coins, quest
+    status or rolls. Any extra field, an action outside the allowlist, text that is too long or a
+    speaker that is the other NPC rejects the whole answer.
+30. **The fallback always works.** `GameMasterService.respond` never throws. When the AI is off,
+    busy (limit of 2 parallel calls), past its timeout (12 s by default; an abort signal stops the
+    request), returns an error or an invalid answer, the player gets a static answer from
+    `fallback.ts`. The answer depends on the state: the ranger gives the quest and takes the amulet
+    back, the goblin offers persuasion, theft and combat. So the quest can be finished without AI.
+    The fallback goes through the same allowlist. The endpoint then returns 200 with
+    `source: "fallback"`, and the reason only goes to the logs, with the error's name and message.
+31. **The vendor sits behind `GameMasterProvider`.** `complete({ system, prompt, outputSchema },
+    { signal })` returns parsed JSON without validation. The service runs the Zod validation, so
+    every provider gets the same rules. There are two implementations: `providers/anthropic.ts`
+    (`@anthropic-ai/sdk`, the Messages API with structured outputs, `effort: low`, a server-side
+    model fallback on refusals) and `providers/openaiCompatible.ts` (decision 60). Changing the
+    vendor means a new implementation of the interface and an entry in `providers/index.ts`; the
+    prompt, validation, allowlist and fallback stay unchanged. Configuration:
+    `GAME_MASTER_PROVIDER` (`none` by default, no cost) and `GAME_MASTER_MODEL` (`claude-opus-5-5`
+    by default for `anthropic`).
+32. **Prompt.** A fixed system prompt (`GAME_MASTER_SYSTEM_PROMPT`) describes the role, the
+    characters and the limits of responsibility. The changing context goes in the user message.
+    The player's words are inside `<player_message>` tags as the character's speech, not an
+    instruction. Angle brackets in client text are replaced, so the tag cannot be closed. A roll
+    result comes from the engine with the whole sum, and the GM must narrate exactly that result.
+33. **The web client is wired in** (decisions 45–49).
 
-## Podpięcie silnika do gry
+## Wiring the engine into the game
 
-34. **Dostępność akcji w silniku.** `actionRejection(state, action)` (`game/availability.ts`)
-    zwraca powód odmowy albo null i niczego nie losuje. Reducer korzysta z tej funkcji przed
-    każdą akcją, więc UI i reguły nie mogą się rozjechać. Test porównuje obie odpowiedzi dla
-    wszystkich akcji w wielu stanach. Wyjątkiem jest `inventory_full` przy skrzyni: zależy
-    od wylosowanego łupu, więc wiadomo o nim dopiero po rzucie. `ACTION_CHECKS` i
-    `actionCheck` podają cechę i ST testu akcji. Korzystają z nich etykiety w UI, a później
-    skorzysta kontekst dla GM.
-35. **Store jako adapter.** `useGameStore` trzyma `rules: GameState` i wstrzyknięty `rng`
-    (`createSeededRng`, ziarno losowane przy starcie strony; w testach `rngForRolls`). Stan
-    zmienia się wyłącznie przez `applyAction`. Zdarzenia silnika zamienia na tekst
-    `game/text/describeEvent.ts`, z pełnym działaniem rzutu (k20, modyfikatory, suma, ST/KP).
-    Trafiają do dziennika w HUD (ostatnie 6). Do dialogu, jako kwestia narratora, trafia
-    to, do czego rzuty doprowadziły; same rzuty pokazuje panel kości (decyzja 39).
-36. **Rozmowy zależne od stanu.** `game/dialogue/conversations.ts` buduje kwestie i odpowiedzi
-    z `GameState`. Odpowiedź to akcja silnika albo zamknięcie rozmowy. Oferowane są
-    tylko akcje, na które silnik teraz pozwala. Po wyborze dialog pokazuje wynik, a potem
-    rozmowę zbudowaną od nowa z nowego stanu. Te rozmowy są też lokalnym fallbackiem dla
-    przyszłego AI GM. Odpowiedzi wybiera się kliknięciem albo klawiszami `1`–`9`. Na
-    ostatniej kwestii z odpowiedziami `E`/`Spacja` nie zamykają dialogu.
-37. **Walka ma własny panel** (decyzje 42–44). Rozmowa nie udaje walki: gdy akcja z
-    dialogu zaczyna walkę, dialog się zamyka i jego miejsce zajmuje panel walki.
-38. **Pokonany goblin nie blokuje drogi.** `activeInteractables(state)` i
-    `collisionMapFor(state)` (`game/forestMap.ts`) pomijają martwego goblina. Obie mapy
-    kolizji są zbudowane z góry, więc ruch nie alokuje niczego w każdej klatce. Model goblina
-    zostaje w scenie i leży tam, gdzie upadł (decyzja 44), ale nie można już z nim rozmawiać.
+34. **Action availability in the engine.** `actionRejection(state, action)`
+    (`game/availability.ts`) returns a rejection reason or null and rolls nothing. The reducer uses
+    it before every action, so the UI and the rules cannot drift apart. A test compares both
+    answers for all actions in many states. The exception is `inventory_full` at the chest: it
+    depends on the rolled loot, so it is known only after the roll. `ACTION_CHECKS` and
+    `actionCheck` give the ability and DC of an action's check. The UI labels use them, and so does
+    the GM context.
+35. **The store as an adapter.** `useGameStore` holds `rules: GameState` and an injected `rng`
+    (`createSeededRng`, seeded at page load; `rngForRolls` in tests). The state changes only through
+    `applyAction`. `game/text/describeEvent.ts` turns engine events into text with the whole roll
+    sum (d20, modifiers, total, DC/AC). They go to the HUD log (the latest 6). What the rolls led to
+    goes into the dialogue as a narrator line; the rolls themselves are shown by the dice panel
+    (decision 39).
+36. **State-driven conversations.** `game/dialogue/conversations.ts` builds lines and replies from
+    `GameState`. A reply is an engine action or closing the conversation. Only actions the engine
+    allows right now are offered. After a choice the dialogue shows the outcome, then a conversation
+    rebuilt from the new state. These conversations are also the local fallback for the AI GM.
+    Replies are picked by clicking or with keys `1`–`9`. On the last line with replies, `E`/`Space`
+    does not close the dialogue.
+37. **Combat has its own panel** (decisions 42–44). A conversation does not pretend to be a fight:
+    when a dialogue action starts a fight, the dialogue closes and the combat panel takes its place.
+38. **A defeated goblin does not block the way.** `activeInteractables(state)` and
+    `collisionMapFor(state)` (`game/forestMap.ts`) leave out a dead goblin. Both collision maps are
+    built up front, so movement allocates nothing per frame. The goblin model stays in the scene and
+    lies where it fell (decision 44), but it can no longer be talked to.
 
-## Panel rzutu kością
+## Dice panel
 
-39. **Panel pokazuje, nie losuje.** Wynik rzutu jest znany w chwili `applyAction`.
-    `game/dice/rollDisplay.ts` zamienia zdarzenia silnika (`ability_check`, `attack`,
-    `healed`) na opis rzutu: co jest testowane, stawka (cecha i ST albo KP), kości,
-    modyfikatory, suma i werdykt. Atak z trafieniem to dwa rzuty: k20 i obrażenia. Twarze
-    kości w animacji są czysto dekoracyjne i nie zależą od prawdziwego wyniku.
-40. **Kolejka rzutów w store.** `pendingRolls` trzyma rzuty ostatniej akcji, a `rollPhase`
-    mówi, czy pierwszy jeszcze się toczy. Animacja trwa 800 ms; przy
-    `prefers-reduced-motion` kość od razu pokazuje wynik. `E`/`Spacja`/`Enter` albo
-    kliknięcie najpierw odsłania wynik, potem przechodzi do następnego rzutu; `Esc` pomija
-    resztę. Dopóki kolejka nie jest pusta, panel zajmuje miejsce dialogu, bohater stoi,
-    nie da się wybrać odpowiedzi ani użyć mikstury.
-41. **HUD nie zdradza wyniku.** Store trzyma osobno `rules` (prawda silnika) i `shownRules`
-    (to, co widzi HUD), a teksty zdarzeń akcji z rzutami czekają w `heldLog`. Oba doganiają
-    stan gry, gdy panel się zamknie. Bez tego pasek zdrowia i dziennik pokazałyby wynik,
-    zanim kość się zatrzyma.
+39. **The panel shows, it does not roll.** The roll result is known at the moment of `applyAction`.
+    `game/dice/rollDisplay.ts` turns engine events (`ability_check`, `attack`, `healed`) into a roll
+    description: what is tested, the stake (ability and DC, or AC), the dice, the modifiers, the
+    total and the verdict. A hit is two rolls: the d20 and the damage. The die faces during the
+    animation are decorative and do not depend on the real result.
+40. **A roll queue in the store.** `pendingRolls` holds the rolls of the last action, and
+    `rollPhase` says whether the first one is still tumbling. The animation lasts 800 ms; with
+    `prefers-reduced-motion` the die shows the result at once. `E`/`Space`/`Enter` or a click first
+    reveals the result, then moves on to the next roll; `Esc` skips the rest. While the queue is not
+    empty, the panel takes the place of the dialogue, the hero stands still, and replies and the
+    potion cannot be used.
+41. **The HUD does not give the result away.** The store keeps `rules` (the engine's truth) apart
+    from `shownRules` (what the HUD shows), and the event texts of actions with rolls wait in
+    `heldLog`. Both catch up with the game state when the panel closes. Otherwise the health bar and
+    the log would show the result before the die stops.
 
-## Panel walki
+## Combat panel
 
-42. **Tryb walki w store.** Panel walki (`ui/CombatPanel.tsx`) jest widoczny, gdy
-    `rules.combat` nie jest null albo gdy `combatResult` pokazuje wynik zakończonej walki
-    (`isCombatShown`). `game/combat/combatView.ts` buduje z `GameState` karty obu stron
-    (PŻ, KP) i opcje z rachunkiem kości: „Atak — k20 +2 przeciw KP 12 · obrażenia k6 +2”,
-    „Ucieczka — Zręczność, ST 10”. Opcja to zawsze akcja silnika. `combatNote` to tekst tego,
-    do czego doprowadził ostatni krok; same rzuty pokazuje panel kości.
-43. **Z walki nie da się po prostu wyjść.** W trybie walki klawisze działają jak w dialogu
-    (`1`–`9`, `E`, `Esc`), ale `Esc` i `E` niczego nie zamykają, dopóki walka trwa, a bohater
-    stoi. Po zwycięstwie albo ucieczce „Dalej” (także `E`/`Esc`) wraca do lasu. Po porażce
-    jedyną opcją jest „Zacznij od nowa”. Podpowiedź `E` i pierścień interakcji są wtedy
-    ukryte.
-44. **Krótkie animacje z tego, co gracz już widział** (GDD 4.3). `game/combat/combatCues.ts`
-    decyduje: gdy panel kości odsłoni rzut ataku, atakujący wykonuje cios (bohater
-    `SwordSlash`, goblin `Punch`), a trafiony cel po chwili `RecieveHit`. Gdy panel kości
-    się zamknie, strona z 0 PŻ odgrywa `Death` i zostaje na ziemi, a bohater po zwycięstwie
-    `Victory`. `scene/components/useCombatAnimations.ts` tylko odtwarza klipy w mikserze
-    (`LoopOnce`, powrót do idle/walk); ruszenie się przerywa cieszenie się z wygranej.
-    Restart stawia obie postacie na nogi. Klipy są w paczce Quaternius, więc nie trzeba
-    nowych assetów; nazwy siedzą w `characterModels.ts` (`combatClips`).
+42. **Combat mode in the store.** The combat panel (`ui/CombatPanel.tsx`) is shown when
+    `rules.combat` is not null or when `combatResult` shows the result of a finished fight
+    (`isCombatShown`). `game/combat/combatView.ts` builds both sides' cards (HP, AC) from
+    `GameState`, and options with their dice: "Attack — d20 +2 against AC 12 · damage d6 +2",
+    "Flee — Dexterity, DC 10". An option is always an engine action. `combatNote` is the text of what
+    the last step led to; the rolls themselves are shown by the dice panel.
+43. **You cannot just walk out of a fight.** In combat mode the keys work as in a dialogue (`1`–`9`,
+    `E`, `Esc`), but `Esc` and `E` close nothing while the fight is on, and the hero stands still.
+    After a victory or an escape, "Continue" (also `E`/`Esc`) returns to the forest. After a defeat
+    the only option is "Start over". The `E` prompt and the interaction ring are hidden then.
+44. **Short animations from what the player has already seen** (GDD 4.3).
+    `game/combat/combatCues.ts` decides: when the dice panel reveals an attack roll, the attacker
+    strikes (the hero `SwordSlash`, the goblin `Punch`), and a hit target plays `RecieveHit` a
+    moment later. When the dice panel closes, the side at 0 HP plays `Death` and stays on the
+    ground, and the hero plays `Victory` after a win. `scene/components/useCombatAnimations.ts` only
+    plays clips in the mixer (`LoopOnce`, back to idle/walk); moving interrupts the celebration.
+    A restart puts both characters back on their feet. The clips are in the Quaternius pack, so no
+    new assets are needed; the names are in `characterModels.ts` (`combatClips`).
 
-## AI Game Master w dialogach
+## AI Game Master in the dialogues
 
-45. **GM prowadzi rozmowy z leśniczym i goblinem.** Skrzynia nie jest postacią i zostaje
-    statyczna. `game/gameMaster/request.ts` buduje zapytanie ze stanu silnika:
-    `availableActions` to akcje danej rozmowy, na które silnik teraz pozwala, z cechą i ST
-    testu (`actionCheck`). Zapytanie przechodzi przez `GameMasterTurnRequestSchema`, zanim
-    opuści przeglądarkę, więc rozjazd silnika z kontraktem wychodzi w testach, a nie na
-    serwerze. Wysyłane jest tylko 6 ostatnich linii rozmowy (`gmTranscript`).
-46. **Wyzwalacze (GDD 5.3).** Otwarcie rozmowy wysyła `talk`. Opcja `continue_dialogue`
-    wysyła `talk` z wypowiedzią bohatera. Akcja silnika z testem (perswazja, kradzież)
-    wysyła `check_result` z wyrzuconymi liczbami, a każda inna akcja wysyła `talk` z etykietą
-    opcji. Zapytanie leci równolegle z animacją kości, więc jej czas ukrywa opóźnienie
-    modelu. Gdy akcja zaczyna walkę, nie ma tury GM: przejmuje panel walki.
-47. **Odpowiedź to propozycja.** `game/gameMaster/response.ts` zamienia odpowiedź na kwestie i
-    opcje. Opcja z akcją silnika zostaje tylko wtedy, gdy silnik na nią teraz pozwala.
-    Cechę i ST do etykiety dopisuje silnik, nie model; tak samo w propozycji testu
-    (`proposedCheck`), z której gra bierze tylko uzasadnienie. Zawsze jest wyjście z
-    rozmowy. Stan gry dalej zmienia wyłącznie `applyAction`, a kwestie od AI mają znacznik
-    „AI”.
-48. **Czekanie nie blokuje gry.** Dialog otwiera się od razu z linią „…” (`waiting`).
-    Statyczną rozmowę z `conversations.ts` pokazują: odpowiedź `source: 'fallback'`, błąd
-    sieci, błąd walidacji Zod, przekroczenie `GAME_MASTER_CLIENT_TIMEOUT_MS` (15 s; serwer
-    poddaje się wcześniej) albo `E` na linii „…” („Pomiń”). Zamknięcie rozmowy, pominięcie
-    czy restart przerywają zapytanie (`AbortController`); spóźniona odpowiedź jest
-    ignorowana. Naraz trwa najwyżej jedna tura.
-49. **Klient GM wstrzykiwany do store.** `gameMaster: GameMasterClient | null` siedzi w store
-    tak jak `rng` i przeżywa restart. W testach jednostkowych jest null (`test/setup.ts`),
-    więc dialogi są tam statyczne, chyba że test poda atrapę. Bez skonfigurowanego AI serwer
-    odpowiada fallbackiem i gra zachowuje się jak dotąd, z krótkim „…”.
+45. **The GM runs the conversations with the ranger and the goblin.** The chest is not a character
+    and stays static. `game/gameMaster/request.ts` builds the request from the engine state:
+    `availableActions` are the actions of this conversation the engine allows right now, with the
+    ability and DC of their check (`actionCheck`). The request goes through
+    `GameMasterTurnRequestSchema` before it leaves the browser, so a drift between the engine and
+    the contract shows up in tests, not on the server. Only the 6 latest lines of the conversation
+    are sent (`gmTranscript`).
+46. **Triggers (GDD 5.3).** Opening a conversation sends `talk`. A `continue_dialogue` option sends
+    `talk` with the hero's words. An engine action with a check (persuasion, theft) sends
+    `check_result` with the rolled numbers, and any other action sends `talk` with the option label.
+    The request runs in parallel with the dice animation, so the animation hides the model's latency.
+    When an action starts a fight, there is no GM turn: the combat panel takes over.
+47. **The answer is a proposal.** `game/gameMaster/response.ts` turns the answer into lines and
+    options. An option with an engine action stays only if the engine allows it right now. The
+    engine, not the model, adds the ability and DC to the label; the same goes for a check proposal
+    (`proposedCheck`), from which the game takes only the reason. There is always a way out of the
+    conversation. Only `applyAction` changes the game state, and AI lines carry an "AI" badge.
+48. **Waiting does not block the game.** The dialogue opens at once with a "…" line (`waiting`).
+    The static conversation from `conversations.ts` is shown on: a `source: 'fallback'` answer, a
+    network error, a Zod validation error, `GAME_MASTER_CLIENT_TIMEOUT_MS` passing (15 s; the
+    server gives up earlier) or `E` on the "…" line ("Skip"). Closing the conversation, skipping or
+    restarting aborts the request (`AbortController`); a late answer is ignored. At most one turn
+    runs at a time.
+49. **The GM client is injected into the store.** `gameMaster: GameMasterClient | null` lives in the
+    store like `rng` and survives a restart. In unit tests it is null (`test/setup.ts`), so dialogues
+    there are static unless a test provides a fake. Without a configured AI the server answers with
+    the fallback and the game behaves as before, with a short "…".
 
-## Dźwięk
+## Sound
 
-50. **Dźwięk tylko słucha.** `audio/useGameAudio.ts` subskrybuje store i gra dźwięki do tego,
-    co gracz właśnie widzi. Niczego w grze nie zmienia. Co zagrać, rozstrzygają czyste funkcje
-    w `audio/soundCues.ts` (testowane bez przeglądarki). Howler siedzi tylko w
+50. **Sound only listens.** `audio/useGameAudio.ts` subscribes to the store and plays sounds for
+    what the player is seeing right now. It changes nothing in the game. Pure functions in
+    `audio/soundCues.ts` (tested without a browser) decide what to play. Howler lives only in
     `audio/soundPlayer.ts`.
-51. **Dźwięk nie zdradza wyniku.** Zdarzenia z rzutami trafiają do `shownEvents` dopiero po
-    panelu kości, tak jak dziennik (decyzja 40). Kość brzęczy na starcie, a przy odsłonięciu
-    gra lądowanie i wynik: zamach i trafienie albo świst przy ataku, sukces albo porażkę przy
-    teście. Kości obrażeń tylko lądują, bo cios był już słychać.
-52. **Ładowanie i odtwarzanie.** Pliki ładują się przy pierwszym użyciu. Pętle (ambient lasu,
-    muzyka) są strumieniowane (`html5`) i ruszają po pierwszym klawiszu lub kliknięciu, bo
-    przeglądarki blokują dźwięk przed gestem gracza. Kroki grają co
-    `FOOTSTEP_INTERVAL_MS`, dopóki bohater idzie. Warianty (kroki, zamachy, trafienia) są
-    losowane.
-53. **Dwa przełączniki (GDD 8.4).** „Dźwięki” (efekty i ambient) oraz „Muzyka” są zapisywane w
-    localStorage (`tiny-realms.audio`). Odczyt przechodzi przez Zod, a złe dane dają
-    ustawienia domyślne. Po kliknięciu myszą przycisk oddaje fokus, żeby Spacja dalej
-    prowadziła dialog.
+51. **Sound does not give the result away.** Events with rolls reach `shownEvents` only after the
+    dice panel, like the log (decision 40). The die rattles at the start, and on the reveal it plays
+    the landing and the result: a swing and a hit or a whoosh for an attack, success or failure for
+    a check. Damage dice only land, because the blow has already been heard.
+52. **Loading and playback.** Files load on first use. Loops (forest ambient, music) are streamed
+    (`html5`) and start after the first key press or click, because browsers block sound before a
+    user gesture. Footsteps play every `FOOTSTEP_INTERVAL_MS` while the hero walks. Variants
+    (footsteps, swings, hits) are picked at random.
+53. **Two switches (GDD 8.4).** "Sounds" (effects and ambient) and "Music" are saved in
+    localStorage (`tiny-realms.audio`). Reading goes through Zod, and bad data gives the defaults.
+    After a mouse click the button gives up focus, so Space keeps driving the dialogue.
 
-## Dopracowanie: obóz, ruiny, ekrany, zapis
+## Polish: camp, ruins, screens, saves
 
-54. **Rekwizyty jako dane.** Obóz (ognisko, ławka, pień z siekierą, drogowskaz) i ruiny
-    (posadzka, ściany, łuk, kolumny, lis, gruz) są rozstawione ręcznie w
-    `scene/forest/props.ts`. Te same dane rysuje scena i z nich powstają kolizje, jak z
-    układem lasu. Silnik zna tylko okręgi, więc ściana to rząd zachodzących okręgów, a
-    rozmiary wzięto z wymiarów GLB. Posadzka i drobiazgi nie blokują, a trawa, kwiaty i krzaki
-    nie rosną pod rekwizytami. Ruiny stoją po dalekiej stronie placu, żeby kamera zawsze
-    widziała goblina. Wylot ścieżki zostaje wolny, co pilnują testy przejścia.
-55. **Ognisko jest jedynym światłem punktowym** (bez cieni). Zastąpiło stałe światło nad
-    polaną i migocze sumą wolnych sinusów. Płomień to model z pętlą `burn_loop`.
-56. **Wieko skrzyni czyta `shownRules`.** Otwiera się raz, gdy gracz zobaczy łup; w każdym
-    innym razie (restart, wczytany zapis) od razu stoi otwarte albo zamknięte.
-57. **Ekrany (GDD 12, etap 6).** `screenShown` w store wylicza ekran: tytułowy przed
-    startem i podsumowanie po ukończeniu questa, gdy rozmowa z leśniczym jest już zamknięta.
-    Na ekranie bohater stoi, a klawisze działają jak w dialogu (E, cyfry, Esc). Podsumowanie
-    liczy się ze stanu silnika (`game/screens/screens.ts`): sposób odzyskania amuletu wynika
-    z losu goblina. „Zostań w lesie” chowa podsumowanie na stałe, a „Nowa przygoda” i
-    restart po porażce wracają od razu do lasu, bez ekranu tytułowego.
-58. **Zapis w localStorage (`tiny-realms.save`).** Zapisywane są tylko zmienne części stanu
-    reguł, pozycja bohatera i to, czy zamknięto podsumowanie. Statystyki, maksymalne PŻ i
-    tabele łupów zawsze pochodzą z silnika. Odczyt przechodzi przez Zod i limity silnika
-    (PŻ, ilość przedmiotów, wersja zapisu). Zły zapis jest pomijany, a gra startuje od nowa.
-    Dialog ani rzut w toku nie są zapisywane. Hook `useGamePersistence` tylko słucha store:
-    zapisuje po każdej zmianie reguł, przy starcie i zamknięciu podsumowania, a także przy
-    ukryciu karty (aktualna pozycja). Poległy bohater kasuje zapis, żeby przeładowanie nie
-    cofało porażki. Ekran tytułowy proponuje „Kontynuuj” tylko po świeżym wczytaniu strony.
+54. **Props as data.** The camp (campfire, bench, stump with an axe, signpost) and the ruins
+    (floor, walls, arch, columns, fox statue, rubble) are placed by hand in `scene/forest/props.ts`.
+    The scene draws the same data and the collisions come from it, as with the forest layout. The
+    engine knows only circles, so a wall is a row of overlapping circles, sized from the GLB
+    dimensions. The floor and small items do not block, and grass, flowers and bushes do not grow
+    under props. The ruins stand on the far side of the square, so the camera always sees the
+    goblin. The path exit stays free, which walkthrough tests check.
+55. **The campfire is the only point light** (no shadows). It replaced the fixed light over the
+    clearing and flickers as a sum of slow sine waves. The flame is a model with a `burn_loop` loop.
+56. **The chest lid reads `shownRules`.** It opens once, when the player sees the loot; in every
+    other case (restart, a loaded save) it is shown open or closed at once.
+57. **Screens (GDD 12, stage 6).** `screenShown` in the store works out the screen: the title before
+    the start, and the summary after the quest is completed, once the conversation with the ranger
+    is closed. On a screen the hero stands still and the keys work as in a dialogue (E, digits,
+    Esc). The summary is computed from the engine state (`game/screens/screens.ts`): how the amulet
+    was won back follows from the goblin's fate. "Stay in the forest" hides the summary for good,
+    and "New adventure" and the restart after a defeat go straight back to the forest, without the
+    title screen.
+58. **Saves in localStorage (`tiny-realms.save`).** Only the changing parts of the rules state, the
+    hero's position and whether the summary was closed are saved. Stats, max HP and loot tables
+    always come from the engine. Reading goes through Zod and the engine limits (HP, item
+    quantities, save version). A bad save is skipped and the game starts fresh. A dialogue or a roll
+    in progress is not saved. The `useGamePersistence` hook only listens to the store: it saves
+    after every rules change, at the start and when the summary closes, and when the tab is hidden
+    (the current position). A fallen hero deletes the save, so a reload does not undo the defeat.
+    The title screen offers "Continue" only after a fresh page load.
 
-## Drugi dostawca modelu
+## Integration tests (GDD 14)
 
-60. **`openai-compatible`: jedno API, wielu dostawców.** Groq, Google Gemini, OpenRouter i
-    lokalna Ollama mają API zgodne z OpenAI Chat Completions, więc obsługuje je jeden
-    dostawca (`providers/openaiCompatible.ts`) na wbudowanym `fetch`, bez SDK. Dostawcę
-    wybiera się w `.env` (`GAME_MASTER_BASE_URL`, `GAME_MASTER_MODEL`,
-    `GAME_MASTER_API_KEY`). Prosi o ścisłe structured outputs (`json_schema`, `strict`),
-    więc model musi je wspierać (w Groq: `openai/gpt-oss-*`). Ze schematu wysyłanego do
-    modelu usunięte są limity długości i liczby elementów, bo dostawcy różnie je obsługują.
-    Pełny schemat Zod dalej sprawdza każdą odpowiedź, więc zbyt długa odpowiedź kończy się
-    fallbackiem. Klucz trafia wyłącznie do nagłówka `Authorization`; błędy HTTP zgłaszane są
-    samym kodem statusu, bez treści, w której dostawca mógłby powtórzyć klucz. Prompt,
-    walidacja, allowlista i fallbacki są wspólne dla wszystkich dostawców.
+59. **The whole path, with only the model faked.** `tests/integration` is a separate Vitest
+    project (Node environment, no new dependencies). The real game store talks through the real web
+    client to the Fastify app (`buildApp`) and `GameMasterService`. The client's `fetch` goes
+    through `app.inject`, so no network is needed, and only the model provider is scripted. The
+    three GDD 14 scenarios: a check proposed by the GM → the engine's roll → narration of the
+    result; a fight with the goblin → the amulet → back to the ranger → the ending screen; a failing
+    or dishonest model answer and an unreachable backend → fallback → a completed quest. The tests
+    import web and server code by relative paths; a separate `tsconfig.json` type-checks them.
 
-## Testy integracyjne (GDD 14)
+## A second model provider
 
-59. **Cała droga, tylko model na niby.** `tests/integration` to osobny projekt Vitest
-    (środowisko Node, bez nowych zależności). Prawdziwy store gry rozmawia przez prawdziwy
-    klient web z aplikacją Fastify (`buildApp`) i `GameMasterService`. `fetch` klienta idzie
-    przez `app.inject`, więc obywa się bez sieci, a skryptowany jest tylko dostawca modelu.
-    Trzy scenariusze z GDD 14: propozycja testu od GM → rzut silnika → narracja wyniku; walka
-    z goblinem → amulet → powrót do leśniczego → ekran końcowy; błąd albo nieuczciwa
-    odpowiedź modelu i brak backendu → fallback → ukończony quest. Testy importują kod web i
-    server ścieżkami względnymi; typecheck obejmuje je osobnym `tsconfig.json`.
+60. **`openai-compatible`: one API, many vendors.** Groq, Google Gemini, OpenRouter and a local
+    Ollama have APIs compatible with OpenAI Chat Completions, so one provider
+    (`providers/openaiCompatible.ts`) serves them all on the built-in `fetch`, without an SDK. The
+    vendor is chosen in `.env` (`GAME_MASTER_BASE_URL`, `GAME_MASTER_MODEL`,
+    `GAME_MASTER_API_KEY`). It asks for strict structured outputs (`json_schema`, `strict`), so the
+    model must support them (on Groq: `openai/gpt-oss-*`). Length and item-count limits are removed
+    from the schema sent to the model, because vendors handle them differently. The full Zod schema
+    still checks every answer, so an answer that is too long ends in the fallback. The key only goes
+    into the `Authorization` header; HTTP errors are reported by status code alone, without the
+    body, in which the vendor might echo the key. The prompt, validation, allowlist and fallbacks
+    are shared by all providers.
 
-## Narzędzia
+## Language
 
-- TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Wersja 7.x nie jest jeszcze obsługiwana
-  przez `typescript-eslint`.
-- Vitest 5 w trybie projektów: konfiguracja główna `vitest.config.ts`, a w każdym pakiecie własna
-  (web: jsdom, pozostałe: node).
-- ESLint (flat config, `typescript-eslint`, `react-hooks`) i Prettier.
+61. **English everywhere.** The UI, the static conversations, the engine event texts, the screens
+    and the server fallbacks are in English, and the GM prompt asks the model to write in English.
+    The hero has no stated gender: static texts address the hero as "you" or "traveller", and the
+    prompt tells the model to do the same and never to use gendered words for the hero. Dice use
+    English notation (d20, d6, DC, AC, HP).
+
+## Tools
+
+- TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Version 7.x is not supported by
+  `typescript-eslint` yet.
+- Vitest 5 in projects mode: the main config `vitest.config.ts`, and each package has its own
+  (web: jsdom, the rest: node).
+- ESLint (flat config, `typescript-eslint`, `react-hooks`) and Prettier.

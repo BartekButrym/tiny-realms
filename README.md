@@ -1,169 +1,305 @@
 # Tiny Realms — Forgotten Forest
 
-Mała izometryczna gra RPG fantasy w przeglądarce, z rzutami kośćmi i agentem AI w roli Mistrza Gry.
-Zakres i zasady: [`GAME_DESIGN.md`](./GAME_DESIGN.md), zasady pracy: [`AGENTS.md`](./AGENTS.md),
-architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+A small isometric fantasy RPG that runs in the browser, with D&D-style dice rolls and an optional
+AI agent acting as the Game Master.
 
-**Status:** quest da się przejść w przeglądarce. Silnik (`packages/engine`) jest podpięty do gry:
-dialogi z wyborami zależą od stanu gry, a w HUD są HP, monety, ekwipunek (mikstura), dziennik
-questa i zdarzeń. Każdy rzut kością pokazuje animowany panel z modyfikatorami, sumą i wynikiem.
-Działają skrzynia z łupem, trzy ścieżki zdobycia amuletu (perswazja, kradzież, walka
-turowa z własnym panelem i krótkimi animacjami) i porażka z restartem. Rozmowy z leśniczym i goblinem prowadzi AI Game
-Master, jeśli jest włączony (poniżej). Bez niego gra korzysta ze statycznych dialogów.
-Gra zaczyna się ekranem tytułowym, a kończy podsumowaniem questa. Na mapie są obóz z ogniskiem
-i ruiny. Postęp zapisuje się sam w przeglądarce (localStorage), a ekran tytułowy proponuje
-„Kontynuuj przygodę”. „Nowa przygoda” kasuje zapis; ręcznie można go usunąć, kasując klucz
-`tiny-realms.save` w narzędziach deweloperskich.
+Find the ranger's lost amulet in the Forgotten Forest. Get it back from the goblin in the old ruins
+by persuasion, by theft or in a fight, and return it to the ranger.
 
-## Wymagania
+More documentation: [`GAME_DESIGN.md`](./GAME_DESIGN.md) (scope and rules),
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) (architecture decisions),
+[`AGENTS.md`](./AGENTS.md) (rules for coding agents).
 
-- Node.js **≥ 22.12** (rozwijane na Node 26)
-- npm **≥ 10** (workspaces)
+---
 
-## Pierwsze uruchomienie
+## Quick start
+
+```bash
+git clone https://github.com/BartekButrym/tiny-realms.git
+cd tiny-realms
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. That is all you need to play with static dialogues. To let an AI
+model voice the characters, also create the `.env` file described in step 4.
+
+---
+
+## Running the game step by step
+
+### Step 1. Install the requirements
+
+You need:
+
+| Tool | Version | Download |
+|---|---|---|
+| Node.js | **22.12 or newer** | https://nodejs.org (the LTS version is fine) |
+| npm | **10 or newer** | comes with Node.js |
+| Git | any recent version | https://git-scm.com |
+| A desktop browser | a current Chrome, Edge or Firefox | — |
+
+Check the versions in a terminal:
+
+```bash
+node --version   # should print v22.12.0 or higher
+npm --version    # should print 10.0.0 or higher
+git --version
+```
+
+### Step 2. Download the code
+
+```bash
+git clone https://github.com/BartekButrym/tiny-realms.git
+cd tiny-realms
+```
+
+All the following commands are run in this `tiny-realms` folder (the repository root).
+
+### Step 3. Install the dependencies
 
 ```bash
 npm install
-cp .env.example .env   # opcjonalnie; bez pliku .env backend używa wartości domyślnych
 ```
 
-## Uruchamianie
+This installs the packages of all parts of the project (web app, server, game engine) in one go.
+The 3D models and sounds the game uses are already in the repository, so nothing else needs to be
+downloaded.
 
-| Polecenie | Co robi |
-|---|---|
-| `npm run dev` | uruchamia backend i frontend razem (Ctrl+C zatrzymuje oba) |
-| `npm run dev:server` | tylko backend: Fastify na http://127.0.0.1:3001 (tryb watch) |
-| `npm run dev:web` | tylko frontend: Vite na http://localhost:5173 |
-| `npm run start:server` | backend bez trybu watch |
-| `npm run build` | build produkcyjny frontendu do `apps/web/dist` |
-| `npm run preview` | podgląd builda produkcyjnego |
+### Step 4. Create the `.env` file (optional)
 
-Frontend wywołuje wyłącznie ścieżki `/api/*`. Serwer deweloperski Vite przekazuje je do backendu
-(proxy). Adres backendu dla proxy można zmienić zmienną `TINY_REALMS_API_URL`.
+The `.env` file holds the backend settings, including the AI Game Master and its API key. **Without
+it the game still runs**: the characters then speak prepared, static dialogues and the quest can be
+finished. If that is what you want, skip to step 5.
 
-Po uruchomieniu obu serwerów strona http://localhost:5173 pokazuje scenę Forgotten Forest
-(polana, ścieżka, las, miejsce przyszłych ruin) i status **„Backend: online”**. Health check: http://127.0.0.1:3001/api/health.
+**Where:** the file must be called `.env` and must sit in the **repository root**, next to
+`package.json` and `.env.example` — not in `apps/server`.
 
-### AI Game Master
+Create it as a copy of the template:
 
-Domyślnie (`GAME_MASTER_PROVIDER=none`) backend nie wywołuje modelu i odpowiada statycznymi
-dialogami. Quest da się ukończyć bez AI. Żeby włączyć Claude, ustaw w `.env`:
+```bash
+# macOS / Linux / Git Bash
+cp .env.example .env
+```
+
+```powershell
+# Windows PowerShell
+Copy-Item .env.example .env
+```
+
+```bat
+:: Windows Command Prompt
+copy .env.example .env
+```
+
+Then open `.env` in a text editor and choose one of the three options in the
+"AI Game Master" section:
+
+#### Option A — no AI (default)
+
+Leave the file as it is (`GAME_MASTER_PROVIDER=none`). No API key, no cost.
+
+#### Option B — Groq (free API key)
+
+1. Sign in at https://console.groq.com and create an API key at https://console.groq.com/keys.
+2. In `.env`, delete the line `GAME_MASTER_PROVIDER=none` and uncomment the four option B lines
+   (remove the `# ` at their start), so they read:
+
+   ```bash
+   GAME_MASTER_PROVIDER=openai-compatible
+   GAME_MASTER_BASE_URL=https://api.groq.com/openai/v1
+   GAME_MASTER_MODEL=openai/gpt-oss-120b
+   GAME_MASTER_API_KEY=your-groq-key
+   ```
+
+3. Replace `your-groq-key` with your key. Save the file.
+
+Use `openai/gpt-oss-120b` or `openai/gpt-oss-20b`. The model must support strict JSON schema
+output, and the Llama models on Groq do not: with them every conversation falls back to the static
+dialogues. The free plan limits requests per minute; if you click through conversations very fast,
+some answers can fall back to static dialogues for a moment.
+
+Other services with an OpenAI-compatible Chat Completions API (for example OpenRouter, Google
+Gemini or a local Ollama) are configured the same way: set their base URL, a model that supports
+strict JSON schema output, and their key. Only Groq has been tested.
+
+#### Option C — Claude (Anthropic API, paid)
+
+Uncomment the option C lines instead:
 
 ```bash
 GAME_MASTER_PROVIDER=anthropic
-GAME_MASTER_MODEL=claude-opus-5-5   # domyślny model
-GAME_MASTER_TIMEOUT_MS=12000        # po tym czasie gracz dostaje odpowiedź awaryjną
+GAME_MASTER_MODEL=claude-opus-5-5
 ```
 
-Dane logowania: `ant auth login` (logowanie w przeglądarce do Claude Console) albo
-`ANTHROPIC_API_KEY`. Klucz zostaje wyłącznie na backendzie. Wywołania API są płatne.
-Gdy AI nie odpowie albo odpowie niepoprawnie, endpoint zwraca odpowiedź awaryjną
-(`"source": "fallback"`), a powód zapisuje w logu.
+Sign in with `ant auth login` (the Anthropic CLI, browser sign-in to the Claude Console), or create
+an API key in the Claude Console and put it in `ANTHROPIC_API_KEY=` in `.env`. API calls are billed
+to your Claude Console organization.
 
-Zamiast Claude można użyć dowolnego API zgodnego z OpenAI (Chat Completions), np. darmowego
-Groq. Model musi umieć zwracać JSON według schematu (`json_schema`, tryb `strict`); w Groq są to
-`openai/gpt-oss-120b` i `openai/gpt-oss-20b`, modele Llama tego nie potrafią:
+**Keep your key private.** `.env` is listed in `.gitignore`, so git never commits it, and the key
+stays on the backend: the browser never receives it. Never put a key in `.env.example`.
+
+### Step 5. Start the game
 
 ```bash
-GAME_MASTER_PROVIDER=openai-compatible
-GAME_MASTER_BASE_URL=https://api.groq.com/openai/v1
-GAME_MASTER_MODEL=openai/gpt-oss-120b
-GAME_MASTER_API_KEY=...   # klucz z console.groq.com; zostaje na backendzie
+npm run dev
 ```
 
-W grze GM prowadzi rozmowy z leśniczym i goblinem oraz opisuje skutki perswazji i kradzieży.
-Kwestie, które napisał, mają znacznik „AI”. Podczas czekania dialog pokazuje „…”, a `E`
-(„Pomiń”) od razu przechodzi do statycznej rozmowy. Opcje od GM to tylko propozycje: gra
-pokazuje wyłącznie te, na które pozwala silnik, a cechę i ST testu podaje silnik.
+This starts both parts of the app:
 
-### Dźwięk
+- the backend (Fastify) on http://127.0.0.1:3001;
+- the frontend (Vite) on http://localhost:5173.
 
-Las ma ambient i muzykę w tle, a kroki, kości, walka, skrzynia i quest mają własne efekty.
-Przeglądarka włącza dźwięk dopiero po pierwszym klawiszu lub kliknięciu. Przełączniki
-„Dźwięki” i „Muzyka” są w lewym górnym rogu, a gra zapamiętuje ich ustawienie. Pliki leżą w
-`apps/web/public/assets/audio`, a ich źródła opisuje `docs/ASSET_CREDITS.md`.
+Wait until the terminal shows the Vite address, then open **http://localhost:5173** in the browser.
 
-### Sterowanie
+You should see the title screen and, in the top-left corner, **"Backend: online"**. Press `E` (or
+click "Start the adventure") to begin.
 
-| Klawisz | Ruch na ekranie |
+To check which Game Master the backend uses, look for the `Game Master configured` line in the
+terminal: it shows `"gameMaster":"static fallback only"` for option A, or the provider and the model
+for options B and C.
+
+### Step 6. Stop the game
+
+Press `Ctrl+C` in the terminal where `npm run dev` runs. It stops both servers.
+
+The backend reads `.env` only when it starts, so **restart `npm run dev` after every change to
+`.env`**.
+
+### Troubleshooting
+
+| Problem | What to do |
 |---|---|
-| `W` / `↑` | w górę ekranu (w stronę ruin) |
-| `S` / `↓` | w dół ekranu |
-| `A` / `←` | w lewo |
-| `D` / `→` | w prawo |
+| `npm install` fails or the app does not start | Check `node --version`: it must be 22.12 or newer. |
+| The page says "Backend: offline" | The backend is not running or did not start. Read the terminal output of `npm run dev`; an invalid `.env` value is reported there with the variable name. |
+| `Invalid environment configuration` in the terminal | A value in `.env` is wrong or missing, e.g. option B without `GAME_MASTER_BASE_URL` or `GAME_MASTER_MODEL`. Fix the variable named in the message and restart. |
+| A port is already in use | Another program uses port 5173 or 3001. Close it, or change `PORT` in `.env` (backend) and start the frontend with `TINY_REALMS_API_URL=http://127.0.0.1:<port>` so it finds the backend. |
+| No dialogue lines with the "AI" badge | Check the `Game Master configured` line and the `Game Master fallback` warnings in the terminal. The warning gives the reason, e.g. `HTTP 401` (wrong key), `HTTP 429` (rate limit, wait a minute) or `invalid_response` (the model does not support strict JSON schema output). |
+| Changes to `.env` have no effect | Restart `npm run dev`. |
+| No sound | Browsers start sound only after the first key press or click. Check the "Sounds" and "Music" switches in the top-left corner. |
 
-Kierunki działają względem ekranu, nie osi świata. Dwa klawisze naraz dają ruch po skosie
-z tą samą prędkością. Szybkość ruchu ustawia się w `packages/engine/src/movement/config.ts`
-(`PLAYER_MOVEMENT.speed`).
+---
 
-### Interakcje
+## How to play
 
-| Klawisz | Działanie |
+### Controls
+
+| Key | Action |
 |---|---|
-| `E` | rozmowa lub interakcja z najbliższym obiektem w zasięgu; w otwartym dialogu: następna kwestia |
-| `Spacja` / `Enter` | następna kwestia dialogu |
-| `1`–`9` | wybór odpowiedzi (albo kliknięcie) |
-| `Esc` | zamknięcie dialogu (także przycisk `×`) |
+| `W` / `↑` | move up the screen (towards the ruins) |
+| `S` / `↓` | move down the screen |
+| `A` / `←` | move left |
+| `D` / `→` | move right |
+| `E` | talk to or use the nearest object; in a dialogue: next line |
+| `Space` / `Enter` | next dialogue line |
+| `1`–`9` | choose a reply (or click it) |
+| `Esc` | close the dialogue (or the `×` button) |
 
-Panel rzutu kością: `E` / `Spacja` / `Enter` (albo kliknięcie) najpierw pokazuje wynik od razu,
-potem przechodzi do następnego rzutu; `Esc` pomija pozostałe rzuty (zostają w dzienniku).
+Directions follow the screen, not the world axes. Two keys at once move diagonally at the same
+speed.
 
-Walka ma własny panel: obie strony z PŻ i KP oraz akcje `1` Atak i `2` Ucieczka, z rachunkiem
-kości przy każdej. Z walki nie da się wyjść klawiszem `Esc`, tylko udaną ucieczką. Po zwycięstwie
-albo ucieczce `E` (lub „Dalej”) wraca do lasu, a po porażce zostaje „Zacznij od nowa”.
+When an object is in range, a hint such as `E Talk · Ranger` appears at the bottom of the screen
+and a ring lights up under the object. The hero stands still during a dialogue.
 
-Gdy obiekt jest w zasięgu, na dole ekranu pojawia się podpowiedź, np. `E Rozmawiaj · Leśniczy`,
-a pod obiektem świeci pierścień. W czasie dialogu postać stoi w miejscu. Obiekty interaktywne
-(`ranger`, `goblin`, `camp_chest`) są zdefiniowane w `apps/web/src/game/interactables.ts`,
-a ich rozmowy w `apps/web/src/game/dialogue/conversations.ts`. Rzuty pokazuje panel kości
-(`apps/web/src/ui/DiceRollPanel.tsx`), a ich pełne działanie trafia też do dziennika zdarzeń
-w prawym górnym rogu. Miksturę można wypić
-przyciskiem „Użyj” w ekwipunku, poza walką.
+### Dice, combat and the HUD
 
-## Jakość kodu
+- Every roll opens a dice panel with the stake, the modifiers, the total and the verdict.
+  `E` / `Space` / `Enter` (or a click) shows the result at once, then moves to the next roll; `Esc`
+  skips the remaining rolls (they stay in the event log).
+- The fight has its own panel: both sides with HP and AC, and the actions `1` Attack and `2` Flee,
+  each with its dice. You cannot leave a fight with `Esc`, only by fleeing successfully. After a
+  victory or an escape, `E` ("Continue") returns to the forest; after a defeat, "Start over".
+- The HUD in the top-right corner shows health, coins, the inventory, the quest log and the latest
+  events. A healing potion can be drunk with its "Use" button, outside combat.
+- With the AI Game Master on, lines it wrote carry an "AI" badge. While it thinks, the dialogue
+  shows "…", and `E` ("Skip") switches to the static conversation at once. Its options are only
+  proposals: the game shows only those the engine allows, and the engine sets the ability and the
+  DC of every check.
 
-| Polecenie | Co robi |
+### Saving
+
+Progress is saved automatically in the browser (localStorage). After a reload the title screen
+offers "Continue the adventure". "New adventure" deletes the save; you can also delete it by hand
+by removing the `tiny-realms.save` key in the browser's developer tools.
+
+---
+
+## Configuration reference (`.env`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HOST` | `127.0.0.1` | backend address |
+| `PORT` | `3001` | backend port |
+| `LOG_LEVEL` | `info` | backend log level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`) |
+| `GAME_MASTER_PROVIDER` | `none` | `none` (static dialogues), `openai-compatible` (Groq and similar) or `anthropic` (Claude) |
+| `GAME_MASTER_BASE_URL` | — | `openai-compatible` only, required: the API root, e.g. `https://api.groq.com/openai/v1` |
+| `GAME_MASTER_MODEL` | `claude-opus-5-5` | the model; required for `openai-compatible` |
+| `GAME_MASTER_API_KEY` | — | `openai-compatible` only: the service's API key |
+| `ANTHROPIC_API_KEY` | — | `anthropic` only, unless you signed in with `ant auth login` |
+| `GAME_MASTER_TIMEOUT_MS` | `12000` | after this many milliseconds the player gets the static dialogue (1000–60000) |
+
+The frontend calls only `/api/*` paths; the Vite dev server forwards them to the backend. To point it
+at another backend address, set `TINY_REALMS_API_URL` in the environment of `npm run dev` /
+`npm run dev:web` (default `http://127.0.0.1:3001`).
+
+---
+
+## npm scripts
+
+| Command | What it does |
 |---|---|
-| `npm test` | wszystkie testy (Vitest, projekty: web, server, shared, engine, integration) |
-| `npx vitest run --project integration` | same testy integracyjne z GDD 14 (`tests/integration`) |
-| `npm run test:watch` | testy w trybie watch |
-| `npm run typecheck` | `tsc` (strict) we wszystkich pakietach |
+| `npm run dev` | starts the backend and the frontend together (`Ctrl+C` stops both) |
+| `npm run dev:server` | backend only: Fastify on http://127.0.0.1:3001 (watch mode) |
+| `npm run dev:web` | frontend only: Vite on http://localhost:5173 |
+| `npm run start:server` | backend without watch mode |
+| `npm run build` | production build of the frontend into `apps/web/dist` |
+| `npm run preview` | preview of the production build |
+| `npm test` | all tests (Vitest projects: web, server, shared, engine, integration) |
+| `npx vitest run --project integration` | only the GDD 14 integration tests (`tests/integration`) |
+| `npm run test:watch` | tests in watch mode |
+| `npm run typecheck` | `tsc` (strict) in all packages |
 | `npm run lint` | ESLint |
 | `npm run format` / `npm run format:check` | Prettier |
-| `npm run check` | typecheck + lint + format:check + testy |
+| `npm run check` | typecheck + lint + format:check + tests |
 
-## Struktura repozytorium
+Health check of a running backend: http://127.0.0.1:3001/api/health.
+
+---
+
+## Repository structure
 
 ```text
 tiny-realms/
 ├── apps/
-│   ├── web/                # React + Vite + React Three Fiber (render, UI, input, audio)
-│   │   ├── public/assets/  # wybrane, zoptymalizowane modele, tekstury i dźwięki
+│   ├── web/                # React + Vite + React Three Fiber (rendering, UI, input, audio)
+│   │   ├── public/assets/  # selected, optimised models and sounds
 │   │   └── src/
-│   │       ├── app/        # App, główny Canvas
-│   │       ├── api/        # klient HTTP do backendu (walidacja Zod)
-│   │       ├── game/       # dane mapy, obiekty interaktywne, dialogi, wejście, wygładzanie — bez Reacta
-│   │       ├── scene/      # komponenty R3F: las, postacie, NPC, skrzynia, kamera, światło
-│   │       ├── store/      # Zustand: adaptery stanu aplikacji i stanu gry
-│   │       ├── ui/         # komponenty HUD
-│   │       └── test/       # konfiguracja testów (jsdom, jest-dom)
-│   └── server/             # Fastify: health check i AI Game Master
+│   │       ├── app/        # App, the main canvas
+│   │       ├── api/        # HTTP client for the backend (Zod validation)
+│   │       ├── audio/      # sound cues and Howler playback
+│   │       ├── game/       # map data, interactive objects, dialogues, input, texts — no React
+│   │       ├── scene/      # R3F components: forest, characters, NPCs, chest, camp, ruins, camera, light
+│   │       ├── store/      # Zustand: adapters of the app state and the game state, saving
+│   │       ├── ui/         # HUD components
+│   │       └── test/       # test setup (jsdom, jest-dom)
+│   └── server/             # Fastify: health check and the AI Game Master
 │       └── src/
-│           ├── config/     # zmienne środowiskowe (walidacja Zod)
-│           ├── game-master/ # GameMasterService: prompt, walidacja, allowlista, fallback
-│           ├── providers/  # dostawcy modelu za interfejsem GameMasterProvider (Anthropic)
+│           ├── config/     # environment variables (Zod validation)
+│           ├── game-master/ # GameMasterService: prompt, validation, allowlist, fallback
+│           ├── providers/  # model providers behind GameMasterProvider (Anthropic, OpenAI-compatible)
 │           └── routes/
 ├── packages/
-│   ├── engine/             # reguły gry — czysty TypeScript, bez React/Three/I/O:
-│   │                       #   ruch, interakcje, kości, testy, HP, walka, ekwipunek, łup, quest
-│   └── shared/             # kontrakt sieciowy: typy i schematy Zod
-├── tests/integration/      # testy integracyjne GDD 14: store → klient → Fastify → GM (model na niby)
-├── docs/                   # architektura, katalog i źródła assetów
-├── scripts/dev.mjs         # wspólne uruchamianie backendu i frontendu
-└── assets/                 # surowe pobrane paczki (poza gitem i buildem)
+│   ├── engine/             # game rules — pure TypeScript, no React/Three/I/O:
+│   │                       #   movement, interactions, dice, checks, HP, combat, inventory, loot, quest
+│   └── shared/             # the network contract: types and Zod schemas
+├── tests/integration/      # GDD 14 integration tests: store → client → Fastify → GM (scripted model)
+├── docs/                   # architecture, asset catalog and credits
+├── scripts/dev.mjs         # runs the backend and the frontend together
+└── assets/                 # raw downloaded packs (outside git and the build)
 ```
 
-## Stos technologiczny
+## Technology stack
 
 TypeScript 6 (strict) · React 19 · Vite 8 · Three.js · React Three Fiber 9 · Drei 10 · Zustand 5 ·
-Zod 4 · Howler.js · Node.js + Fastify 5 · Anthropic SDK (Claude API) · Vitest 5 · ESLint · Prettier
+Zod 4 · Howler.js · Node.js + Fastify 5 · Anthropic SDK (Claude API) · OpenAI-compatible
+Chat Completions (built-in `fetch`) · Vitest 5 · ESLint · Prettier
