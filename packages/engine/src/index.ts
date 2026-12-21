@@ -13,3 +13,5 @@ export {
   isPositionFree,
   stepMovement,
 } from './movement/movement';
+export * from './interaction/types';
+export { findNearestInteractable, interactableObstacles } from './interaction/interaction';

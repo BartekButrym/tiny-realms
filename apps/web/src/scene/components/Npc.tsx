@@ -1,0 +1,67 @@
+import { useAnimations, useGLTF } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import type { Group } from 'three';
+import { facingFromDirection } from '@tiny-realms/engine';
+import type { ForestInteractable } from '../../game/interactables';
+import { dampAngle } from '../../game/motion/smoothing';
+import { useGameStore } from '../../store/gameStore';
+import type { CharacterModel } from '../assets/characterModels';
+import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
+
+/** How quickly the character turns towards the hero (1/s); slower than the hero itself. */
+const TURN_SHARPNESS = 5;
+/** The character starts watching the hero a little before the hero is in range. */
+const WATCH_MARGIN = 1;
+
+type Props = {
+  readonly model: CharacterModel;
+  readonly object: ForestInteractable;
+};
+
+/**
+ * A standing character (ranger, goblin) playing its idle clip at its map position. It turns
+ * towards the hero when the hero comes close or talks to it, and back to its default heading
+ * afterwards. Purely visual: it never changes game state.
+ */
+export function Npc({ model, object }: Props) {
+  const { scene, animations } = useGLTF(model.url);
+  const character = useMemo(() => prepareModel(scene, model.materialColors), [scene, model]);
+  const root = useRef<Group>(null);
+  const { actions } = useAnimations(animations, root);
+
+  useEffect(() => () => disposeModelMaterials(character), [character]);
+
+  useEffect(() => {
+    const idle = actions[model.clips.idle];
+    if (!idle) throw new Error(`Animation clip "${model.clips.idle}" not found in ${model.url}`);
+    idle.reset().play();
+    return () => {
+      idle.stop();
+    };
+  }, [actions, model]);
+
+  useFrame((_, delta) => {
+    const group = root.current;
+    if (!group) return;
+    const { player, dialogue } = useGameStore.getState();
+    const dx = player.position.x - object.position.x;
+    const dz = player.position.z - object.position.z;
+    const watching =
+      dialogue?.objectId === object.id ||
+      Math.hypot(dx, dz) <= object.interactionRange + WATCH_MARGIN;
+    const target = watching ? facingFromDirection({ x: dx, z: dz }) : object.facing;
+    group.rotation.y = dampAngle(group.rotation.y, target, TURN_SHARPNESS, delta);
+  });
+
+  return (
+    <group
+      ref={root}
+      name={object.id}
+      position={[object.position.x, 0, object.position.z]}
+      rotation-y={object.facing}
+    >
+      <primitive object={character} scale={model.scale} />
+    </group>
+  );
+}

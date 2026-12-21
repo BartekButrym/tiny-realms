@@ -1,6 +1,7 @@
 import { MOVEMENT_KEY_CODES, type MovementKeys } from './movementInput';
 
-function isTypingTarget(target: EventTarget | null): boolean {
+/** True for text fields, where game keys must keep their normal meaning. */
+export function isTypingTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))

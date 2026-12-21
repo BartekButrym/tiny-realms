@@ -18,10 +18,34 @@ export type CharacterModel = {
   readonly materialColors?: Readonly<Record<string, string>>;
 };
 
+/** The pack shares one skeleton and clip set; the measured walk speed scales with the model. */
+const HERO_SCALE = 0.48;
+const HERO_WALK_CLIP_SPEED = 0.85;
+const SKIN_COLOR = '#c98f6b';
+
 export const HERO_MODEL: CharacterModel = {
   url: '/assets/models/characters/hero-knight.glb',
-  scale: 0.48,
+  scale: HERO_SCALE,
   clips: { idle: 'Idle', walk: 'Walk' },
-  walkClipSpeed: 0.85,
-  materialColors: { Skin: '#c98f6b' },
+  walkClipSpeed: HERO_WALK_CLIP_SPEED,
+  materialColors: { Skin: SKIN_COLOR },
+};
+
+/** The ranger NPC (`Elf`): green clothes and a hat; the hat makes it look a bit taller. */
+export const RANGER_MODEL: CharacterModel = {
+  url: '/assets/models/characters/ranger-elf.glb',
+  scale: HERO_SCALE,
+  clips: { idle: 'Idle', walk: 'Walk' },
+  walkClipSpeed: HERO_WALK_CLIP_SPEED,
+  materialColors: { Skin: SKIN_COLOR },
+};
+
+const GOBLIN_SCALE = 0.4;
+
+/** The goblin (`Goblin_Male`): smaller than the hero; its green `Skin` needs no override. */
+export const GOBLIN_MODEL: CharacterModel = {
+  url: '/assets/models/characters/goblin.glb',
+  scale: GOBLIN_SCALE,
+  clips: { idle: 'Idle', walk: 'Walk' },
+  walkClipSpeed: (HERO_WALK_CLIP_SPEED * GOBLIN_SCALE) / HERO_SCALE,
 };

@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  bindInteractionKeys,
+  interactionCommandFromKey,
+  type InteractionCommand,
+} from './interactionKeys';
+
+describe('interactionCommandFromKey', () => {
+  it('maps E to interact, with or without an open dialogue', () => {
+    expect(interactionCommandFromKey('KeyE', false)).toBe('interact');
+    expect(interactionCommandFromKey('KeyE', true)).toBe('interact');
+  });
+
+  it.each(['Space', 'Enter', 'NumpadEnter'])('maps %s to advance only in a dialogue', (code) => {
+    expect(interactionCommandFromKey(code, true)).toBe('advance');
+    expect(interactionCommandFromKey(code, false)).toBeNull();
+  });
+
+  it('maps Escape to close only in a dialogue', () => {
+    expect(interactionCommandFromKey('Escape', true)).toBe('close');
+    expect(interactionCommandFromKey('Escape', false)).toBeNull();
+  });
+
+  it('ignores movement and other keys', () => {
+    expect(interactionCommandFromKey('KeyW', true)).toBeNull();
+    expect(interactionCommandFromKey('KeyQ', false)).toBeNull();
+  });
+});
+
+describe('bindInteractionKeys', () => {
+  let unbind: (() => void) | undefined;
+  afterEach(() => {
+    unbind?.();
+    document.body.innerHTML = '';
+  });
+
+  function bind(dialogueOpen: boolean) {
+    const onCommand = vi.fn<(command: InteractionCommand) => void>();
+    unbind = bindInteractionKeys(window, () => dialogueOpen, onCommand);
+    return onCommand;
+  }
+
+  const press = (code: string, init: KeyboardEventInit = {}, target: EventTarget = window) => {
+    const event = new KeyboardEvent('keydown', { code, cancelable: true, bubbles: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  it('sends commands and prevents the default action of handled keys', () => {
+    const onCommand = bind(true);
+    expect(press('KeyE').defaultPrevented).toBe(true);
+    expect(press('Space').defaultPrevented).toBe(true);
+    press('Escape');
+    expect(onCommand.mock.calls).toEqual([['interact'], ['advance'], ['close']]);
+  });
+
+  it('leaves unhandled keys alone', () => {
+    const onCommand = bind(false);
+    expect(press('Space').defaultPrevented).toBe(false);
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it('ignores auto-repeat and modifier shortcuts', () => {
+    const onCommand = bind(false);
+    press('KeyE', { repeat: true });
+    press('KeyE', { ctrlKey: true });
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it('lets a focused button handle Space and Enter itself', () => {
+    const onCommand = bind(true);
+    const button = document.body.appendChild(document.createElement('button'));
+    expect(press('Enter', {}, button).defaultPrevented).toBe(false);
+    press('KeyE', {}, button);
+    expect(onCommand.mock.calls).toEqual([['interact']]);
+  });
+
+  it('ignores keys typed into text fields', () => {
+    const onCommand = bind(false);
+    const input = document.body.appendChild(document.createElement('input'));
+    press('KeyE', {}, input);
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it('stops listening after unbinding', () => {
+    const onCommand = bind(false);
+    unbind?.();
+    press('KeyE');
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+});

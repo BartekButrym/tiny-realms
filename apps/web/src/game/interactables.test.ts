@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import {
+  PLAYER_MOVEMENT,
+  createActorMovement,
+  findNearestInteractable,
+  isPositionFree,
+  stepMovement,
+  type ActorMovement,
+  type Vec2,
+} from '@tiny-realms/engine';
+import { createForestObstacles } from '../scene/forest/colliders';
+import { PATH_POINTS, clearingDistance, ruinsDistance } from '../scene/forest/layout';
+import { DIALOGUE_SCRIPTS } from './dialogue/scripts';
+import { FOREST_COLLISION_MAP, FOREST_LAYOUT, PLAYABLE_BOUNDS, PLAYER_SPAWN } from './forestMap';
+import { FOREST_INTERACTABLES, getInteractable, type InteractableId } from './interactables';
+
+const DT = 1 / 60;
+const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
+
+describe('Forgotten Forest interactables', () => {
+  it('have unique ids and the planned types', () => {
+    const ids = FOREST_INTERACTABLES.map((object) => object.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(Object.fromEntries(FOREST_INTERACTABLES.map((o) => [o.id, o.type]))).toEqual({
+      ranger: 'npc',
+      goblin: 'enemy',
+      camp_chest: 'chest',
+    });
+  });
+
+  it('each have a dialogue', () => {
+    for (const object of FOREST_INTERACTABLES) {
+      expect(DIALOGUE_SCRIPTS[object.id].length).toBeGreaterThan(0);
+    }
+  });
+
+  it('places the ranger and the chest in the camp and the goblin by the ruins', () => {
+    expect(clearingDistance(getInteractable('ranger').position)).toBeLessThan(0);
+    expect(clearingDistance(getInteractable('camp_chest').position)).toBeLessThan(0);
+    expect(ruinsDistance(getInteractable('goblin').position)).toBeLessThan(0);
+  });
+
+  it('does not place objects inside trees, rocks or each other', () => {
+    const forest = createForestObstacles(FOREST_LAYOUT, PLAYABLE_BOUNDS);
+    for (const object of FOREST_INTERACTABLES) {
+      expect(
+        isPositionFree(object.position, object.collisionRadius, {
+          ...FOREST_COLLISION_MAP,
+          obstacles: forest,
+        }),
+        object.id,
+      ).toBe(true);
+      for (const other of FOREST_INTERACTABLES) {
+        if (other === object) continue;
+        expect(distance(object.position, other.position)).toBeGreaterThan(
+          object.interactionRange + other.collisionRadius,
+        );
+      }
+    }
+  });
+
+  it('can be interacted with from outside their colliders', () => {
+    for (const object of FOREST_INTERACTABLES) {
+      expect(object.interactionRange, object.id).toBeGreaterThan(
+        object.collisionRadius + PLAYER_MOVEMENT.radius + 0.5,
+      );
+    }
+  });
+
+  it('keeps the hero out of range at the spawn point', () => {
+    expect(findNearestInteractable(PLAYER_SPAWN, FOREST_INTERACTABLES)).toBeNull();
+  });
+
+  /** Walks the route until `id` becomes the nearest interactable object. */
+  function walkUntilInRange(route: readonly Vec2[], id: InteractableId): ActorMovement {
+    let hero = createActorMovement(PLAYER_SPAWN);
+    for (const target of route) {
+      for (let t = 0; t < 15; t += DT) {
+        if (findNearestInteractable(hero.position, FOREST_INTERACTABLES)?.id === id) return hero;
+        const dx = target.x - hero.position.x;
+        const dz = target.z - hero.position.z;
+        if (Math.hypot(dx, dz) < 0.05) break;
+        hero = stepMovement(hero, { x: dx, z: dz }, DT, FOREST_COLLISION_MAP, PLAYER_MOVEMENT);
+      }
+    }
+    return hero;
+  }
+
+  it.each<[InteractableId, () => readonly Vec2[]]>([
+    ['ranger', () => [getInteractable('ranger').position]],
+    ['camp_chest', () => [getInteractable('camp_chest').position]],
+    ['goblin', () => [...PATH_POINTS, getInteractable('goblin').position]],
+  ])('lets the hero walk from the spawn point into range of %s', (id, route) => {
+    const hero = walkUntilInRange(route(), id);
+    expect(findNearestInteractable(hero.position, FOREST_INTERACTABLES)?.id).toBe(id);
+    expect(isPositionFree(hero.position, PLAYER_MOVEMENT.radius, FOREST_COLLISION_MAP)).toBe(true);
+  });
+
+  it('blocks the hero from walking through an NPC', () => {
+    const ranger = getInteractable('ranger');
+    let hero = createActorMovement(PLAYER_SPAWN);
+    for (let t = 0; t < 5; t += DT) {
+      const direction = {
+        x: ranger.position.x - hero.position.x,
+        z: ranger.position.z - hero.position.z,
+      };
+      hero = stepMovement(hero, direction, DT, FOREST_COLLISION_MAP, PLAYER_MOVEMENT);
+    }
+    expect(distance(hero.position, ranger.position)).toBeGreaterThanOrEqual(
+      ranger.collisionRadius + PLAYER_MOVEMENT.radius - 1e-6,
+    );
+  });
+});

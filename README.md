@@ -4,7 +4,8 @@ Mała izometryczna gra RPG fantasy w przeglądarce, z rzutami kośćmi i agentem
 Zakres i zasady: [`GAME_DESIGN.md`](./GAME_DESIGN.md), zasady pracy: [`AGENTS.md`](./AGENTS.md),
 architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
-**Status:** Etap 2 — postać gracza i poruszanie się po Forgotten Forest (bez interakcji, walki i AI).
+**Status:** Etap 3 — NPC i interakcje: leśniczy i skrzynia w obozie, goblin przy ruinach, statyczne dialogi
+(bez questa, ekwipunku, walki i AI).
 
 ## Wymagania
 
@@ -48,6 +49,19 @@ Kierunki działają względem ekranu, nie osi świata. Dwa klawisze naraz dają 
 z tą samą prędkością. Szybkość ruchu ustawia się w `packages/engine/src/movement/config.ts`
 (`PLAYER_MOVEMENT.speed`).
 
+### Interakcje
+
+| Klawisz | Działanie |
+|---|---|
+| `E` | rozmowa lub interakcja z najbliższym obiektem w zasięgu; w otwartym dialogu: następna kwestia |
+| `Spacja` / `Enter` | następna kwestia dialogu (po ostatniej dialog się zamyka) |
+| `Esc` | zamknięcie dialogu w dowolnym momencie (także przycisk `×`) |
+
+Gdy obiekt jest w zasięgu, na dole ekranu pojawia się podpowiedź, np. `E Rozmawiaj · Leśniczy`,
+a pod obiektem świeci pierścień. W czasie dialogu postać stoi w miejscu. Obiekty interaktywne
+(`ranger`, `goblin`, `camp_chest`) są zdefiniowane w `apps/web/src/game/interactables.ts`,
+a ich dialogi w `apps/web/src/game/dialogue/scripts.ts`.
+
 ## Jakość kodu
 
 | Polecenie | Co robi |
@@ -69,8 +83,8 @@ tiny-realms/
 │   │   └── src/
 │   │       ├── app/        # App, główny Canvas
 │   │       ├── api/        # klient HTTP do backendu (walidacja Zod)
-│   │       ├── game/       # dane mapy, wejście (klawiatura), wygładzanie ruchu — bez Reacta
-│   │       ├── scene/      # komponenty R3F: las, postać, kamera, światło
+│   │       ├── game/       # dane mapy, obiekty interaktywne, dialogi, wejście, wygładzanie — bez Reacta
+│   │       ├── scene/      # komponenty R3F: las, postacie, NPC, skrzynia, kamera, światło
 │   │       ├── store/      # Zustand: adaptery stanu aplikacji i stanu gry
 │   │       ├── ui/         # komponenty HUD
 │   │       └── test/       # konfiguracja testów (jsdom, jest-dom)

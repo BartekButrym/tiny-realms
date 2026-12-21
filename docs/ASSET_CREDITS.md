@@ -3,7 +3,7 @@
 Rejestr pochodzenia plików użytych w grze (`apps/web/public/assets/`): skąd pochodzi każdy plik i z jakiej paczki.
 Pełny katalog dostępnych modeli i dźwięków jest w [`ASSET_CATALOG.md`](./ASSET_CATALOG.md).
 
-**Stan na:** 2026-12-21. W grze są modele natury (Etap 1) i bohater (Etap 2), oznaczone w tabeli 2 jako ✔ *w grze*. Pozostałe pozycje to planowany wybór.
+**Stan na:** 2026-12-21. W grze są modele natury (Etap 1), bohater (Etap 2) oraz leśniczy, goblin i skrzynia (Etap 3), oznaczone w tabeli 2 jako ✔ *w grze*. Pozostałe pozycje to planowany wybór.
 
 **Licencje:** projekt jest wyłącznie lokalny, więc licencje nie są weryfikowane ani nie ograniczają wyboru (decyzja z 2026-12-15). Kolumna „Licencja (info)” to tylko informacja z paczki lub strony, na wypadek przyszłej publikacji.
 
@@ -36,8 +36,8 @@ Pełny katalog dostępnych modeli i dźwięków jest w [`ASSET_CATALOG.md`](./AS
 | Plik docelowy | Plik źródłowy | Paczka | Licencja (info) |
 |---|---|---|---|
 | `models/characters/hero-knight.glb` | `glTF/Knight_Male.gltf` (konwersja `npx @gltf-transform/cli copy`, wszystkie 17 klipów) | Ultimate Animated Character Pack | CC0 — ✔ *w grze* |
-| `models/characters/goblin.glb` | `glTF/Goblin_Male.gltf` | Ultimate Animated Character Pack | CC0 |
-| `models/characters/ranger-elf.glb` | `glTF/Elf.gltf` | Ultimate Animated Character Pack | CC0 |
+| `models/characters/goblin.glb` | `glTF/Goblin_Male.gltf` (konwersja `npx @gltf-transform/cli copy`, wszystkie 17 klipów) | Ultimate Animated Character Pack | CC0 — ✔ *w grze* |
+| `models/characters/ranger-elf.glb` | `glTF/Elf.gltf` (konwersja `npx @gltf-transform/cli copy`, wszystkie 17 klipów) | Ultimate Animated Character Pack | CC0 — ✔ *w grze* |
 | `models/ruins/*.glb` (17 plików) | `OBJ/{Wall, Wall_Half, Wall_Broken, Wall_Overgrown, Wall_Double_Broken, Wall_ArchRound_Broken, Column_Round, Column_Round_Short, Floor_Standard, Floor_Squares, Bricks, Brick, Pot1_Broken, Statue_Fox, Skull, Torch, Bush_1x1}.obj` | Ultimate Modular Ruins Pack | CC0 |
 | `models/nature/pine-trees.glb` | `Pine Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
 | `models/nature/trees.glb` | `Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
@@ -47,7 +47,7 @@ Pełny katalog dostępnych modeli i dźwięków jest w [`ASSET_CATALOG.md`](./AS
 | `models/nature/bushes.glb` | `Bushes.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
 | `models/nature/grass.glb` | `Grass.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
 | `models/nature/flowers.glb` | `Flowers.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ *w grze* |
-| `models/items/chest-wood.glb` | `Exports/glTF/Chest_Wood.gltf` | Fantasy Props MegaKit | CC0 |
+| `models/items/chest-wood.glb` | `Exports/glTF/Chest_Wood.gltf` (`npx @gltf-transform/cli resize --width 512 --height 512`, potem `prune`; z klipami `Chest_Open`/`Chest_Close`) | Fantasy Props MegaKit | CC0 — ✔ *w grze* |
 | `models/items/sword-bronze.glb` | `Exports/glTF/Sword_Bronze.gltf` | Fantasy Props MegaKit | CC0 |
 | `models/items/coin-pile.glb` | `Exports/glTF/Coin_Pile.gltf` | Fantasy Props MegaKit | CC0 |
 | `models/items/potion-red.glb` | `Exports/glTF/Potion_1.gltf` | Fantasy Props MegaKit | CC0 |

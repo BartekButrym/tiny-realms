@@ -1,5 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { FOREST_LAYOUT as layout } from '../game/forestMap';
+import { FOREST_INTERACTABLES } from '../game/interactables';
 import { InstancedModel } from './components/InstancedModel';
 import { Ground } from './components/Ground';
 import { NATURE_MODELS, NATURE_MODEL_URLS } from './assets/natureModels';
@@ -19,6 +20,17 @@ for (const url of NATURE_MODEL_URLS) {
   useGLTF.preload(url);
 }
 
+/** Grass and flowers would poke through the NPCs' feet and the chest: leave a bare patch. */
+const BARE_PATCH_MARGIN = 0.15;
+
+function isUnderInteractable(p: Placement): boolean {
+  return FOREST_INTERACTABLES.some(
+    (object) =>
+      Math.hypot(p.x - object.position.x, p.z - object.position.z) <
+      object.collisionRadius + BARE_PATCH_MARGIN,
+  );
+}
+
 // The layout is shared with the collision map (game/forestMap.ts): what is drawn is what blocks.
 const pines = splitByShadow(layout.pines);
 const broadleaf = splitByShadow(layout.broadleaf);
@@ -27,6 +39,8 @@ const deadTreesA = layout.deadTrees.filter((p) => p.variant < DEAD_TREES_PER_FIL
 const deadTreesB = layout.deadTrees
   .filter((p) => p.variant >= DEAD_TREES_PER_FILE)
   .map((p) => ({ ...p, variant: p.variant - DEAD_TREES_PER_FILE }));
+const grass = layout.grass.filter((p) => !isUnderInteractable(p));
+const flowers = layout.flowers.filter((p) => !isUnderInteractable(p));
 
 /** Static Forgotten Forest set dressing: ground and instanced vegetation. */
 export function ForestScene() {
@@ -45,12 +59,8 @@ export function ForestScene() {
       <InstancedModel source={NATURE_MODELS.deadTreesB} placements={deadTreesB} />
       <InstancedModel source={NATURE_MODELS.rocks} placements={layout.rocks} receiveShadow />
       <InstancedModel source={NATURE_MODELS.bushes} placements={layout.bushes} />
-      <InstancedModel source={NATURE_MODELS.grass} placements={layout.grass} castShadow={false} />
-      <InstancedModel
-        source={NATURE_MODELS.flowers}
-        placements={layout.flowers}
-        castShadow={false}
-      />
+      <InstancedModel source={NATURE_MODELS.grass} placements={grass} castShadow={false} />
+      <InstancedModel source={NATURE_MODELS.flowers} placements={flowers} castShadow={false} />
     </group>
   );
 }

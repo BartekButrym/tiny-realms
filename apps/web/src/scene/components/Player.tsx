@@ -1,12 +1,12 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Mesh, MeshStandardMaterial, type AnimationAction, type Group, type Object3D } from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { AnimationAction, Group } from 'three';
 import { PLAYER_MOVEMENT } from '@tiny-realms/engine';
 import { dampAngle } from '../../game/motion/smoothing';
 import { useGameStore } from '../../store/gameStore';
-import { HERO_MODEL, type CharacterModel } from '../assets/characterModels';
+import { HERO_MODEL } from '../assets/characterModels';
+import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
 
 /** How quickly the hero turns to face the movement direction (1/s). */
 const TURN_SHARPNESS = 14;
@@ -14,27 +14,6 @@ const TURN_SHARPNESS = 14;
 const FADE_SECONDS = 0.2;
 
 useGLTF.preload(HERO_MODEL.url);
-
-/** Clones the cached model (skeleton included) and applies the manifest's material fixes. */
-function prepareCharacter(source: Object3D, model: CharacterModel): Object3D {
-  const character = cloneSkinned(source);
-  character.traverse((child) => {
-    if (!(child instanceof Mesh)) return;
-    child.castShadow = true;
-    const materials: unknown[] = Array.isArray(child.material) ? child.material : [child.material];
-    const prepared = materials.map((material) => {
-      if (!(material instanceof MeshStandardMaterial)) return material;
-      const copy = material.clone();
-      copy.roughness = 1;
-      copy.metalness = 0;
-      const color = model.materialColors?.[copy.name];
-      if (color) copy.color.set(color);
-      return copy;
-    });
-    child.material = Array.isArray(child.material) ? prepared : prepared[0];
-  });
-  return character;
-}
 
 function requireAction(action: AnimationAction | null | undefined, name: string): AnimationAction {
   if (!action) throw new Error(`Animation clip "${name}" not found in ${HERO_MODEL.url}`);
@@ -48,25 +27,12 @@ function requireAction(action: AnimationAction | null | undefined, name: string)
  */
 export function Player() {
   const { scene, animations } = useGLTF(HERO_MODEL.url);
-  const character = useMemo(() => prepareCharacter(scene, HERO_MODEL), [scene]);
+  const character = useMemo(() => prepareModel(scene, HERO_MODEL.materialColors), [scene]);
   const root = useRef<Group>(null);
   const { actions } = useAnimations(animations, root);
   const walking = useRef(false);
 
-  useEffect(
-    () => () => {
-      character.traverse((child) => {
-        if (!(child instanceof Mesh)) return;
-        const materials: unknown[] = Array.isArray(child.material)
-          ? child.material
-          : [child.material];
-        for (const material of materials) {
-          if (material instanceof MeshStandardMaterial) material.dispose();
-        }
-      });
-    },
-    [character],
-  );
+  useEffect(() => () => disposeModelMaterials(character), [character]);
 
   // Place the hero before the first frame so it does not pop in at the origin.
   useLayoutEffect(() => {

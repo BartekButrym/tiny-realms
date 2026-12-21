@@ -1,5 +1,11 @@
-import type { Bounds, CollisionMap, Vec2 } from '@tiny-realms/engine';
+import {
+  interactableObstacles,
+  type Bounds,
+  type CollisionMap,
+  type Vec2,
+} from '@tiny-realms/engine';
 import { NATURE_MODELS } from '../scene/assets/natureModels';
+import { FOREST_INTERACTABLES } from './interactables';
 import { createForestObstacles } from '../scene/forest/colliders';
 import { PLAYABLE_HALF_SIZE, generateForestLayout } from '../scene/forest/layout';
 
@@ -25,9 +31,13 @@ export const PLAYABLE_BOUNDS: Bounds = {
   maxZ: PLAYABLE_HALF_SIZE,
 };
 
+/** Trees and rocks from the layout, plus the NPCs and the chest, which block movement too. */
 export const FOREST_COLLISION_MAP: CollisionMap = {
   bounds: PLAYABLE_BOUNDS,
-  obstacles: createForestObstacles(FOREST_LAYOUT, PLAYABLE_BOUNDS),
+  obstacles: [
+    ...createForestObstacles(FOREST_LAYOUT, PLAYABLE_BOUNDS),
+    ...interactableObstacles(FOREST_INTERACTABLES),
+  ],
 };
 
 /** The hero starts on the clearing where the path to the ruins begins. */

@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import type { Bounds, Vec2 } from '@tiny-realms/engine';
 import { useGameStore } from '../store/gameStore';
 import { ForestScene } from './ForestScene';
+import { Interactables } from './Interactables';
 import { IsometricCamera } from './components/IsometricCamera';
 import { Player } from './components/Player';
 import { PlayerController } from './components/PlayerController';
@@ -61,6 +62,7 @@ export function GameCanvas() {
         <PlayerController />
         <Suspense fallback={null}>
           <ForestScene />
+          <Interactables />
           <Player />
         </Suspense>
       </Canvas>

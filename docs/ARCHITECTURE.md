@@ -62,6 +62,43 @@ więc nie ma osobnego kroku budowania pakietów.
 11. **Canvas renderuje każdą klatkę** (`frameloop="always"` zamiast `"demand"` z Etapu 1), bo
     postać jest animowana, a kamera się porusza.
 
+## Etap 3: NPC i interakcje
+
+12. **Obiekt interaktywny = identyfikator + typ.** Silnik definiuje `Interactable`
+    (`packages/engine/src/interaction/`): `id`, `type` (`npc` | `enemy` | `chest`), pozycja,
+    zasięg interakcji i promień kolizji. Typ mówi, co interakcja znaczy dla reguł (rozmowa,
+    konfrontacja, skrzynia), a `id` wskazuje konkretny obiekt, do którego odwołują się stan gry
+    i dialogi. Obiekty Forgotten Forest (`ranger`, `goblin`, `camp_chest`) wraz z nazwą
+    i etykietą podpowiedzi są w `apps/web/src/game/interactables.ts`.
+13. **Wykrywanie najbliższego obiektu w silniku.** `findNearestInteractable` zwraca obiekt
+    najbliższy graczowi spośród tych, w których zasięgu gracz stoi (odległość środków ≤
+    `interactionRange`; remis rozstrzyga `id`, więc wynik nie zależy od kolejności). Store
+    przelicza go tylko wtedy, gdy zmieni się pozycja gracza, i zapisuje tylko zmianę
+    `nearbyInteractableId`, więc HUD renderuje się rzadko. Przy `E` obiekt jest wyznaczany
+    ponownie z bieżącej pozycji, a nie z zapamiętanej podpowiedzi.
+14. **Obiekty interaktywne blokują ruch.** Ich okręgi kolizji (`interactableObstacles`) są
+    dołączone do `FOREST_COLLISION_MAP`. Na razie są statyczne. Gdy goblin będzie mógł zginąć
+    lub odejść (Etap 4), kolizje obiektów trzeba będzie liczyć ze stanu gry.
+15. **Dialogi statyczne, w formacie przyszłego GM.** Skrypty dialogów
+    (`apps/web/src/game/dialogue/scripts.ts`) to listy kwestii `{ speaker, text }`, gdzie
+    `speaker` to `ranger` | `goblin` | `narrator`, jak w kontrakcie odpowiedzi GM (GDD 5.4).
+    Przebieg dialogu to czyste funkcje (`startDialogue`, `advanceDialogue`). Otwarty dialog
+    przechowuje swoje kwestie, więc w Etapie 5 kwestie z GM mogą trafić do tego samego panelu,
+    a skrypty statyczne zostaną odpowiedziami awaryjnymi. Dialogi nie zmieniają stanu gry.
+    W czasie dialogu `movePlayer` traktuje wejście jak brak ruchu, a bohater odwraca się
+    w stronę rozmówcy.
+16. **Klawisze interakcji poza pętlą klatki.** `E`, `Spacja`, `Enter` i `Esc` to pojedyncze
+    zdarzenia, a nie stan wciśnięcia, więc obsługuje je nasłuch `keydown`
+    (`game/input/interactionKeys.ts`, podpięty w `App` przez `useInteractionKeys`), a nie
+    `useFrame`. Auto-powtarzanie jest ignorowane (przytrzymanie `E` nie przewija dialogu).
+    `Spacja` i `Enter` na fokusowanym przycisku obsługuje sam przycisk, żeby nie przewinąć
+    dwóch kwestii naraz.
+17. **Wizualizacja obiektów jest tylko odczytem.** NPC (`scene/components/Npc.tsx`) grają klip
+    Idle i odwracają się do gracza, gdy jest blisko. Pierścień pod najbliższym obiektem
+    (`InteractionMarker`) i podpowiedź w HUD czytają store i niczego nie zapisują. Wspólne
+    przygotowanie modeli (klon ze szkieletem, matowe materiały, nadpisania kolorów) jest
+    w `scene/assets/prepareModel.ts`.
+
 ## Narzędzia
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Wersja 7.x nie jest jeszcze obsługiwana
