@@ -1,4 +1,3 @@
-import { isConversationLocked } from '../game/dialogue/conversations';
 import { currentLine, isAwaitingChoice, isLastLine } from '../game/dialogue/dialogue';
 import { SPEAKER_NAMES } from '../game/dialogue/scripts';
 import { getInteractable } from '../game/interactables';
@@ -7,12 +6,11 @@ import { useGameStore } from '../store/gameStore';
 /**
  * Dialogue panel at the bottom of the screen: speaker, current line and controls. E, Space
  * or Enter (or the button) shows the next line. On the last line the replies appear; a click
- * or the number key picks one. Escape or × closes the conversation, except during a fight
- * or after a defeat.
+ * or the number key picks one. Escape or × closes the conversation. A fight is not shown
+ * here: the combat panel takes over.
  */
 export function DialogueBox() {
   const dialogue = useGameStore((state) => state.dialogue);
-  const locked = useGameStore((state) => isConversationLocked(state.rules));
   const advance = useGameStore((state) => state.advanceDialogue);
   const choose = useGameStore((state) => state.chooseOption);
   const close = useGameStore((state) => state.closeDialogue);
@@ -32,17 +30,15 @@ export function DialogueBox() {
         <h2 id="dialogue-speaker" className="dialogue__speaker">
           {title}
         </h2>
-        {!locked && (
-          <button
-            type="button"
-            className="dialogue__close"
-            onClick={close}
-            aria-label="Zamknij rozmowę"
-            title="Zamknij (Esc)"
-          >
-            ×
-          </button>
-        )}
+        <button
+          type="button"
+          className="dialogue__close"
+          onClick={close}
+          aria-label="Zamknij rozmowę"
+          title="Zamknij (Esc)"
+        >
+          ×
+        </button>
       </header>
       <p
         className={narrated ? 'dialogue__text dialogue__text--narration' : 'dialogue__text'}

@@ -164,7 +164,8 @@ kbd {
   font-size: 13px;
 }
 
-.dialogue button {
+.dialogue button,
+.combat button {
   border: 1px solid #8a7348;
   border-radius: 4px;
   background: rgb(70 54 30 / 85%);
@@ -174,7 +175,9 @@ kbd {
 }
 
 .dialogue button:hover,
-.dialogue button:focus-visible {
+.dialogue button:focus-visible,
+.combat button:hover,
+.combat button:focus-visible {
   border-color: #ffd68a;
   background: rgb(96 74 40 / 90%);
   outline: none;
@@ -510,4 +513,133 @@ kbd {
   border-color: #ffd68a;
   background: rgb(96 74 40 / 90%);
   outline: none;
+}
+
+/* Combat panel (GDD 4.3): takes the dialogue's place while the fight lasts. */
+.combat {
+  --tone: #b5523f;
+
+  box-sizing: border-box;
+  width: min(520px, 100%);
+  padding: 12px 16px;
+  border: 1px solid #8a7348;
+  border-top: 3px solid var(--tone);
+  border-radius: 8px;
+  background: linear-gradient(rgb(40 24 17 / 95%), rgb(22 15 11 / 95%));
+  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+  pointer-events: auto;
+}
+
+.combat--victory {
+  --tone: #ffd24a;
+}
+
+.combat--fled {
+  --tone: #c9b98f;
+}
+
+.combat--defeat {
+  --tone: #e0413a;
+}
+
+.combat__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.combat__title {
+  margin: 0;
+  color: #ffd68a;
+  font-size: 17px;
+}
+
+.combat__round {
+  color: #c9b98f;
+  font-size: 14px;
+}
+
+.combat__sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.combatant {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid #6b5a3a;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 25%);
+  transition: opacity 0.3s;
+}
+
+.combatant--down {
+  opacity: 0.55;
+}
+
+.combatant__header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.combatant__name {
+  font-weight: 700;
+}
+
+.combatant--goblin .combatant__name {
+  color: #b9d77a;
+}
+
+.combatant__ac,
+.combatant__hp {
+  color: #c9b98f;
+  font-size: 13px;
+}
+
+.combatant .hp-bar {
+  flex: none;
+}
+
+.combat__note {
+  margin: 0 0 10px;
+  color: #d9ccae;
+  font-style: italic;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.combat__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.combat__choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 15px;
+  text-align: left;
+}
+
+.combat__choice-label {
+  font-weight: 600;
+}
+
+.combat__choice-detail {
+  grid-column: 2;
+  color: #c9b98f;
+  font-size: 13px;
 }

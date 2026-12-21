@@ -7,8 +7,8 @@ architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 **Status:** quest da się przejść w przeglądarce. Silnik (`packages/engine`) jest podpięty do gry:
 dialogi z wyborami zależą od stanu gry, a w HUD są HP, monety, ekwipunek (mikstura), dziennik
 questa i zdarzeń. Każdy rzut kością pokazuje animowany panel z modyfikatorami, sumą i wynikiem.
-Działają skrzynia z łupem, trzy ścieżki zdobycia amuletu (perswazja, kradzież,
-walka tekstowa) i porażka z restartem. Serwerowy AI Game Master (Etap 6) jest gotowy, ale gra
+Działają skrzynia z łupem, trzy ścieżki zdobycia amuletu (perswazja, kradzież, walka
+turowa z własnym panelem i krótkimi animacjami) i porażka z restartem. Serwerowy AI Game Master (Etap 6) jest gotowy, ale gra
 jeszcze z niego nie korzysta.
 
 ## Wymagania
@@ -76,10 +76,14 @@ z tą samą prędkością. Szybkość ruchu ustawia się w `packages/engine/src/
 | `E` | rozmowa lub interakcja z najbliższym obiektem w zasięgu; w otwartym dialogu: następna kwestia |
 | `Spacja` / `Enter` | następna kwestia dialogu |
 | `1`–`9` | wybór odpowiedzi (albo kliknięcie) |
-| `Esc` | zamknięcie dialogu (także przycisk `×`); nie działa w czasie walki |
+| `Esc` | zamknięcie dialogu (także przycisk `×`) |
 
 Panel rzutu kością: `E` / `Spacja` / `Enter` (albo kliknięcie) najpierw pokazuje wynik od razu,
 potem przechodzi do następnego rzutu; `Esc` pomija pozostałe rzuty (zostają w dzienniku).
+
+Walka ma własny panel: obie strony z PŻ i KP oraz akcje `1` Atak i `2` Ucieczka, z rachunkiem
+kości przy każdej. Z walki nie da się wyjść klawiszem `Esc`, tylko udaną ucieczką. Po zwycięstwie
+albo ucieczce `E` (lub „Dalej”) wraca do lasu, a po porażce zostaje „Zacznij od nowa”.
 
 Gdy obiekt jest w zasięgu, na dole ekranu pojawia się podpowiedź, np. `E Rozmawiaj · Leśniczy`,
 a pod obiektem świeci pierścień. W czasie dialogu postać stoi w miejscu. Obiekty interaktywne

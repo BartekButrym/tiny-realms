@@ -50,6 +50,7 @@ describe('rollsFromEvents', () => {
       target: { label: 'KP', value: 12 },
       verdict: 'Krytyczne trafienie!',
       tone: 'critical-success',
+      strike: { attacker: 'player', hit: true },
     });
     expect(damage).toMatchObject({
       title: 'Obrażenia',
@@ -77,6 +78,7 @@ describe('rollsFromEvents', () => {
       title: 'Atak goblina',
       modifiers: [{ label: 'premia goblina', value: 3 }],
       tone: 'failure',
+      strike: { attacker: 'goblin', hit: true },
     });
     expect(damage).toMatchObject({ title: 'Obrażenia od goblina', verdict: 'Ty: 17/20 PŻ' });
   });

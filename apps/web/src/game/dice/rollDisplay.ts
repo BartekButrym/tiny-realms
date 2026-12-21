@@ -27,7 +27,11 @@ export type RollDisplay = {
   readonly target: { readonly label: 'ST' | 'KP'; readonly value: number } | null;
   readonly verdict: string;
   readonly tone: RollTone;
+  /** For attack rolls: who swings and whether it lands, so the scene can animate the blow. */
+  readonly strike?: { readonly attacker: CombatSide; readonly hit: boolean };
 };
+
+export type CombatSide = 'player' | 'goblin';
 
 const MODIFIER_LABELS: Readonly<Record<string, string>> = {
   ...ABILITY_NAMES,
@@ -92,6 +96,7 @@ function attackRolls(attack: AttackResult): RollDisplay[] {
       verdict,
       // The goblin hitting the hero is bad news, whatever the dice say about the goblin.
       tone: byPlayer ? tone : invert(tone),
+      strike: { attacker: byPlayer ? 'player' : 'goblin', hit: attack.damage !== null },
     },
   ];
   if (attack.damage) {

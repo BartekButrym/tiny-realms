@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyAction, createScriptedRng } from '@tiny-realms/engine';
 import { conversationFor } from '../game/dialogue/conversations';
 import { startDialogue } from '../game/dialogue/dialogue';
 import type { InteractableId } from '../game/interactables';
@@ -93,16 +92,5 @@ describe('DialogueBox', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zamknij rozmowę' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useGameStore.getState().dialogue).toBeNull();
-  });
-
-  it('has no close button during a fight', () => {
-    const { rules } = useGameStore.getState();
-    useGameStore.setState({
-      rules: applyAction(rules, { type: 'start_combat' }, createScriptedRng([])).state,
-    });
-    render(<DialogueBox />);
-    openDialogue('goblin');
-    expect(screen.queryByRole('button', { name: 'Zamknij rozmowę' })).not.toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Odpowiedzi' })).toHaveTextContent('Atakuj.');
   });
 });

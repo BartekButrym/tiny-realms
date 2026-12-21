@@ -16,9 +16,7 @@ export type DialogueScript = readonly [DialogueLine, ...DialogueLine[]];
 
 /** What picking a choice does: ask the engine for an action, end the talk or start over. */
 export type ChoiceEffect =
-  | { readonly type: 'action'; readonly action: GameAction }
-  | { readonly type: 'close' }
-  | { readonly type: 'restart' };
+  { readonly type: 'action'; readonly action: GameAction } | { readonly type: 'close' };
 
 /** A reply the player can pick on the last line of a dialogue. */
 export type DialogueChoice = { readonly label: string; readonly effect: ChoiceEffect };

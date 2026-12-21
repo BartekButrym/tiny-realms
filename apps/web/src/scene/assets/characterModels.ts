@@ -8,6 +8,8 @@ export type CharacterModel = {
   /** Uniform scale bringing the pack's ~3.2-3.6 unit tall characters to ~1.7 map units. */
   readonly scale: number;
   readonly clips: { readonly idle: string; readonly walk: string };
+  /** One-shot clips for the fight (GDD 4.3); characters that never fight have none. */
+  readonly combatClips?: CombatClips;
   /**
    * Ground speed (map units per second, at `scale`) at which the walk clip played at
    * normal speed shows no foot sliding. The clip's playback rate is scaled by
@@ -16,6 +18,14 @@ export type CharacterModel = {
   readonly walkClipSpeed: number;
   /** Base colour overrides per material name (the pack's `Skin` material is almost black). */
   readonly materialColors?: Readonly<Record<string, string>>;
+};
+
+export type CombatClips = {
+  readonly attack: string;
+  readonly hit: string;
+  /** Played once and held: the character stays down. */
+  readonly down: string;
+  readonly victory?: string;
 };
 
 /** The pack shares one skeleton and clip set; the measured walk speed scales with the model. */
@@ -27,6 +37,7 @@ export const HERO_MODEL: CharacterModel = {
   url: '/assets/models/characters/hero-knight.glb',
   scale: HERO_SCALE,
   clips: { idle: 'Idle', walk: 'Walk' },
+  combatClips: { attack: 'SwordSlash', hit: 'RecieveHit', down: 'Death', victory: 'Victory' },
   walkClipSpeed: HERO_WALK_CLIP_SPEED,
   materialColors: { Skin: SKIN_COLOR },
 };
@@ -47,5 +58,6 @@ export const GOBLIN_MODEL: CharacterModel = {
   url: '/assets/models/characters/goblin.glb',
   scale: GOBLIN_SCALE,
   clips: { idle: 'Idle', walk: 'Walk' },
+  combatClips: { attack: 'Punch', hit: 'RecieveHit', down: 'Death' },
   walkClipSpeed: (HERO_WALK_CLIP_SPEED * GOBLIN_SCALE) / HERO_SCALE,
 };

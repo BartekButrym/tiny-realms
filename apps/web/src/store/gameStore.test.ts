@@ -6,11 +6,12 @@ import {
   rngForRolls,
   type ScriptedRoll,
 } from '@tiny-realms/engine';
+import { combatChoices } from '../game/combat/combatView';
 import { conversationFor } from '../game/dialogue/conversations';
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { PLAYER_SPAWN } from '../game/forestMap';
 import { getInteractable, type InteractableId } from '../game/interactables';
-import { useGameStore } from './gameStore';
+import { isCombatShown, useGameStore } from './gameStore';
 
 const initialState = useGameStore.getState();
 const game = () => useGameStore.getState();
@@ -49,8 +50,13 @@ function skipToChoices() {
   }
 }
 
+/** The options on screen: of the combat panel when it is up, otherwise of the dialogue. */
 function choiceLabels(): string[] {
-  return game().dialogue?.choices.map((choice) => choice.label) ?? [];
+  const state = game();
+  if (isCombatShown(state)) {
+    return combatChoices(state.rules, state.combatResult).map((choice) => choice.label);
+  }
+  return state.dialogue?.choices.map((choice) => choice.label) ?? [];
 }
 
 /** Picks the reply whose label starts with `prefix`; the dice panel stays up. */
@@ -251,22 +257,44 @@ describe('useGameStore with the engine', () => {
     talkTo('goblin');
     choose('Spróbuj niepostrzeżenie', [d20(5)]);
     expect(game().rules.combat).not.toBeNull();
-    expect(choiceLabels()).toEqual(['Atakuj.', 'Uciekaj.']);
+    // The combat panel replaces the conversation.
+    expect(game().dialogue).toBeNull();
+    expect(game().combatNote).toContain('Goblin przyłapuje cię na gorącym uczynku. Walka!');
+    expect(choiceLabels()).toEqual(['Atak', 'Ucieczka']);
     game().closeDialogue();
-    expect(game().dialogue).not.toBeNull();
+    game().advanceDialogue();
+    expect(game().rules.combat).not.toBeNull();
+    const before = game().player;
+    game().movePlayer({ x: 1, z: 0 }, 0.1);
+    expect(game().player).toBe(before);
   });
 
-  it('path 3: a won fight removes the goblin from the world', () => {
+  it('a successful escape ends the fight and lets the hero walk on', () => {
     talkTo('goblin');
     choose('Zaatakuj');
-    // Three hits of 6 + 2 against 9 HP: the goblin falls in the second round.
-    choose('Atakuj', [d20(18), d6(6), d20(2)]);
-    choose('Atakuj', [d20(18), d6(6)]);
+    choose('Ucieczka', [d20(15)]);
+    expect(game().rules.combat).toBeNull();
+    expect(game().combatResult).toBe('fled');
+    expect(choiceLabels()).toEqual(['Dalej']);
+    game().interact(); // E leaves the result screen
+    expect(game().combatResult).toBeNull();
+    expect(isCombatShown(game())).toBe(false);
+    expect(game().rules.goblin.alive).toBe(true);
+  });
+
+  it('path 3: a won fight leaves the goblin behind, no longer in the way', () => {
+    talkTo('goblin');
+    choose('Zaatakuj');
+    // Two hits of 6 + 2 against 9 HP: the goblin falls in the second round.
+    choose('Atak', [d20(18), d6(6), d20(2)]);
+    expect(game().rules.combat?.round).toBe(2);
+    choose('Atak', [d20(18), d6(6)]);
     expect(game().rules.goblin.alive).toBe(false);
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
-    expect(choiceLabels()).toEqual(['Odejdź.']);
-    choose('Odejdź');
-    expect(game().dialogue).toBeNull();
+    expect(game().combatResult).toBe('victory');
+    expect(game().combatNote).toContain('Zdobywasz: Amulet leśniczego ×1.');
+    choose('Dalej');
+    expect(isCombatShown(game())).toBe(false);
     expect(game().nearbyInteractableId).toBeNull();
     game().interact();
     expect(game().dialogue).toBeNull();
@@ -278,11 +306,16 @@ describe('useGameStore with the engine', () => {
     });
     talkTo('goblin');
     choose('Zaatakuj');
-    choose('Atakuj', [d20(2), d20(19), d6(4)]);
+    choose('Atak', [d20(2), d20(19), d6(4)]);
     expect(game().rules.player.hp.current).toBe(0);
-    expect(choiceLabels()).toEqual(['Zacznij od nowa.']);
+    expect(game().combatResult).toBe('defeat');
+    expect(choiceLabels()).toEqual(['Zacznij od nowa']);
+    // Neither E nor Escape gets past a defeat.
+    game().interact();
+    game().closeDialogue();
+    expect(game().combatResult).toBe('defeat');
     choose('Zacznij od nowa');
-    expect(game().dialogue).toBeNull();
+    expect(isCombatShown(game())).toBe(false);
     expect(game().rules.player.hp).toEqual({ current: 20, max: 20 });
     expect(game().player.position).toEqual(PLAYER_SPAWN);
     expect(game().eventLog).toEqual([]);
@@ -317,7 +350,7 @@ describe('useGameStore dice panel', () => {
     talkTo('goblin');
     choose('Zaatakuj');
     // Hero hits for 4 + 2, the goblin misses.
-    pick('Atakuj', [d20(15), d6(4), d20(3)]);
+    pick('Atak', [d20(15), d6(4), d20(3)]);
   }
 
   it('queues every roll of an action in order', () => {
@@ -370,9 +403,9 @@ describe('useGameStore dice panel', () => {
     game().chooseOption(0);
     expect(game().rules.goblin.hp.current).toBe(hp);
     const before = game().player;
-    game().closeDialogue(); // skips the rolls; the fight keeps the dialogue open
+    game().closeDialogue(); // skips the rolls; the fight goes on
     expect(game().pendingRolls).toEqual([]);
-    expect(game().dialogue).not.toBeNull();
+    expect(isCombatShown(game())).toBe(true);
     game().movePlayer({ x: 1, z: 0 }, 0.1);
     expect(game().player).toBe(before);
   });

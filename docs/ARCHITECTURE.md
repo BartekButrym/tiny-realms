@@ -210,19 +210,17 @@ więc nie ma osobnego kroku budowania pakietów.
     Trafiają do dziennika w HUD (ostatnie 6). Do dialogu, jako kwestia narratora, trafia
     to, do czego rzuty doprowadziły; same rzuty pokazuje panel kości (decyzja 39).
 36. **Rozmowy zależne od stanu.** `game/dialogue/conversations.ts` buduje kwestie i odpowiedzi
-    z `GameState`. Odpowiedź to akcja silnika, zamknięcie rozmowy albo restart. Oferowane są
+    z `GameState`. Odpowiedź to akcja silnika albo zamknięcie rozmowy. Oferowane są
     tylko akcje, na które silnik teraz pozwala. Po wyborze dialog pokazuje wynik, a potem
     rozmowę zbudowaną od nowa z nowego stanu. Te rozmowy są też lokalnym fallbackiem dla
     przyszłego AI GM. Odpowiedzi wybiera się kliknięciem albo klawiszami `1`–`9`. Na
     ostatniej kwestii z odpowiedziami `E`/`Spacja` nie zamykają dialogu.
-37. **Walka i porażka blokują dialog.** Gdy trwa walka, każda rozmowa zamienia się w wybór
-    „Atakuj” / „Uciekaj”, a dialogu nie da się zamknąć (`Esc`, `×`). Dzięki temu nie da się
-    odejść od walki bez rzutu na ucieczkę. Po porażce jedyną odpowiedzią jest „Zacznij od
-    nowa”, które tworzy nowy stan gry. To tekstowa wersja walki; osobne UI walki to kolejny
-    etap.
-38. **Pokonany goblin znika.** `activeInteractables(state)` i `collisionMapFor(state)`
-    (`game/forestMap.ts`) pomijają martwego goblina. Obie mapy kolizji są zbudowane z góry,
-    więc ruch nie alokuje niczego w każdej klatce. Scena przestaje renderować model goblina.
+37. **Walka ma własny panel** (decyzje 42–44). Rozmowa nie udaje walki: gdy akcja z
+    dialogu zaczyna walkę, dialog się zamyka i jego miejsce zajmuje panel walki.
+38. **Pokonany goblin nie blokuje drogi.** `activeInteractables(state)` i
+    `collisionMapFor(state)` (`game/forestMap.ts`) pomijają martwego goblina. Obie mapy
+    kolizji są zbudowane z góry, więc ruch nie alokuje niczego w każdej klatce. Model goblina
+    zostaje w scenie i leży tam, gdzie upadł (decyzja 44), ale nie można już z nim rozmawiać.
 
 ## Panel rzutu kością
 
@@ -241,6 +239,28 @@ więc nie ma osobnego kroku budowania pakietów.
     (to, co widzi HUD), a teksty zdarzeń akcji z rzutami czekają w `heldLog`. Oba doganiają
     stan gry, gdy panel się zamknie. Bez tego pasek zdrowia i dziennik pokazałyby wynik,
     zanim kość się zatrzyma.
+
+## Panel walki
+
+42. **Tryb walki w store.** Panel walki (`ui/CombatPanel.tsx`) jest widoczny, gdy
+    `rules.combat` nie jest null albo gdy `combatResult` pokazuje wynik zakończonej walki
+    (`isCombatShown`). `game/combat/combatView.ts` buduje z `GameState` karty obu stron
+    (PŻ, KP) i opcje z rachunkiem kości: „Atak — k20 +2 przeciw KP 12 · obrażenia k6 +2”,
+    „Ucieczka — Zręczność, ST 10”. Opcja to zawsze akcja silnika. `combatNote` to tekst tego,
+    do czego doprowadził ostatni krok; same rzuty pokazuje panel kości.
+43. **Z walki nie da się po prostu wyjść.** W trybie walki klawisze działają jak w dialogu
+    (`1`–`9`, `E`, `Esc`), ale `Esc` i `E` niczego nie zamykają, dopóki walka trwa, a bohater
+    stoi. Po zwycięstwie albo ucieczce „Dalej” (także `E`/`Esc`) wraca do lasu. Po porażce
+    jedyną opcją jest „Zacznij od nowa”. Podpowiedź `E` i pierścień interakcji są wtedy
+    ukryte.
+44. **Krótkie animacje z tego, co gracz już widział** (GDD 4.3). `game/combat/combatCues.ts`
+    decyduje: gdy panel kości odsłoni rzut ataku, atakujący wykonuje cios (bohater
+    `SwordSlash`, goblin `Punch`), a trafiony cel po chwili `RecieveHit`. Gdy panel kości
+    się zamknie, strona z 0 PŻ odgrywa `Death` i zostaje na ziemi, a bohater po zwycięstwie
+    `Victory`. `scene/components/useCombatAnimations.ts` tylko odtwarza klipy w mikserze
+    (`LoopOnce`, powrót do idle/walk); ruszenie się przerywa cieszenie się z wygranej.
+    Restart stawia obie postacie na nogi. Klipy są w paczce Quaternius, więc nie trzeba
+    nowych assetów; nazwy siedzą w `characterModels.ts` (`combatClips`).
 
 ## Narzędzia
 

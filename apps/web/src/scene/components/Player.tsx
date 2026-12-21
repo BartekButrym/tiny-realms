@@ -1,12 +1,13 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { AnimationAction, Group } from 'three';
 import { PLAYER_MOVEMENT } from '@tiny-realms/engine';
 import { dampAngle } from '../../game/motion/smoothing';
 import { useGameStore } from '../../store/gameStore';
 import { HERO_MODEL } from '../assets/characterModels';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
+import { useCombatAnimations } from './useCombatAnimations';
 
 /** How quickly the hero turns to face the movement direction (1/s). */
 const TURN_SHARPNESS = 14;
@@ -22,15 +23,20 @@ function requireAction(action: AnimationAction | null | undefined, name: string)
 
 /**
  * The hero's visual: follows the engine's player state every frame, turns smoothly towards
- * the movement direction and blends between the idle and walk clips. It never changes
- * game state.
+ * the movement direction and blends between the idle and walk clips. In a fight it swings,
+ * flinches, falls or cheers (`useCombatAnimations`). It never changes game state.
  */
 export function Player() {
   const { scene, animations } = useGLTF(HERO_MODEL.url);
   const character = useMemo(() => prepareModel(scene, HERO_MODEL.materialColors), [scene]);
   const root = useRef<Group>(null);
-  const { actions } = useAnimations(animations, root);
+  const { actions, mixer } = useAnimations(animations, root);
   const walking = useRef(false);
+  const baseClip = useCallback(
+    () => (walking.current ? HERO_MODEL.clips.walk : HERO_MODEL.clips.idle),
+    [],
+  );
+  const combat = useCombatAnimations('player', HERO_MODEL, actions, mixer, baseClip);
 
   useEffect(() => () => disposeModelMaterials(character), [character]);
 
@@ -65,6 +71,11 @@ export function Player() {
 
     if (player.moving !== walking.current) {
       walking.current = player.moving;
+      // Walking off ends a combat clip (the victory cheer); it returns to the walk itself.
+      if (combat.current.playing) {
+        combat.current.interrupt();
+        return;
+      }
       const idle = actions[HERO_MODEL.clips.idle];
       const walk = actions[HERO_MODEL.clips.walk];
       const [from, to] = player.moving ? [idle, walk] : [walk, idle];

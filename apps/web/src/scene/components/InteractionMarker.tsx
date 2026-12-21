@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { DoubleSide, type Mesh, type MeshBasicMaterial } from 'three';
 import { getInteractable } from '../../game/interactables';
-import { useGameStore } from '../../store/gameStore';
+import { isCombatShown, useGameStore } from '../../store/gameStore';
 
 /** Gap between the object's footprint and the ring, in map units. */
 const RING_GAP = 0.15;
@@ -11,11 +11,14 @@ const PULSE_SPEED = 3;
 
 /**
  * A softly pulsing ring on the ground under the object that E would interact with, so the
- * player can see which one the hint refers to. Hidden while a dialogue is open.
+ * player can see which one the hint refers to. Hidden while the hint is.
  */
 export function InteractionMarker() {
   const nearbyId = useGameStore((state) => state.nearbyInteractableId);
-  const dialogueOpen = useGameStore((state) => state.dialogue !== null);
+  // Hidden together with the E hint: in a dialogue, on the dice panel and in a fight.
+  const busy = useGameStore(
+    (state) => state.dialogue !== null || state.pendingRolls.length > 0 || isCombatShown(state),
+  );
   const ring = useRef<Mesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
 
@@ -26,7 +29,7 @@ export function InteractionMarker() {
     ring.current.scale.setScalar(1 + 0.05 * pulse);
   });
 
-  if (!nearbyId || dialogueOpen) return null;
+  if (!nearbyId || busy) return null;
   const object = getInteractable(nearbyId);
   const inner = object.collisionRadius + RING_GAP;
 

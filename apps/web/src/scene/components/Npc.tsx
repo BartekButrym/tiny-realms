@@ -1,13 +1,15 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Group } from 'three';
 import { facingFromDirection } from '@tiny-realms/engine';
 import type { ForestInteractable } from '../../game/interactables';
 import { dampAngle } from '../../game/motion/smoothing';
 import { useGameStore } from '../../store/gameStore';
 import type { CharacterModel } from '../assets/characterModels';
+import type { CombatSide } from '../../game/dice/rollDisplay';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
+import { useCombatAnimations } from './useCombatAnimations';
 
 /** How quickly the character turns towards the hero (1/s); slower than the hero itself. */
 const TURN_SHARPNESS = 5;
@@ -17,18 +19,23 @@ const WATCH_MARGIN = 1;
 type Props = {
   readonly model: CharacterModel;
   readonly object: ForestInteractable;
+  /** Set for a character the hero can fight: it then plays combat clips. */
+  readonly combatSide?: CombatSide;
 };
 
 /**
  * A standing character (ranger, goblin) playing its idle clip at its map position. It turns
  * towards the hero when the hero comes close or talks to it, and back to its default heading
- * afterwards. Purely visual: it never changes game state.
+ * afterwards. A character the hero can fight also plays combat clips, and once defeated it
+ * stays lying where it fell. Purely visual: it never changes game state.
  */
-export function Npc({ model, object }: Props) {
+export function Npc({ model, object, combatSide }: Props) {
   const { scene, animations } = useGLTF(model.url);
   const character = useMemo(() => prepareModel(scene, model.materialColors), [scene, model]);
   const root = useRef<Group>(null);
-  const { actions } = useAnimations(animations, root);
+  const { actions, mixer } = useAnimations(animations, root);
+  const baseClip = useCallback(() => model.clips.idle, [model]);
+  const combat = useCombatAnimations(combatSide ?? null, model, actions, mixer, baseClip);
 
   useEffect(() => () => disposeModelMaterials(character), [character]);
 
@@ -43,7 +50,8 @@ export function Npc({ model, object }: Props) {
 
   useFrame((_, delta) => {
     const group = root.current;
-    if (!group) return;
+    // A fallen character no longer turns.
+    if (!group || combat.current.down) return;
     const { player, dialogue } = useGameStore.getState();
     const dx = player.position.x - object.position.x;
     const dz = player.position.z - object.position.z;

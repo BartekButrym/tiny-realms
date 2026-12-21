@@ -7,16 +7,20 @@ import {
   createSeededRng,
   facingFromDirection,
   findNearestInteractable,
+  isGameOver,
   stepMovement,
   type ActionResult,
+  type CombatEndReason,
   type ActorMovement,
   type GameAction,
+  type GameEvent,
   type GameState,
   type ItemId,
   type Rng,
   type Vec2,
 } from '@tiny-realms/engine';
-import { conversationFor, isConversationLocked } from '../game/dialogue/conversations';
+import { combatChoices } from '../game/combat/combatView';
+import { conversationFor } from '../game/dialogue/conversations';
 import {
   advanceDialogue,
   isAwaitingChoice,
@@ -62,6 +66,13 @@ type GameStoreState = {
    * HP and the event log do not give the result away while the die is still rolling.
    */
   readonly shownRules: GameState;
+  /**
+   * How the last fight ended, shown on the combat panel until the player moves on (after a
+   * defeat: until the restart). Null while fighting and outside combat.
+   */
+  readonly combatResult: CombatEndReason | null;
+  /** What the last step of the fight led to, without the rolls (the dice panel shows them). */
+  readonly combatNote: readonly string[];
   /** The latest engine events as text, newest last (also held back during the rolls). */
   readonly eventLog: readonly LogEntry[];
   /** Event texts of the last action, added to the log when its rolls have been seen. */
@@ -78,9 +89,9 @@ type GameStoreState = {
   readonly interact: () => void;
   /** Shows the next dialogue line, or closes the dialogue after the last one. */
   readonly advanceDialogue: () => void;
-  /** Picks the reply with this index on the last line of the dialogue. */
+  /** Picks option `index` (0-based) of the combat panel, or a reply on the last dialogue line. */
   readonly chooseOption: (index: number) => void;
-  /** Ends the conversation, unless a fight or a defeat keeps it open. */
+  /** Ends the conversation (Escape); on the combat panel it only leaves a result screen. */
   readonly closeDialogue: () => void;
   /** Uses an item from the inventory (the health potion). */
   readonly applyItem: (itemId: ItemId) => void;
@@ -112,6 +123,16 @@ function logEntries(log: readonly LogEntry[], texts: readonly string[]): readonl
   return [...log, ...added].slice(-EVENT_LOG_SIZE);
 }
 
+/** The combat panel is up: a fight is on, or its result is still on screen. */
+export function isCombatShown(state: Pick<GameStoreState, 'rules' | 'combatResult'>): boolean {
+  return state.rules.combat !== null || state.combatResult !== null;
+}
+
+/** What the last action led to, as text; the dice panel shows the rolls themselves. */
+function outcomeTexts(events: readonly GameEvent[]): string[] {
+  return describeEvents(events.filter((event) => !isRollEvent(event)));
+}
+
 function initialState() {
   const rules = createInitialGameState();
   return {
@@ -121,6 +142,8 @@ function initialState() {
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
     dialogue: null,
     shownRules: rules,
+    combatResult: null,
+    combatNote: [],
     eventLog: [],
     heldLog: [],
     pendingRolls: [],
@@ -165,12 +188,41 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     });
   }
 
+  function chooseCombatOption(index: number) {
+    const { rules, combatResult, player } = get();
+    const choice = combatChoices(rules, combatResult)[index];
+    if (!choice) return;
+    switch (choice.effect.type) {
+      case 'restart':
+        get().restart();
+        return;
+      case 'dismiss':
+        set({
+          combatResult: null,
+          combatNote: [],
+          nearbyInteractableId: nearestInteractableId(player.position, rules),
+        });
+        return;
+      case 'action': {
+        const result = dispatch(choice.effect.action);
+        const ended = result.events.find((event) => event.type === 'combat_ended');
+        set({
+          combatNote: outcomeTexts(result.events),
+          combatResult: ended?.type === 'combat_ended' ? ended.outcome : null,
+        });
+        return;
+      }
+    }
+  }
+
   return {
     ...initialState(),
 
     movePlayer: (direction, deltaSeconds) => {
-      const { player: current, dialogue, nearbyInteractableId, rules, pendingRolls } = get();
-      const busy = dialogue !== null || pendingRolls.length > 0;
+      const state = get();
+      const { player: current, dialogue, nearbyInteractableId, rules, pendingRolls } = state;
+      const busy =
+        dialogue !== null || pendingRolls.length > 0 || isCombatShown(state) || isGameOver(rules);
       const next = stepMovement(
         current,
         busy ? STAND_STILL : direction,
@@ -192,7 +244,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         get().advanceRoll();
         return;
       }
-      if (dialogue) {
+      if (dialogue || isCombatShown(get())) {
         get().advanceDialogue();
         return;
       }
@@ -215,37 +267,46 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     advanceDialogue: () => {
-      const { dialogue, rules, pendingRolls } = get();
+      const { dialogue, pendingRolls, combatResult } = get();
       if (pendingRolls.length > 0) {
         get().advanceRoll();
         return;
       }
+      if (isCombatShown(get())) {
+        // E on a result screen moves on; a fight itself needs a picked action.
+        if (combatResult !== null && combatResult !== 'defeat') get().chooseOption(0);
+        return;
+      }
       if (!dialogue) return;
       const next = advanceDialogue(dialogue);
-      if (next === dialogue) return;
-      // A fight or a defeat does not end by reading past it.
-      if (next === null && isConversationLocked(rules)) return;
-      set({ dialogue: next });
+      if (next !== dialogue) set({ dialogue: next });
     },
 
     chooseOption: (index) => {
-      const { dialogue, pendingRolls } = get();
-      if (!dialogue || !isAwaitingChoice(dialogue) || pendingRolls.length > 0) return;
+      const state = get();
+      if (state.pendingRolls.length > 0) return;
+      if (isCombatShown(state)) {
+        chooseCombatOption(index);
+        return;
+      }
+      const { dialogue } = state;
+      if (!dialogue || !isAwaitingChoice(dialogue)) return;
       const choice = dialogue.choices[index];
       if (!choice) return;
       switch (choice.effect.type) {
         case 'close':
           get().closeDialogue();
           return;
-        case 'restart':
-          get().restart();
-          return;
         case 'action': {
           const result = dispatch(choice.effect.action);
-          // What happened (rolls, loot, quest) is read out first, then the conversation
-          // continues from the new state.
-          // Rolls are shown by the dice panel, so the dialogue only tells what they led to.
-          const outcome = describeEvents(result.events.filter((event) => !isRollEvent(event)));
+          const outcome = outcomeTexts(result.events);
+          if (result.state.combat !== null) {
+            // The fight takes over: the combat panel replaces the conversation.
+            set({ dialogue: null, combatNote: outcome, combatResult: null });
+            return;
+          }
+          // What happened (loot, quest) is read out first, then the conversation continues
+          // from the new state.
           const next = conversationFor(dialogue.objectId, result.state);
           const lines: DialogueLine[] = [...next.lines];
           if (outcome.length > 0) lines.unshift({ speaker: 'narrator', text: outcome.join('\n') });
@@ -258,12 +319,17 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     closeDialogue: () => {
-      const { dialogue, rules, player, pendingRolls } = get();
+      const { dialogue, rules, player, pendingRolls, combatResult } = get();
       if (pendingRolls.length > 0) {
         get().skipRolls();
         return;
       }
-      if (!dialogue || isConversationLocked(rules)) return;
+      if (isCombatShown(get())) {
+        // There is no walking away from a fight; a result screen (not a defeat) can be left.
+        if (combatResult !== null && combatResult !== 'defeat') get().chooseOption(0);
+        return;
+      }
+      if (!dialogue) return;
       // The object may be gone now (a defeated goblin), so the hint is recomputed.
       set({ dialogue: null, nearbyInteractableId: nearestInteractableId(player.position, rules) });
     },

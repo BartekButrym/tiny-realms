@@ -1,10 +1,4 @@
-import {
-  actionCheck,
-  isActionAllowed,
-  isGameOver,
-  type GameAction,
-  type GameState,
-} from '@tiny-realms/engine';
+import { actionCheck, isActionAllowed, type GameAction, type GameState } from '@tiny-realms/engine';
 import type { InteractableId } from '../interactables';
 import { ABILITY_NAMES } from '../text/labels';
 import type { DialogueChoice, DialogueLine, DialogueScript } from './dialogue';
@@ -134,28 +128,11 @@ function chestConversation(state: GameState): Conversation {
   };
 }
 
-/** A fight takes over any conversation: only attacking and fleeing are possible. */
-function combatConversation(state: GameState): Conversation {
-  return {
-    lines: [goblin('Grrraaa! Moje! Wszystko moje!')],
-    choices: [
-      ...offer(state, 'Atakuj.', { type: 'attack' }),
-      ...offer(state, 'Uciekaj.', { type: 'flee' }),
-    ],
-  };
-}
-
-function defeatConversation(): Conversation {
-  return {
-    lines: [narrator('Świat ciemnieje. Goblin zostaje ze swoimi skarbami, a amulet przepada.')],
-    choices: [{ label: 'Zacznij od nowa.', effect: { type: 'restart' } }],
-  };
-}
-
-/** The conversation with an object in the current state. */
+/**
+ * The conversation with an object in the current state. A fight is not a conversation: the
+ * combat panel takes over while it lasts, and no conversation can be opened meanwhile.
+ */
 export function conversationFor(objectId: InteractableId, state: GameState): Conversation {
-  if (isGameOver(state)) return defeatConversation();
-  if (state.combat !== null) return combatConversation(state);
   switch (objectId) {
     case 'ranger':
       return rangerConversation(state);
@@ -164,9 +141,4 @@ export function conversationFor(objectId: InteractableId, state: GameState): Con
     case 'camp_chest':
       return chestConversation(state);
   }
-}
-
-/** While fighting or after a defeat the dialogue cannot simply be closed. */
-export function isConversationLocked(state: GameState): boolean {
-  return isGameOver(state) || state.combat !== null;
 }
