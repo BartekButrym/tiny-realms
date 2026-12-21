@@ -7,7 +7,9 @@ import { useGameStore } from '../store/gameStore';
  * Read-only, except the "Użyj" button, which asks the engine to use the potion.
  */
 export function PlayerHud() {
-  const rules = useGameStore((state) => state.rules);
+  // The HUD shows the state as of the last roll seen, so it does not spoil the dice panel.
+  const rules = useGameStore((state) => state.shownRules);
+  const rolling = useGameStore((state) => state.pendingRolls.length > 0);
   const applyItem = useGameStore((state) => state.applyItem);
   const { player, quest } = rules;
   const { current, max } = player.hp;
@@ -56,7 +58,7 @@ export function PlayerHud() {
                       type="button"
                       className="inventory__use"
                       onClick={() => applyItem(entry.id)}
-                      disabled={!isActionAllowed(rules, action)}
+                      disabled={rolling || !isActionAllowed(rules, action)}
                       title="Leczy k6 + 2 PŻ (nie w walce)"
                     >
                       Użyj

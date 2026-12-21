@@ -31,6 +31,7 @@ import {
   collisionMapFor,
 } from '../game/forestMap';
 import type { InteractableId } from '../game/interactables';
+import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
 import { describeEvents } from '../game/text/describeEvent';
 
 const STAND_STILL: Vec2 = { x: 0, z: 0 };
@@ -39,6 +40,12 @@ const STAND_STILL: Vec2 = { x: 0, z: 0 };
 export const EVENT_LOG_SIZE = 6;
 
 export type LogEntry = { readonly id: number; readonly text: string };
+
+/** A roll waiting to be shown by the dice panel; `id` keys its animation. */
+export type PendingRoll = RollDisplay & { readonly id: number };
+
+/** The die of the first pending roll is still tumbling, or already shows its face. */
+export type RollPhase = 'rolling' | 'settled';
 
 type GameStoreState = {
   /** The rules state. Only the engine (`applyAction`) produces new versions of it. */
@@ -50,8 +57,21 @@ type GameStoreState = {
   readonly nearbyInteractableId: InteractableId | null;
   /** The open conversation, or null. While it is open the hero does not move. */
   readonly dialogue: DialogueState<InteractableId> | null;
-  /** The latest engine events as text, newest last. */
+  /**
+   * The rules state the HUD shows. It catches up with `rules` once the dice panel is done, so
+   * HP and the event log do not give the result away while the die is still rolling.
+   */
+  readonly shownRules: GameState;
+  /** The latest engine events as text, newest last (also held back during the rolls). */
   readonly eventLog: readonly LogEntry[];
+  /** Event texts of the last action, added to the log when its rolls have been seen. */
+  readonly heldLog: readonly string[];
+  /**
+   * Rolls of the last action still to be shown, first on screen. While any are pending the
+   * hero does not move and no new reply can be picked: the result comes before what follows.
+   */
+  readonly pendingRolls: readonly PendingRoll[];
+  readonly rollPhase: RollPhase;
   /** Advances the hero by one frame; the engine decides where it ends up. */
   readonly movePlayer: (direction: Vec2, deltaSeconds: number) => void;
   /** E: moves an open dialogue forward, otherwise interacts with the nearest object. */
@@ -66,6 +86,12 @@ type GameStoreState = {
   readonly applyItem: (itemId: ItemId) => void;
   /** Starts the adventure over: fresh rules state, hero back at the spawn point. */
   readonly restart: () => void;
+  /** The die animation finished: show the face and the result. */
+  readonly settleRoll: () => void;
+  /** E/Space/click on the dice panel: reveal the result, or move on to the next roll. */
+  readonly advanceRoll: () => void;
+  /** Escape on the dice panel: skip the remaining rolls (they stay in the event log). */
+  readonly skipRolls: () => void;
 };
 
 function nearestInteractableId(position: Vec2, rules: GameState): InteractableId | null {
@@ -78,6 +104,7 @@ function randomSeed(): number {
 }
 
 let nextLogId = 1;
+let nextRollId = 1;
 
 function logEntries(log: readonly LogEntry[], texts: readonly string[]): readonly LogEntry[] {
   if (texts.length === 0) return log;
@@ -93,7 +120,11 @@ function initialState() {
     player: createActorMovement(PLAYER_SPAWN, PLAYER_SPAWN_FACING),
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
     dialogue: null,
+    shownRules: rules,
     eventLog: [],
+    heldLog: [],
+    pendingRolls: [],
+    rollPhase: 'rolling' as RollPhase,
   };
 }
 
@@ -112,18 +143,37 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
   function dispatch(action: GameAction): ActionResult {
     const { rules, rng, eventLog } = get();
     const result = applyAction(rules, action, rng);
-    set({ rules: result.state, eventLog: logEntries(eventLog, describeEvents(result.events)) });
+    const rolls = rollsFromEvents(result.events).map((roll) => ({ ...roll, id: nextRollId++ }));
+    const texts = describeEvents(result.events);
+    if (rolls.length === 0) {
+      set({ rules: result.state, shownRules: result.state, eventLog: logEntries(eventLog, texts) });
+    } else {
+      set({ rules: result.state, heldLog: texts, pendingRolls: rolls, rollPhase: 'rolling' });
+    }
     return result;
+  }
+
+  /** The dice panel is done: the HUD and the log catch up with the rules. */
+  function finishRolls() {
+    const { rules, eventLog, heldLog } = get();
+    set({
+      pendingRolls: [],
+      rollPhase: 'rolling',
+      shownRules: rules,
+      eventLog: logEntries(eventLog, heldLog),
+      heldLog: [],
+    });
   }
 
   return {
     ...initialState(),
 
     movePlayer: (direction, deltaSeconds) => {
-      const { player: current, dialogue, nearbyInteractableId, rules } = get();
+      const { player: current, dialogue, nearbyInteractableId, rules, pendingRolls } = get();
+      const busy = dialogue !== null || pendingRolls.length > 0;
       const next = stepMovement(
         current,
-        dialogue ? STAND_STILL : direction,
+        busy ? STAND_STILL : direction,
         deltaSeconds,
         collisionMapFor(rules),
         PLAYER_MOVEMENT,
@@ -137,7 +187,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     interact: () => {
-      const { dialogue, player, rules } = get();
+      const { dialogue, player, rules, pendingRolls } = get();
+      if (pendingRolls.length > 0) {
+        get().advanceRoll();
+        return;
+      }
       if (dialogue) {
         get().advanceDialogue();
         return;
@@ -161,7 +215,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     advanceDialogue: () => {
-      const { dialogue, rules } = get();
+      const { dialogue, rules, pendingRolls } = get();
+      if (pendingRolls.length > 0) {
+        get().advanceRoll();
+        return;
+      }
       if (!dialogue) return;
       const next = advanceDialogue(dialogue);
       if (next === dialogue) return;
@@ -171,8 +229,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     chooseOption: (index) => {
-      const { dialogue } = get();
-      if (!dialogue || !isAwaitingChoice(dialogue)) return;
+      const { dialogue, pendingRolls } = get();
+      if (!dialogue || !isAwaitingChoice(dialogue) || pendingRolls.length > 0) return;
       const choice = dialogue.choices[index];
       if (!choice) return;
       switch (choice.effect.type) {
@@ -186,7 +244,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
           const result = dispatch(choice.effect.action);
           // What happened (rolls, loot, quest) is read out first, then the conversation
           // continues from the new state.
-          const outcome = describeEvents(result.events);
+          // Rolls are shown by the dice panel, so the dialogue only tells what they led to.
+          const outcome = describeEvents(result.events.filter((event) => !isRollEvent(event)));
           const next = conversationFor(dialogue.objectId, result.state);
           const lines: DialogueLine[] = [...next.lines];
           if (outcome.length > 0) lines.unshift({ speaker: 'narrator', text: outcome.join('\n') });
@@ -199,7 +258,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     closeDialogue: () => {
-      const { dialogue, rules, player } = get();
+      const { dialogue, rules, player, pendingRolls } = get();
+      if (pendingRolls.length > 0) {
+        get().skipRolls();
+        return;
+      }
       if (!dialogue || isConversationLocked(rules)) return;
       // The object may be gone now (a defeated goblin), so the hint is recomputed.
       set({ dialogue: null, nearbyInteractableId: nearestInteractableId(player.position, rules) });
@@ -211,6 +274,26 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
     restart: () => {
       set(initialState());
+    },
+
+    settleRoll: () => {
+      const { pendingRolls, rollPhase } = get();
+      if (pendingRolls.length > 0 && rollPhase === 'rolling') set({ rollPhase: 'settled' });
+    },
+
+    advanceRoll: () => {
+      const { pendingRolls, rollPhase } = get();
+      if (pendingRolls.length === 0) return;
+      if (rollPhase === 'rolling') {
+        set({ rollPhase: 'settled' });
+        return;
+      }
+      if (pendingRolls.length === 1) finishRolls();
+      else set({ pendingRolls: pendingRolls.slice(1), rollPhase: 'rolling' });
+    },
+
+    skipRolls: () => {
+      if (get().pendingRolls.length > 0) finishRolls();
     },
   };
 });

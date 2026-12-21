@@ -39,8 +39,9 @@ function talkTo(id: InteractableId) {
   skipToChoices();
 }
 
-/** Reads through the lines until the replies are shown. */
+/** Looks past the dice panel, then reads through the lines until the replies are shown. */
 function skipToChoices() {
+  game().skipRolls();
   for (let i = 0; i < 10; i += 1) {
     const { dialogue } = game();
     if (!dialogue || isAwaitingChoice(dialogue)) return;
@@ -52,14 +53,19 @@ function choiceLabels(): string[] {
   return game().dialogue?.choices.map((choice) => choice.label) ?? [];
 }
 
-/** Picks the reply whose label starts with `prefix`, then reads to the next replies. */
-function choose(prefix: string, rolls: readonly ScriptedRoll[] = []) {
+/** Picks the reply whose label starts with `prefix`; the dice panel stays up. */
+function pick(prefix: string, rolls: readonly ScriptedRoll[] = []) {
   const index = choiceLabels().findIndex((label) => label.startsWith(prefix));
   expect(index, `no reply "${prefix}" in ${JSON.stringify(choiceLabels())}`).toBeGreaterThanOrEqual(
     0,
   );
   useGameStore.setState({ rng: rngForRolls(rolls) });
   game().chooseOption(index);
+}
+
+/** Picks a reply, then reads to the next replies. */
+function choose(prefix: string, rolls: readonly ScriptedRoll[] = []) {
+  pick(prefix, rolls);
   skipToChoices();
 }
 
@@ -219,8 +225,15 @@ describe('useGameStore with the engine', () => {
       'Zaatakuj goblina.',
       'Odejdź.',
     ]);
-    choose('Spróbuj przekonać', [d20(15)]);
-    expect(dialogueText()).toContain('Perswazja (Charyzma): k20 15 +1 = 16 przeciw ST 12 — sukces');
+    pick('Spróbuj przekonać', [d20(15)]);
+    expect(game().pendingRolls).toEqual([
+      expect.objectContaining({ title: 'Perswazja', dice: [15], total: 16, verdict: 'Sukces' }),
+    ]);
+    expect(dialogueText()).not.toContain('k20');
+    skipToChoices();
+    expect(game().eventLog.map((entry) => entry.text)).toContain(
+      'Perswazja (Charyzma): k20 15 +1 = 16 przeciw ST 12 — sukces',
+    );
     expect(game().rules.quest.status).toBe('amulet_found');
     expect(game().rules.goblin.alive).toBe(true);
     game().closeDialogue();
@@ -288,8 +301,109 @@ describe('useGameStore with the engine', () => {
       rng: rngForRolls([d6(4)]),
     });
     game().applyItem('health_potion');
+    game().skipRolls();
     expect(game().rules.player.hp.current).toBe(16);
     expect(game().rules.player.inventory).toEqual([]);
     expect(game().eventLog.at(-1)?.text).toBe('Wypijasz miksturę: k6 4 +2 = 6 PŻ. Zdrowie: 16/20.');
+  });
+});
+
+describe('useGameStore dice panel', () => {
+  beforeEach(() => {
+    useGameStore.setState(initialState, true);
+  });
+
+  function attackGoblin() {
+    talkTo('goblin');
+    choose('Zaatakuj');
+    // Hero hits for 4 + 2, the goblin misses.
+    pick('Atakuj', [d20(15), d6(4), d20(3)]);
+  }
+
+  it('queues every roll of an action in order', () => {
+    attackGoblin();
+    expect(game().pendingRolls.map((roll) => roll.title)).toEqual([
+      'Twój atak',
+      'Obrażenia',
+      'Atak goblina',
+    ]);
+    expect(game().rollPhase).toBe('rolling');
+  });
+
+  it('reveals the result, then moves to the next roll', () => {
+    attackGoblin();
+    const [first] = game().pendingRolls;
+    game().interact();
+    expect(game().rollPhase).toBe('settled');
+    expect(game().pendingRolls[0]).toBe(first);
+    game().interact();
+    expect(game().rollPhase).toBe('rolling');
+    expect(game().pendingRolls.map((roll) => roll.title)).toEqual(['Obrażenia', 'Atak goblina']);
+  });
+
+  it('holds the HUD state and the log back until the rolls have been seen', () => {
+    attackGoblin();
+    const { rules, shownRules } = game();
+    expect(rules.goblin.hp.current).toBe(3);
+    expect(shownRules.goblin.hp.current).toBe(9);
+    expect(game().eventLog.map((entry) => entry.text)).not.toContain(
+      expect.stringContaining('Atakujesz'),
+    );
+    game().skipRolls();
+    expect(game().shownRules).toBe(game().rules);
+    expect(game().eventLog.map((entry) => entry.text)).toContainEqual(
+      expect.stringContaining('Atakujesz: k20 15 +2 = 17'),
+    );
+  });
+
+  it('settles a roll when its animation ends, only once', () => {
+    attackGoblin();
+    game().settleRoll();
+    expect(game().rollPhase).toBe('settled');
+    game().settleRoll();
+    expect(game().pendingRolls).toHaveLength(3);
+  });
+
+  it('blocks replies and movement until the rolls have been seen', () => {
+    attackGoblin();
+    const hp = game().rules.goblin.hp.current;
+    game().chooseOption(0);
+    expect(game().rules.goblin.hp.current).toBe(hp);
+    const before = game().player;
+    game().closeDialogue(); // skips the rolls; the fight keeps the dialogue open
+    expect(game().pendingRolls).toEqual([]);
+    expect(game().dialogue).not.toBeNull();
+    game().movePlayer({ x: 1, z: 0 }, 0.1);
+    expect(game().player).toBe(before);
+  });
+
+  it('shows the potion roll outside a dialogue', () => {
+    useGameStore.setState({
+      rules: {
+        ...game().rules,
+        player: {
+          ...game().rules.player,
+          hp: { current: 10, max: 20 },
+          inventory: [{ id: 'health_potion', quantity: 1 }],
+        },
+      },
+      rng: rngForRolls([d6(5)]),
+    });
+    game().applyItem('health_potion');
+    expect(game().pendingRolls).toEqual([
+      expect.objectContaining({ title: 'Mikstura lecząca', dice: [5], total: 7 }),
+    ]);
+    const before = game().player;
+    game().movePlayer({ x: 1, z: 0 }, 0.1);
+    expect(game().player).toBe(before);
+    game().interact();
+    game().interact();
+    expect(game().pendingRolls).toEqual([]);
+  });
+
+  it('has no rolls for actions without dice', () => {
+    talkTo('ranger');
+    choose('Pomogę ci');
+    expect(game().pendingRolls).toEqual([]);
   });
 });

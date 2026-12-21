@@ -6,7 +6,8 @@ architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 **Status:** quest da się przejść w przeglądarce. Silnik (`packages/engine`) jest podpięty do gry:
 dialogi z wyborami zależą od stanu gry, a w HUD są HP, monety, ekwipunek (mikstura), dziennik
-questa i zdarzeń. Działają skrzynia z łupem, trzy ścieżki zdobycia amuletu (perswazja, kradzież,
+questa i zdarzeń. Każdy rzut kością pokazuje animowany panel z modyfikatorami, sumą i wynikiem.
+Działają skrzynia z łupem, trzy ścieżki zdobycia amuletu (perswazja, kradzież,
 walka tekstowa) i porażka z restartem. Serwerowy AI Game Master (Etap 6) jest gotowy, ale gra
 jeszcze z niego nie korzysta.
 
@@ -77,11 +78,15 @@ z tą samą prędkością. Szybkość ruchu ustawia się w `packages/engine/src/
 | `1`–`9` | wybór odpowiedzi (albo kliknięcie) |
 | `Esc` | zamknięcie dialogu (także przycisk `×`); nie działa w czasie walki |
 
+Panel rzutu kością: `E` / `Spacja` / `Enter` (albo kliknięcie) najpierw pokazuje wynik od razu,
+potem przechodzi do następnego rzutu; `Esc` pomija pozostałe rzuty (zostają w dzienniku).
+
 Gdy obiekt jest w zasięgu, na dole ekranu pojawia się podpowiedź, np. `E Rozmawiaj · Leśniczy`,
 a pod obiektem świeci pierścień. W czasie dialogu postać stoi w miejscu. Obiekty interaktywne
 (`ranger`, `goblin`, `camp_chest`) są zdefiniowane w `apps/web/src/game/interactables.ts`,
-a ich rozmowy w `apps/web/src/game/dialogue/conversations.ts`. Wynik każdej akcji, z pełnym
-działaniem rzutu, pokazuje dialog i dziennik zdarzeń w prawym górnym rogu. Miksturę można wypić
+a ich rozmowy w `apps/web/src/game/dialogue/conversations.ts`. Rzuty pokazuje panel kości
+(`apps/web/src/ui/DiceRollPanel.tsx`), a ich pełne działanie trafia też do dziennika zdarzeń
+w prawym górnym rogu. Miksturę można wypić
 przyciskiem „Użyj” w ekwipunku, poza walką.
 
 ## Jakość kodu

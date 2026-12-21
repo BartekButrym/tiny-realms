@@ -16,8 +16,10 @@ export function DialogueBox() {
   const advance = useGameStore((state) => state.advanceDialogue);
   const choose = useGameStore((state) => state.chooseOption);
   const close = useGameStore((state) => state.closeDialogue);
+  const rolling = useGameStore((state) => state.pendingRolls.length > 0);
 
-  if (!dialogue) return null;
+  // The dice panel takes the place of the dialogue until its rolls have been seen.
+  if (!dialogue || rolling) return null;
   const line = currentLine(dialogue);
   const last = isLastLine(dialogue);
   const choosing = isAwaitingChoice(dialogue);

@@ -207,7 +207,8 @@ więc nie ma osobnego kroku budowania pakietów.
     (`createSeededRng`, ziarno losowane przy starcie strony; w testach `rngForRolls`). Stan
     zmienia się wyłącznie przez `applyAction`. Zdarzenia silnika zamienia na tekst
     `game/text/describeEvent.ts`, z pełnym działaniem rzutu (k20, modyfikatory, suma, ST/KP).
-    Trafiają one do dziennika w HUD (ostatnie 6) oraz do dialogu jako kwestia narratora.
+    Trafiają do dziennika w HUD (ostatnie 6). Do dialogu, jako kwestia narratora, trafia
+    to, do czego rzuty doprowadziły; same rzuty pokazuje panel kości (decyzja 39).
 36. **Rozmowy zależne od stanu.** `game/dialogue/conversations.ts` buduje kwestie i odpowiedzi
     z `GameState`. Odpowiedź to akcja silnika, zamknięcie rozmowy albo restart. Oferowane są
     tylko akcje, na które silnik teraz pozwala. Po wyborze dialog pokazuje wynik, a potem
@@ -217,11 +218,29 @@ więc nie ma osobnego kroku budowania pakietów.
 37. **Walka i porażka blokują dialog.** Gdy trwa walka, każda rozmowa zamienia się w wybór
     „Atakuj” / „Uciekaj”, a dialogu nie da się zamknąć (`Esc`, `×`). Dzięki temu nie da się
     odejść od walki bez rzutu na ucieczkę. Po porażce jedyną odpowiedzią jest „Zacznij od
-    nowa”, które tworzy nowy stan gry. To tekstowa wersja walki; panel kości i osobne UI
-    walki to kolejne etapy.
+    nowa”, które tworzy nowy stan gry. To tekstowa wersja walki; osobne UI walki to kolejny
+    etap.
 38. **Pokonany goblin znika.** `activeInteractables(state)` i `collisionMapFor(state)`
     (`game/forestMap.ts`) pomijają martwego goblina. Obie mapy kolizji są zbudowane z góry,
     więc ruch nie alokuje niczego w każdej klatce. Scena przestaje renderować model goblina.
+
+## Panel rzutu kością
+
+39. **Panel pokazuje, nie losuje.** Wynik rzutu jest znany w chwili `applyAction`.
+    `game/dice/rollDisplay.ts` zamienia zdarzenia silnika (`ability_check`, `attack`,
+    `healed`) na opis rzutu: co jest testowane, stawka (cecha i ST albo KP), kości,
+    modyfikatory, suma i werdykt. Atak z trafieniem to dwa rzuty: k20 i obrażenia. Twarze
+    kości w animacji są czysto dekoracyjne i nie zależą od prawdziwego wyniku.
+40. **Kolejka rzutów w store.** `pendingRolls` trzyma rzuty ostatniej akcji, a `rollPhase`
+    mówi, czy pierwszy jeszcze się toczy. Animacja trwa 800 ms; przy
+    `prefers-reduced-motion` kość od razu pokazuje wynik. `E`/`Spacja`/`Enter` albo
+    kliknięcie najpierw odsłania wynik, potem przechodzi do następnego rzutu; `Esc` pomija
+    resztę. Dopóki kolejka nie jest pusta, panel zajmuje miejsce dialogu, bohater stoi,
+    nie da się wybrać odpowiedzi ani użyć mikstury.
+41. **HUD nie zdradza wyniku.** Store trzyma osobno `rules` (prawda silnika) i `shownRules`
+    (to, co widzi HUD), a teksty zdarzeń akcji z rzutami czekają w `heldLog`. Oba doganiają
+    stan gry, gdy panel się zamknie. Bez tego pasek zdrowia i dziennik pokazałyby wynik,
+    zanim kość się zatrzyma.
 
 ## Narzędzia
 

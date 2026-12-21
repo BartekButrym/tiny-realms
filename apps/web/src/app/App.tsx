@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAppStore } from '../store/appStore';
+import { DiceRollPanel } from '../ui/DiceRollPanel';
 import { DialogueBox } from '../ui/DialogueBox';
 import { EventLog } from '../ui/EventLog';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
@@ -32,6 +33,7 @@ export function App() {
       <div className="hud-bottom">
         <InteractionPrompt />
         <DialogueBox />
+        <DiceRollPanel />
       </div>
     </div>
   );

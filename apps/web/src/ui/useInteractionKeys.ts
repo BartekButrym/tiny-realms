@@ -24,7 +24,16 @@ function runCommand(command: InteractionCommand): void {
 /** Connects the interaction keys (E, Space, Enter, Escape) to the game store. */
 export function useInteractionKeys(): void {
   useEffect(
-    () => bindInteractionKeys(window, () => useGameStore.getState().dialogue !== null, runCommand),
+    () =>
+      bindInteractionKeys(
+        window,
+        () => {
+          // The dice panel takes the same keys as a dialogue.
+          const { dialogue, pendingRolls } = useGameStore.getState();
+          return dialogue !== null || pendingRolls.length > 0;
+        },
+        runCommand,
+      ),
     [],
   );
 }

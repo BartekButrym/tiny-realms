@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rngForRolls } from '@tiny-realms/engine';
 import { useGameStore } from '../store/gameStore';
@@ -9,7 +9,8 @@ const initialState = useGameStore.getState();
 
 function setPlayer(patch: Partial<ReturnType<typeof useGameStore.getState>['rules']['player']>) {
   const { rules } = useGameStore.getState();
-  useGameStore.setState({ rules: { ...rules, player: { ...rules.player, ...patch } } });
+  const next = { ...rules, player: { ...rules.player, ...patch } };
+  useGameStore.setState({ rules: next, shownRules: next });
 }
 
 describe('PlayerHud', () => {
@@ -53,6 +54,11 @@ describe('PlayerHud', () => {
     rerender(<PlayerHud />);
     fireEvent.click(screen.getByRole('button', { name: 'Użyj' }));
     expect(useGameStore.getState().rules.player.hp.current).toBe(13);
+    // The HUD waits for the dice panel.
+    expect(screen.getByRole('region', { name: 'Bohater' })).toHaveTextContent('8/20');
+    expect(screen.getByRole('button', { name: 'Użyj' })).toBeDisabled();
+    act(() => useGameStore.getState().skipRolls());
+    expect(screen.getByRole('region', { name: 'Bohater' })).toHaveTextContent('13/20');
   });
 });
 
