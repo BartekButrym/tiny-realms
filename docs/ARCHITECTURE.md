@@ -33,6 +33,35 @@ więc nie ma osobnego kroku budowania pakietów.
    Do gry trafiają tylko wybrane i zoptymalizowane pliki w `apps/web/public/assets/`
    (patrz `ASSET_CATALOG.md`).
 
+## Etap 2: ruch postaci
+
+8. **Ruch ciągły na płaszczyźnie X/Z z kolizjami z danych mapy.** GDD przewiduje „logiczną siatkę
+   2D”. Pozycja gracza jest w jednostkach siatki (1 j. = 1 pole), ale ruch jest ciągły, a nie
+   skokowy o pole. Drzewa i skały stoją w nieregularnych miejscach, a nie w środkach pól, więc
+   blokady to okręgi (`CircleObstacle`) wyliczane z układu lasu, a nie zajęte pola. Nie ma
+   fizyki rigid-body. Postać przy kolizji ślizga się wzdłuż przeszkody. Ruch jest liczony
+   w krokach ≤ 0,1 j., więc postać nie przeniknie przez przeszkodę nawet przy długiej klatce.
+   Pozostaje w obrębie granic mapy 24 × 24.
+   - Silnik: `packages/engine/src/movement/` (`stepMovement`, `isPositionFree`, `PLAYER_MOVEMENT`).
+   - Dane mapy: `apps/web/src/game/forestMap.ts`. Ten sam deterministyczny układ lasu służy
+     do renderowania i do kolizji, więc „co widać, to blokuje”. Promienie kolizji drzew i skał
+     są w `apps/web/src/scene/forest/colliders.ts`. Pnie modeli mają ok. 0,1 j., dlatego
+     promień drzewa obejmuje też najniższe gałęzie. Promienie skał zmierzono z wierzchołków GLB.
+   - Gdy w Etapie 3 pojawią się obiekty interaktywne (skrzynia, ognisko, NPC), dochodzą do
+     `obstacles` jako kolejne okręgi.
+9. **Przepływ klatki.** Na początku każdej klatki `PlayerController` (`useFrame` z priorytetem −1)
+   czyta klawiaturę, zamienia kierunek ekranowy na kierunek w świecie i wywołuje
+   `useGameStore.movePlayer`, a ten wywołuje silnik. Potem w tej samej klatce `Player` (model
+   i animacje) oraz `IsometricCamera` czytają stan przez `getState()`, bez subskrypcji i bez
+   renderów Reacta w każdej klatce. Komponenty nigdy nie zapisują pozycji.
+10. **Animacja i kamera są wyłącznie wizualne.** Obrót modelu, przejścia Idle ↔ Walk (0,2 s)
+    i podążanie kamery są wygładzane wykładniczo, niezależnie od FPS (`game/motion/smoothing.ts`),
+    i nie wpływają na stan gry. Tempo klipu Walk = `speed / walkClipSpeed`, gdzie `walkClipSpeed`
+    (0,85 j./s) zmierzono z ruchu stóp w klipie. Dzięki temu po zmianie prędkości stopy nadal
+    nie ślizgają się po ziemi.
+11. **Canvas renderuje każdą klatkę** (`frameloop="always"` zamiast `"demand"` z Etapu 1), bo
+    postać jest animowana, a kamera się porusza.
+
 ## Narzędzia
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Wersja 7.x nie jest jeszcze obsługiwana

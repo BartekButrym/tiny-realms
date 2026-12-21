@@ -1,9 +1,9 @@
 import { useGLTF } from '@react-three/drei';
-import { useMemo } from 'react';
+import { FOREST_LAYOUT as layout } from '../game/forestMap';
 import { InstancedModel } from './components/InstancedModel';
 import { Ground } from './components/Ground';
 import { NATURE_MODELS, NATURE_MODEL_URLS } from './assets/natureModels';
-import { generateForestLayout, isBackdrop, type Placement } from './forest/layout';
+import { isBackdrop, type Placement } from './forest/layout';
 
 const DEAD_TREES_PER_FILE = NATURE_MODELS.deadTreesA.nodes.length;
 
@@ -19,38 +19,17 @@ for (const url of NATURE_MODEL_URLS) {
   useGLTF.preload(url);
 }
 
+// The layout is shared with the collision map (game/forestMap.ts): what is drawn is what blocks.
+const pines = splitByShadow(layout.pines);
+const broadleaf = splitByShadow(layout.broadleaf);
+// Dead tree variants are split across two files: 0-4 in file A, 5-9 in file B.
+const deadTreesA = layout.deadTrees.filter((p) => p.variant < DEAD_TREES_PER_FILE);
+const deadTreesB = layout.deadTrees
+  .filter((p) => p.variant >= DEAD_TREES_PER_FILE)
+  .map((p) => ({ ...p, variant: p.variant - DEAD_TREES_PER_FILE }));
+
 /** Static Forgotten Forest set dressing: ground and instanced vegetation. */
 export function ForestScene() {
-  const layout = useMemo(
-    () =>
-      generateForestLayout({
-        pines: NATURE_MODELS.pines.nodes.length,
-        broadleaf: NATURE_MODELS.broadleaf.nodes.length,
-        deadTrees: DEAD_TREES_PER_FILE + NATURE_MODELS.deadTreesB.nodes.length,
-        rocks: NATURE_MODELS.rocks.nodes.length,
-        bushes: NATURE_MODELS.bushes.nodes.length,
-        grass: NATURE_MODELS.grass.nodes.length,
-        flowers: NATURE_MODELS.flowers.nodes.length,
-      }),
-    [],
-  );
-
-  const pines = useMemo(() => splitByShadow(layout.pines), [layout]);
-  const broadleaf = useMemo(() => splitByShadow(layout.broadleaf), [layout]);
-
-  // Dead tree variants are split across two files: 0-4 in file A, 5-9 in file B.
-  const deadTreesA = useMemo(
-    () => layout.deadTrees.filter((p) => p.variant < DEAD_TREES_PER_FILE),
-    [layout],
-  );
-  const deadTreesB = useMemo(
-    () =>
-      layout.deadTrees
-        .filter((p) => p.variant >= DEAD_TREES_PER_FILE)
-        .map((p) => ({ ...p, variant: p.variant - DEAD_TREES_PER_FILE })),
-    [layout],
-  );
-
   return (
     <group>
       <Ground />

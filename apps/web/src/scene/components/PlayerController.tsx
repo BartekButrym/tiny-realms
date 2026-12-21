@@ -1,0 +1,33 @@
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import { KeyboardMovementInput } from '../../game/input/keyboard';
+import { worldDirectionFromKeys } from '../../game/input/movementInput';
+import { useGameStore } from '../../store/gameStore';
+
+/**
+ * Runs before every other frame callback (negative priority keeps automatic rendering):
+ * reads the keyboard and asks the engine, through the store, to move the hero. Renderers
+ * and the camera then read the updated state in the same frame.
+ */
+const INPUT_PRIORITY = -1;
+
+export function PlayerController() {
+  const input = useRef<KeyboardMovementInput | null>(null);
+
+  useEffect(() => {
+    const keyboard = new KeyboardMovementInput(window);
+    input.current = keyboard;
+    return () => {
+      keyboard.dispose();
+      input.current = null;
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    const keyboard = input.current;
+    if (!keyboard) return;
+    useGameStore.getState().movePlayer(worldDirectionFromKeys(keyboard.keys()), delta);
+  }, INPUT_PRIORITY);
+
+  return null;
+}

@@ -1,38 +1,51 @@
-import { useThree } from '@react-three/fiber';
-import { useLayoutEffect } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useLayoutEffect, useRef } from 'react';
 import { OrthographicCamera } from 'three';
+import type { Bounds, Vec2 } from '@tiny-realms/engine';
+import { clampToBounds, dampVec2 } from '../../game/motion/smoothing';
 
 type Props = {
-  /** Point on the ground the camera looks at. */
-  readonly target: readonly [number, number, number];
+  /** Returns the ground point to follow (read every frame, e.g. the hero position). */
+  readonly follow: () => Vec2;
   /** Approximate number of world units visible vertically. */
   readonly viewHeight: number;
+  /** The followed point is clamped to this area, so the view never runs off the map. */
+  readonly bounds: Bounds;
+  /** How tightly the camera follows (1/s); lower is smoother and lags more. */
+  readonly sharpness: number;
 };
 
 /** Distance along the isometric diagonal; only affects clipping and fog, not the framing. */
 const CAMERA_DISTANCE = 40;
+const OFFSET = CAMERA_DISTANCE / Math.sqrt(3);
 
 /**
- * Fixed isometric orthographic camera (no rotation, no free zoom). The zoom follows the
- * viewport size so the same area of the map is visible on every screen.
+ * Fixed isometric orthographic camera (no rotation, no free zoom) that smoothly follows a
+ * point on the ground. It looks from +X/+Z towards -X/-Z; the keyboard mapping in
+ * game/input/movementInput.ts relies on that direction. The zoom follows the viewport size
+ * so the same area of the map is visible on every screen.
  */
-export function IsometricCamera({ target, viewHeight }: Props) {
+export function IsometricCamera({ follow, viewHeight, bounds, sharpness }: Props) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
-  const invalidate = useThree((state) => state.invalidate);
-  const [tx, ty, tz] = target;
+  const focus = useRef<Vec2 | null>(null);
 
   useLayoutEffect(() => {
     if (!(camera instanceof OrthographicCamera)) return;
-    const offset = CAMERA_DISTANCE / Math.sqrt(3);
-    camera.position.set(tx + offset, ty + offset, tz + offset);
     camera.near = 1;
     camera.far = CAMERA_DISTANCE * 3;
     camera.zoom = size.height / viewHeight;
-    camera.lookAt(tx, ty, tz);
     camera.updateProjectionMatrix();
-    invalidate();
-  }, [camera, size.height, viewHeight, tx, ty, tz, invalidate]);
+  }, [camera, size.height, viewHeight]);
+
+  useFrame((_, delta) => {
+    const target = clampToBounds(follow(), bounds);
+    // Snap on the first frame, then glide.
+    const next = focus.current ? dampVec2(focus.current, target, sharpness, delta) : target;
+    focus.current = next;
+    camera.position.set(next.x + OFFSET, OFFSET, next.z + OFFSET);
+    camera.lookAt(next.x, 0, next.z);
+  });
 
   return null;
 }

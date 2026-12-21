@@ -4,7 +4,7 @@ Mała izometryczna gra RPG fantasy w przeglądarce, z rzutami kośćmi i agentem
 Zakres i zasady: [`GAME_DESIGN.md`](./GAME_DESIGN.md), zasady pracy: [`AGENTS.md`](./AGENTS.md),
 architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
-**Status:** Etap 1 — wizualny prototyp Forgotten Forest (scena 3D bez postaci, mechanik i AI).
+**Status:** Etap 2 — postać gracza i poruszanie się po Forgotten Forest (bez interakcji, walki i AI).
 
 ## Wymagania
 
@@ -35,6 +35,19 @@ Frontend wywołuje wyłącznie ścieżki `/api/*`. Serwer deweloperski Vite prze
 Po uruchomieniu obu serwerów strona http://localhost:5173 pokazuje scenę Forgotten Forest
 (polana, ścieżka, las, miejsce przyszłych ruin) i status **„Backend: online”**. Health check: http://127.0.0.1:3001/api/health.
 
+### Sterowanie
+
+| Klawisz | Ruch na ekranie |
+|---|---|
+| `W` / `↑` | w górę ekranu (w stronę ruin) |
+| `S` / `↓` | w dół ekranu |
+| `A` / `←` | w lewo |
+| `D` / `→` | w prawo |
+
+Kierunki działają względem ekranu, nie osi świata. Dwa klawisze naraz dają ruch po skosie
+z tą samą prędkością. Szybkość ruchu ustawia się w `packages/engine/src/movement/config.ts`
+(`PLAYER_MOVEMENT.speed`).
+
 ## Jakość kodu
 
 | Polecenie | Co robi |
@@ -56,7 +69,9 @@ tiny-realms/
 │   │   └── src/
 │   │       ├── app/        # App, główny Canvas
 │   │       ├── api/        # klient HTTP do backendu (walidacja Zod)
-│   │       ├── store/      # Zustand (stan aplikacji/UI)
+│   │       ├── game/       # dane mapy, wejście (klawiatura), wygładzanie ruchu — bez Reacta
+│   │       ├── scene/      # komponenty R3F: las, postać, kamera, światło
+│   │       ├── store/      # Zustand: adaptery stanu aplikacji i stanu gry
 │   │       ├── ui/         # komponenty HUD
 │   │       └── test/       # konfiguracja testów (jsdom, jest-dom)
 │   └── server/             # Fastify (health check; w przyszłości AI Game Master)

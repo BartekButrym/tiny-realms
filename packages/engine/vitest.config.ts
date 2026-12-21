@@ -5,7 +5,5 @@ export default defineProject({
     name: 'engine',
     environment: 'node',
     include: ['src/**/*.test.ts'],
-    // Game rules arrive in later stages; until then the project has no tests.
-    passWithNoTests: true,
   },
 });
