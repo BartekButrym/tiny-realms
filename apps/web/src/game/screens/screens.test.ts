@@ -18,9 +18,9 @@ describe('ending summary', () => {
   it('ends with the hero health and coins from the engine', () => {
     const state: GameState = { ...base, player: { ...base.player, coins: 17 } };
     const { title, lines } = endingSummary(state);
-    expect(title).toBe('Quest ukończony: Zaginiony amulet');
+    expect(title).toBe('Quest completed: The Lost Amulet');
     expect(lines.at(-1)).toBe(
-      `Zdrowie: ${base.player.hp.current}/${base.player.hp.max} · Monety: 17`,
+      `Health: ${base.player.hp.current}/${base.player.hp.max} · Coins: 17`,
     );
   });
 });

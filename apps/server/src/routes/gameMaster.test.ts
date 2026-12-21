@@ -9,7 +9,7 @@ import { loggableDetail } from './gameMaster';
 
 const validBody = {
   npcId: 'goblin',
-  trigger: { type: 'talk', playerMessage: 'Oddaj amulet leśniczego.' },
+  trigger: { type: 'talk', playerMessage: "Give back the ranger's amulet." },
   context: startContext({ quest: { status: 'active' }, availableActions: GOBLIN_ACTIONS }),
 };
 

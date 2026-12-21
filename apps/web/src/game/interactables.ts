@@ -6,7 +6,7 @@ export type InteractableId = 'ranger' | 'goblin' | 'camp_chest';
 export type ForestInteractable = Interactable<InteractableId> & {
   /** Name shown in the interaction hint and the dialogue panel. */
   readonly name: string;
-  /** Verb of the interaction hint, e.g. "E — Rozmawiaj". */
+  /** Verb of the interaction hint, e.g. "E — Talk". */
   readonly promptLabel: string;
   /** Default heading of the model (0 faces +Z, PI / 2 faces +X). */
   readonly facing: number;
@@ -21,8 +21,8 @@ export const FOREST_INTERACTABLES: readonly ForestInteractable[] = [
   {
     id: 'ranger',
     type: 'npc',
-    name: 'Leśniczy',
-    promptLabel: 'Rozmawiaj',
+    name: 'Ranger',
+    promptLabel: 'Talk',
     // Beside the camp centre (the future campfire), a few steps from the spawn point.
     position: { x: 3.9, z: 2.9 },
     facing: facingFromDirection({ x: -0.4, z: 1 }),
@@ -32,8 +32,8 @@ export const FOREST_INTERACTABLES: readonly ForestInteractable[] = [
   {
     id: 'camp_chest',
     type: 'chest',
-    name: 'Stara skrzynia',
-    promptLabel: 'Zbadaj',
+    name: 'Old chest',
+    promptLabel: 'Examine',
     position: { x: 1.6, z: 4.4 },
     facing: facingFromDirection({ x: 0.6, z: 1 }),
     interactionRange: 1.5,
@@ -43,7 +43,7 @@ export const FOREST_INTERACTABLES: readonly ForestInteractable[] = [
     id: 'goblin',
     type: 'enemy',
     name: 'Goblin',
-    promptLabel: 'Rozmawiaj',
+    promptLabel: 'Talk',
     // Inside the ruins site, just off the end of the path, watching the way in.
     position: { x: -7.8, z: -7.6 },
     facing: facingFromDirection({ x: 1.6, z: 0.7 }),

@@ -16,7 +16,7 @@ export type RollTone = 'critical-success' | 'success' | 'failure' | 'critical-fa
 
 export type RollDisplay = {
   readonly title: string;
-  /** The stake: "Charyzma, ST 12", "przeciw KP 12". */
+  /** The stake: "Charisma, DC 12", "against AC 12". */
   readonly stake: string;
   readonly die: 'd20' | 'd6';
   /** The faces rolled: one d20, or one or two d6. */
@@ -24,7 +24,7 @@ export type RollDisplay = {
   readonly modifiers: readonly { readonly label: string; readonly value: number }[];
   readonly total: number;
   /** The number to reach, for d20 rolls. */
-  readonly target: { readonly label: 'ST' | 'KP'; readonly value: number } | null;
+  readonly target: { readonly label: 'DC' | 'AC'; readonly value: number } | null;
   readonly verdict: string;
   readonly tone: RollTone;
   /** For attack rolls: who swings and whether it lands, so the scene can animate the blow. */
@@ -35,7 +35,7 @@ export type CombatSide = 'player' | 'goblin';
 
 const MODIFIER_LABELS: Readonly<Record<string, string>> = {
   ...ABILITY_NAMES,
-  goblin_attack: 'premia goblina',
+  goblin_attack: 'goblin bonus',
 };
 
 function modifierRows(modifiers: readonly Modifier[]) {
@@ -46,34 +46,34 @@ function modifierRows(modifiers: readonly Modifier[]) {
 }
 
 const CHECK_VERDICT: Readonly<Record<CheckOutcome, { verdict: string; tone: RollTone }>> = {
-  critical_success: { verdict: 'Krytyczny sukces!', tone: 'critical-success' },
-  success: { verdict: 'Sukces', tone: 'success' },
-  failure: { verdict: 'Porażka', tone: 'failure' },
-  critical_failure: { verdict: 'Krytyczna porażka!', tone: 'critical-failure' },
+  critical_success: { verdict: 'Critical success!', tone: 'critical-success' },
+  success: { verdict: 'Success', tone: 'success' },
+  failure: { verdict: 'Failure', tone: 'failure' },
+  critical_failure: { verdict: 'Critical failure!', tone: 'critical-failure' },
 };
 
 const ATTACK_VERDICT: Readonly<
   Record<AttackResult['outcome'], { verdict: string; tone: RollTone }>
 > = {
-  critical_hit: { verdict: 'Krytyczne trafienie!', tone: 'critical-success' },
-  hit: { verdict: 'Trafienie', tone: 'success' },
-  miss: { verdict: 'Pudło', tone: 'failure' },
-  critical_miss: { verdict: 'Krytyczne pudło!', tone: 'critical-failure' },
+  critical_hit: { verdict: 'Critical hit!', tone: 'critical-success' },
+  hit: { verdict: 'Hit', tone: 'success' },
+  miss: { verdict: 'Miss', tone: 'failure' },
+  critical_miss: { verdict: 'Critical miss!', tone: 'critical-failure' },
 };
 
 const CHECK_TITLES = {
-  persuade_goblin: 'Perswazja',
-  steal_amulet: 'Kradzież',
-  flee: 'Ucieczka',
+  persuade_goblin: 'Persuasion',
+  steal_amulet: 'Theft',
+  flee: 'Escape',
 } as const;
 
 function damageRoll(title: string, damage: DamageResult, verdict: string): RollDisplay {
   return {
     title,
-    stake: damage.rolls.length === 2 ? 'krytyczne trafienie: podwójne kości' : 'k6',
+    stake: damage.rolls.length === 2 ? 'critical hit: double dice' : 'd6',
     die: 'd6',
     dice: damage.rolls,
-    modifiers: damage.modifier === 0 ? [] : [{ label: 'modyfikator', value: damage.modifier }],
+    modifiers: damage.modifier === 0 ? [] : [{ label: 'modifier', value: damage.modifier }],
     total: damage.total,
     target: null,
     verdict,
@@ -86,13 +86,13 @@ function attackRolls(attack: AttackResult): RollDisplay[] {
   const { verdict, tone } = ATTACK_VERDICT[attack.outcome];
   const rolls: RollDisplay[] = [
     {
-      title: byPlayer ? 'Twój atak' : 'Atak goblina',
-      stake: `przeciw KP ${attack.roll.target}`,
+      title: byPlayer ? 'Your attack' : "Goblin's attack",
+      stake: `against AC ${attack.roll.target}`,
       die: 'd20',
       dice: [attack.roll.natural],
       modifiers: modifierRows(attack.roll.modifiers),
       total: attack.roll.total,
-      target: { label: 'KP', value: attack.roll.target },
+      target: { label: 'AC', value: attack.roll.target },
       verdict,
       // The goblin hitting the hero is bad news, whatever the dice say about the goblin.
       tone: byPlayer ? tone : invert(tone),
@@ -100,12 +100,12 @@ function attackRolls(attack: AttackResult): RollDisplay[] {
     },
   ];
   if (attack.damage) {
-    const target = byPlayer ? 'Goblin' : 'Ty';
+    const target = byPlayer ? 'Goblin' : 'You';
     rolls.push(
       damageRoll(
-        byPlayer ? 'Obrażenia' : 'Obrażenia od goblina',
+        byPlayer ? 'Damage' : "Goblin's damage",
         attack.damage,
-        `${target}: ${attack.targetHp.current}/${attack.targetHp.max} PŻ`,
+        `${target}: ${attack.targetHp.current}/${attack.targetHp.max} HP`,
       ),
     );
   }
@@ -141,12 +141,12 @@ export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
         return [
           {
             title: CHECK_TITLES[event.purpose],
-            stake: `${ABILITY_NAMES[check.ability]}, ST ${check.target}`,
+            stake: `${ABILITY_NAMES[check.ability]}, DC ${check.target}`,
             die: 'd20',
             dice: [check.natural],
             modifiers: modifierRows(check.modifiers),
             total: check.total,
-            target: { label: 'ST', value: check.target },
+            target: { label: 'DC', value: check.target },
             ...CHECK_VERDICT[check.outcome],
           },
         ];
@@ -157,11 +157,11 @@ export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
         return [
           {
             ...damageRoll(
-              'Mikstura lecząca',
+              'Healing potion',
               event.roll,
-              `Zdrowie: ${event.hp.current}/${event.hp.max}`,
+              `Health: ${event.hp.current}/${event.hp.max}`,
             ),
-            stake: 'k6 + 2',
+            stake: 'd6 + 2',
             tone: 'success',
           },
         ];

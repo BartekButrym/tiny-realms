@@ -18,8 +18,8 @@ describe('filterOptions', () => {
   it('drops engine actions the engine does not allow now', () => {
     const options = filterOptions(
       [
-        { label: 'Oddaję amulet.', action: 'return_amulet' },
-        { label: 'Atak!', action: 'start_combat' },
+        { label: 'I give back the amulet.', action: 'return_amulet' },
+        { label: 'Attack!', action: 'start_combat' },
       ],
       goblinContext,
     );
@@ -39,14 +39,14 @@ describe('filterOptions', () => {
   it('keeps one option per engine action', () => {
     const options = filterOptions(
       [
-        { label: 'Atak!', action: 'start_combat' },
+        { label: 'Attack!', action: 'start_combat' },
         { label: 'Jeszcze raz atak!', action: 'start_combat' },
         { label: 'Koniec.', action: 'end_dialogue' },
       ],
       goblinContext,
     );
 
-    expect(options.map((option) => option.label)).toEqual(['Atak!', 'Koniec.']);
+    expect(options.map((option) => option.label)).toEqual(['Attack!', 'Koniec.']);
   });
 
   it('adds an exit option within the option limit', () => {
@@ -92,7 +92,7 @@ describe('resolveProposedCheck', () => {
     });
 
     expect(
-      resolveProposedCheck({ action: 'persuade_goblin', reason: 'Może?' }, hostile),
+      resolveProposedCheck({ action: 'persuade_goblin', reason: 'Maybe?' }, hostile),
     ).toBeNull();
   });
 });

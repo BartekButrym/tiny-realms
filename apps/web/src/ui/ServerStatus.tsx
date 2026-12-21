@@ -1,7 +1,7 @@
 import { useAppStore, type ServerStatus as Status } from '../store/appStore';
 
 const LABELS: Record<Status, string> = {
-  checking: 'Backend: sprawdzanie…',
+  checking: 'Backend: checking…',
   online: 'Backend: online',
   offline: 'Backend: offline',
 };

@@ -89,7 +89,7 @@ describe('fallbackTurn', () => {
     );
 
     expect(response.emotion).toBe('hostile');
-    expect(response.narration).toMatch(/rzuca się/);
+    expect(response.narration).toMatch(/lunges at you/);
   });
 
   it.each<[string, Partial<GameMasterContext>]>([

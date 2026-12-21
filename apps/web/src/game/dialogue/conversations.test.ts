@@ -62,8 +62,8 @@ describe('conversationFor', () => {
 
   it('shows the ability and DC of checks', () => {
     const labels = conversationFor('goblin', accepted).choices.map((choice) => choice.label);
-    expect(labels[0]).toMatch(/\(Charyzma, ST 12\)$/);
-    expect(labels[1]).toMatch(/\(Zręczność, ST 13\)$/);
+    expect(labels[0]).toMatch(/\(Charisma, DC 12\)$/);
+    expect(labels[1]).toMatch(/\(Dexterity, DC 13\)$/);
   });
 
   it('only ever offers actions the engine allows', () => {

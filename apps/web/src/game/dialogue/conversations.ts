@@ -19,12 +19,12 @@ export type Conversation = {
 const close = (label: string): DialogueChoice => ({ label, effect: { type: 'close' } });
 
 /**
- * "Spróbuj przekonać goblina (Charyzma, ST 12)": checks show their ability and DC up front.
+ * "Try to persuade the goblin (Charisma, DC 12)": checks show their ability and DC up front.
  * The numbers always come from the engine, also under labels written by the Game Master.
  */
 export function actionLabel(label: string, action: GameAction): string {
   const check = actionCheck(action);
-  return check ? `${label} (${ABILITY_NAMES[check.ability]}, ST ${check.difficultyClass})` : label;
+  return check ? `${label} (${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass})` : label;
 }
 
 function offer(state: GameState, label: string, action: GameAction): DialogueChoice[] {
@@ -41,40 +41,42 @@ function rangerConversation(state: GameState): Conversation {
     case 'not_started':
       return {
         lines: [
-          ranger('Witaj, wędrowcze. Niewielu zapuszcza się tak głęboko w ten las.'),
+          ranger('Greetings, traveller. Few wander this deep into the forest.'),
           ranger(
-            'Podczas ostatniego patrolu zgubiłem rodzinny amulet. Ostatni raz miałem go przy starych ruinach, na końcu ścieżki.',
+            'On my last patrol I lost my family amulet. The last time I had it was by the old ruins, at the end of the path.',
           ),
-          ranger('Jeśli pójdziesz w tamtą stronę, uważaj. Od kilku dni kręci się tam goblin.'),
+          ranger('If you go that way, be careful. A goblin has been prowling there for days.'),
         ],
         choices: [
-          ...offer(state, 'Pomogę ci odnaleźć amulet.', { type: 'accept_quest' }),
-          close('Może później.'),
+          ...offer(state, 'I will help you find the amulet.', { type: 'accept_quest' }),
+          close('Maybe later.'),
         ],
       };
     case 'active':
       return {
         lines: [
           ranger(
-            'Dziękuję, wędrowcze. Amulet musi być gdzieś przy starych ruinach, na końcu ścieżki. Uważaj na goblina.',
+            'Thank you, traveller. The amulet must be somewhere by the old ruins, at the end of the path. Watch out for the goblin.',
           ),
         ],
-        choices: [close('Ruszam w drogę.')],
+        choices: [close('I am on my way.')],
       };
     case 'amulet_found':
       return {
-        lines: [ranger('Czy to… mój amulet? Nie wierzę, że go odnalazłeś!')],
+        lines: [ranger('Is that… my amulet? I cannot believe you found it!')],
         choices: [
-          ...offer(state, 'Oto twój amulet.', { type: 'return_amulet' }),
-          close('Jeszcze chwilę.'),
+          ...offer(state, 'Here is your amulet.', { type: 'return_amulet' }),
+          close('Not just yet.'),
         ],
       };
     case 'completed':
       return {
         lines: [
-          ranger('Jeszcze raz dziękuję. Weź te monety, zasłużyłeś. Ten las jest dziś jaśniejszy.'),
+          ranger(
+            'Thank you once again. Take these coins, you have earned them. The forest feels brighter today.',
+          ),
         ],
-        choices: [close('Bywaj.')],
+        choices: [close('Farewell.')],
       };
   }
 }
@@ -83,51 +85,53 @@ function goblinConversation(state: GameState): Conversation {
   const { goblin: g } = state;
   if (!g.alive) {
     return {
-      lines: [narrator('Goblin leży bez ruchu wśród kamieni ruin.')],
-      choices: [close('Odejdź.')],
+      lines: [narrator('The goblin lies still among the stones of the ruins.')],
+      choices: [close('Walk away.')],
     };
   }
   const confront = [
-    ...offer(state, 'Spróbuj przekonać goblina, by oddał amulet.', { type: 'persuade_goblin' }),
-    ...offer(state, 'Spróbuj niepostrzeżenie zabrać amulet.', { type: 'steal_amulet' }),
-    ...offer(state, 'Zaatakuj goblina.', { type: 'start_combat' }),
+    ...offer(state, 'Try to persuade the goblin to give the amulet back.', {
+      type: 'persuade_goblin',
+    }),
+    ...offer(state, 'Try to take the amulet unseen.', { type: 'steal_amulet' }),
+    ...offer(state, 'Attack the goblin.', { type: 'start_combat' }),
   ];
   if (!g.hasAmulet) {
     const line =
       g.disposition === 'friendly'
-        ? 'Weź to błyszczące i zostaw mnie w spokoju! To moje ruiny!'
+        ? 'Take the shiny thing and leave me alone! These are my ruins!'
         : g.disposition === 'hostile'
-          ? 'Grrr! Złodziej! Wynoś się z moich ruin!'
-          : 'Hm? Coś mi zginęło… Nie, nic. Idź sobie!';
-    return { lines: [goblin(line)], choices: [close('Odejdź.')] };
+          ? 'Grrr! Thief! Get out of my ruins!'
+          : 'Hm? Something went missing… No, nothing. Go away!';
+    return { lines: [goblin(line)], choices: [close('Walk away.')] };
   }
   if (g.disposition === 'hostile') {
     return {
-      lines: [goblin('Grrr! Już raz chciałeś mnie oszukać! Precz, bo pogryzę!')],
-      choices: [...confront, close('Wycofaj się.')],
+      lines: [goblin('Grrr! You tried to trick me once already! Away, or I bite!')],
+      choices: [...confront, close('Back away.')],
     };
   }
   return {
     lines: [
-      goblin('Stój! To moje ruiny. Moje kamienie, moje skarby!'),
-      goblin('Nic tu nie ma. Nic błyszczącego. Wcale!'),
+      goblin('Stop! These are my ruins. My stones, my treasures!'),
+      goblin('Nothing here. Nothing shiny. Not at all!'),
     ],
-    choices: [...confront, close('Odejdź.')],
+    choices: [...confront, close('Walk away.')],
   };
 }
 
 function chestConversation(state: GameState): Conversation {
   if (state.chest.opened) {
     return {
-      lines: [narrator('Stara skrzynia stoi otwarta. W środku nie ma już nic więcej.')],
-      choices: [close('Odejdź.')],
+      lines: [narrator('The old chest stands open. There is nothing more inside.')],
+      choices: [close('Walk away.')],
     };
   }
   return {
     lines: [
-      narrator('Drewniana skrzynia okuta żelazem. Zawiasy porósł mech, ale wieko wygląda na całe.'),
+      narrator('A wooden chest bound with iron. Moss covers the hinges, but the lid looks intact.'),
     ],
-    choices: [...offer(state, 'Otwórz skrzynię.', { type: 'open_chest' }), close('Zostaw ją.')],
+    choices: [...offer(state, 'Open the chest.', { type: 'open_chest' }), close('Leave it.')],
   };
 }
 

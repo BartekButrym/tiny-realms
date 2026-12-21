@@ -8,9 +8,9 @@ const request = gameMasterRequest('ranger', createInitialGameState(), { type: 't
 const answer: GameMasterResponse = {
   source: 'ai',
   speaker: 'ranger',
-  narration: 'Witaj, wędrowcze.',
+  narration: 'Greetings, traveller.',
   emotion: 'friendly',
-  options: [{ id: 'bye', label: 'Bywaj.', action: 'end_dialogue' }],
+  options: [{ id: 'bye', label: 'Farewell.', action: 'end_dialogue' }],
   proposedCheck: null,
 };
 

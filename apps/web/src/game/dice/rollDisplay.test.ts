@@ -10,14 +10,14 @@ describe('rollsFromEvents', () => {
     expect(rollsFromEvents([{ type: 'ability_check', purpose: 'persuade_goblin', check }])).toEqual(
       [
         {
-          title: 'Perswazja',
-          stake: 'Charyzma, ST 12',
+          title: 'Persuasion',
+          stake: 'Charisma, DC 12',
           die: 'd20',
           dice: [14],
-          modifiers: [{ label: 'Charyzma', value: 1 }],
+          modifiers: [{ label: 'Charisma', value: 1 }],
           total: 15,
-          target: { label: 'ST', value: 12 },
-          verdict: 'Sukces',
+          target: { label: 'DC', value: 12 },
+          verdict: 'Success',
           tone: 'success',
         },
       ],
@@ -27,7 +27,7 @@ describe('rollsFromEvents', () => {
   it('marks a natural 1 as a critical failure', () => {
     const check = resolveAbilityCheck(1, stats, 'dexterity', 13);
     const [roll] = rollsFromEvents([{ type: 'ability_check', purpose: 'steal_amulet', check }]);
-    expect(roll).toMatchObject({ verdict: 'Krytyczna porażka!', tone: 'critical-failure' });
+    expect(roll).toMatchObject({ verdict: 'Critical failure!', tone: 'critical-failure' });
   });
 
   it('splits a hit into the attack roll and the damage roll', () => {
@@ -44,20 +44,20 @@ describe('rollsFromEvents', () => {
     };
     const [attack, damage] = rollsFromEvents([event]);
     expect(attack).toMatchObject({
-      title: 'Twój atak',
+      title: 'Your attack',
       dice: [20],
       total: 22,
-      target: { label: 'KP', value: 12 },
-      verdict: 'Krytyczne trafienie!',
+      target: { label: 'AC', value: 12 },
+      verdict: 'Critical hit!',
       tone: 'critical-success',
       strike: { attacker: 'player', hit: true },
     });
     expect(damage).toMatchObject({
-      title: 'Obrażenia',
+      title: 'Damage',
       die: 'd6',
       dice: [3, 5],
       total: 10,
-      verdict: 'Goblin: 0/9 PŻ',
+      verdict: 'Goblin: 0/9 HP',
     });
   });
 
@@ -75,12 +75,12 @@ describe('rollsFromEvents', () => {
     };
     const [attack, damage] = rollsFromEvents([event]);
     expect(attack).toMatchObject({
-      title: 'Atak goblina',
-      modifiers: [{ label: 'premia goblina', value: 3 }],
+      title: "Goblin's attack",
+      modifiers: [{ label: 'goblin bonus', value: 3 }],
       tone: 'failure',
       strike: { attacker: 'goblin', hit: true },
     });
-    expect(damage).toMatchObject({ title: 'Obrażenia od goblina', verdict: 'Ty: 17/20 PŻ' });
+    expect(damage).toMatchObject({ title: "Goblin's damage", verdict: 'You: 17/20 HP' });
   });
 
   it('shows the potion roll', () => {
@@ -92,10 +92,10 @@ describe('rollsFromEvents', () => {
       },
     ]);
     expect(roll).toMatchObject({
-      title: 'Mikstura lecząca',
+      title: 'Healing potion',
       dice: [4],
       total: 6,
-      verdict: 'Zdrowie: 16/20',
+      verdict: 'Health: 16/20',
     });
   });
 

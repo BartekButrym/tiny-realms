@@ -10,7 +10,7 @@ export type GameMasterTurn = {
   readonly choices: readonly DialogueChoice[];
 };
 
-const LEAVE: DialogueChoice = { label: 'Odejdź.', effect: { type: 'close' } };
+const LEAVE: DialogueChoice = { label: 'Walk away.', effect: { type: 'close' } };
 
 /**
  * Turns a validated AI answer into dialogue lines and replies (GDD 5.3 steps 7–8). The answer
@@ -29,7 +29,7 @@ export function gameMasterTurn(response: GameMasterResponse, state: GameState): 
     if (check) {
       lines.push({
         speaker: 'narrator',
-        text: `Mistrz Gry proponuje test: ${ABILITY_NAMES[check.ability]}, ST ${check.difficultyClass}. ${proposed.reason}`,
+        text: `The Game Master suggests a check: ${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass}. ${proposed.reason}`,
         ai: true,
       });
     }

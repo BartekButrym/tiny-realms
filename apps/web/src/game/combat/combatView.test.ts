@@ -18,13 +18,13 @@ describe('combatChoices', () => {
   it('offers attack and flee with their dice while fighting', () => {
     expect(combatChoices(fighting, null)).toEqual([
       {
-        label: 'Atak',
-        detail: 'k20 +2 przeciw KP 12 · obrażenia k6 +2',
+        label: 'Attack',
+        detail: 'd20 +2 against AC 12 · damage d6 +2',
         effect: { type: 'action', action: { type: 'attack' } },
       },
       {
-        label: 'Ucieczka',
-        detail: 'Zręczność, ST 10',
+        label: 'Flee',
+        detail: 'Dexterity, DC 10',
         effect: { type: 'action', action: { type: 'flee' } },
       },
     ]);
@@ -47,7 +47,7 @@ describe('combatChoices', () => {
 describe('combatantCards', () => {
   it('shows the hero and the goblin with HP and armour class', () => {
     expect(combatantCards(fighting)).toEqual([
-      { id: 'player', name: 'Ty', hp: { current: 20, max: 20 }, armorClass: 12 },
+      { id: 'player', name: 'You', hp: { current: 20, max: 20 }, armorClass: 12 },
       { id: 'goblin', name: 'Goblin', hp: { current: 9, max: 9 }, armorClass: 12 },
     ]);
   });

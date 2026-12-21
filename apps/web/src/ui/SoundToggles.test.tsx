@@ -13,11 +13,11 @@ describe('SoundToggles', () => {
 
   it('switches effects and music separately', () => {
     render(<SoundToggles />);
-    const music = screen.getByRole('button', { name: /Muzyka/ });
+    const music = screen.getByRole('button', { name: /Music/ });
     expect(music).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(music);
     expect(music).toHaveAttribute('aria-pressed', 'false');
-    expect(music).toHaveTextContent('Muzyka: wył.');
-    expect(screen.getByRole('button', { name: /Dźwięki/ })).toHaveTextContent('Dźwięki: wł.');
+    expect(music).toHaveTextContent('Music: off');
+    expect(screen.getByRole('button', { name: /Sounds/ })).toHaveTextContent('Sounds: on');
   });
 });

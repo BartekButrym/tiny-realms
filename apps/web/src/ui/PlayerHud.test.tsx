@@ -18,15 +18,15 @@ describe('PlayerHud', () => {
 
   it('shows the hero at the start of the adventure', () => {
     render(<PlayerHud />);
-    expect(screen.getByRole('meter', { name: 'Punkty życia' })).toHaveAttribute(
+    expect(screen.getByRole('meter', { name: 'Hit points' })).toHaveAttribute(
       'aria-valuenow',
       '20',
     );
-    const hud = screen.getByRole('region', { name: 'Bohater' });
+    const hud = screen.getByRole('region', { name: 'Hero' });
     expect(hud).toHaveTextContent('20/20');
-    expect(hud).toHaveTextContent('0 monet');
-    expect(hud).toHaveTextContent('Pusto');
-    expect(hud).toHaveTextContent('Porozmawiaj z leśniczym przy obozie.');
+    expect(hud).toHaveTextContent('0 coins');
+    expect(hud).toHaveTextContent('Empty');
+    expect(hud).toHaveTextContent('Talk to the ranger at the camp.');
   });
 
   it('lists the inventory and coins', () => {
@@ -38,27 +38,27 @@ describe('PlayerHud', () => {
       ],
     });
     render(<PlayerHud />);
-    const hud = screen.getByRole('region', { name: 'Bohater' });
-    expect(hud).toHaveTextContent('3 monety');
-    expect(hud).toHaveTextContent('Zioła ×2');
-    expect(hud).toHaveTextContent('Amulet leśniczego ×1');
+    const hud = screen.getByRole('region', { name: 'Hero' });
+    expect(hud).toHaveTextContent('3 coins');
+    expect(hud).toHaveTextContent('Herbs ×2');
+    expect(hud).toHaveTextContent("Ranger's amulet ×1");
   });
 
   it('offers the potion only when it would heal', () => {
     setPlayer({ inventory: [{ id: 'health_potion', quantity: 1 }] });
     const { rerender } = render(<PlayerHud />);
-    expect(screen.getByRole('button', { name: 'Użyj' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Use' })).toBeDisabled();
 
     setPlayer({ hp: { current: 8, max: 20 } });
     useGameStore.setState({ rng: rngForRolls([{ sides: 6, value: 3 }]) });
     rerender(<PlayerHud />);
-    fireEvent.click(screen.getByRole('button', { name: 'Użyj' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use' }));
     expect(useGameStore.getState().rules.player.hp.current).toBe(13);
     // The HUD waits for the dice panel.
-    expect(screen.getByRole('region', { name: 'Bohater' })).toHaveTextContent('8/20');
-    expect(screen.getByRole('button', { name: 'Użyj' })).toBeDisabled();
+    expect(screen.getByRole('region', { name: 'Hero' })).toHaveTextContent('8/20');
+    expect(screen.getByRole('button', { name: 'Use' })).toBeDisabled();
     act(() => useGameStore.getState().skipRolls());
-    expect(screen.getByRole('region', { name: 'Bohater' })).toHaveTextContent('13/20');
+    expect(screen.getByRole('region', { name: 'Hero' })).toHaveTextContent('13/20');
   });
 });
 
@@ -67,14 +67,12 @@ describe('EventLog', () => {
 
   it('is hidden until something happens', () => {
     render(<EventLog />);
-    expect(screen.queryByRole('region', { name: 'Dziennik zdarzeń' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Event log' })).not.toBeInTheDocument();
   });
 
   it('shows the latest events', () => {
-    useGameStore.setState({ eventLog: [{ id: 1, text: 'Zdobywasz 3 monety.' }] });
+    useGameStore.setState({ eventLog: [{ id: 1, text: 'You get 3 coins.' }] });
     render(<EventLog />);
-    expect(screen.getByRole('region', { name: 'Dziennik zdarzeń' })).toHaveTextContent(
-      'Zdobywasz 3 monety.',
-    );
+    expect(screen.getByRole('region', { name: 'Event log' })).toHaveTextContent('You get 3 coins.');
   });
 });

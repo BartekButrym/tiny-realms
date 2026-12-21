@@ -13,7 +13,7 @@ import {
 import type { AiTurn } from './aiTurn';
 
 /** Label of the exit option the server adds when a turn has none. */
-export const END_DIALOGUE_LABEL = 'Zakończ rozmowę.';
+export const END_DIALOGUE_LABEL = 'End the conversation.';
 
 export type DraftOption = { readonly label: string; readonly action: GameMasterAction };
 export type DraftCheck = { readonly action: ProposedCheck['action']; readonly reason: string };

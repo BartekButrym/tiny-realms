@@ -13,14 +13,14 @@ function Combatant({ card }: { card: CombatantCard }) {
     <li className={`combatant combatant--${card.id}${current === 0 ? ' combatant--down' : ''}`}>
       <div className="combatant__header">
         <span className="combatant__name">{card.name}</span>
-        <span className="combatant__ac" title="Klasa pancerza">
-          KP {card.armorClass}
+        <span className="combatant__ac" title="Armor class">
+          AC {card.armorClass}
         </span>
       </div>
       <div
         className="hp-bar"
         role="meter"
-        aria-label={`Punkty życia: ${card.name}`}
+        aria-label={`Hit points: ${card.name}`}
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={current}
@@ -28,7 +28,7 @@ function Combatant({ card }: { card: CombatantCard }) {
         <div className="hp-bar__fill" style={{ width: `${percent}%` }} />
       </div>
       <span className="combatant__hp">
-        {current}/{max} PŻ
+        {current}/{max} HP
       </span>
     </li>
   );
@@ -49,7 +49,7 @@ export function CombatPanel() {
   const choose = useGameStore((state) => state.chooseOption);
 
   if (!shown || rolling) return null;
-  const title = result ? COMBAT_RESULT_TITLES[result] : 'Walka z goblinem';
+  const title = result ? COMBAT_RESULT_TITLES[result] : 'Fight with the goblin';
   const choices = combatChoices(rules, result);
 
   return (
@@ -64,7 +64,7 @@ export function CombatPanel() {
         </h2>
         {rules.combat && <span className="combat__round">Runda {rules.combat.round}</span>}
       </header>
-      <ul className="combat__sides" aria-label="Strony walki">
+      <ul className="combat__sides" aria-label="Combatants">
         {combatantCards(rules).map((card) => (
           <Combatant key={card.id} card={card} />
         ))}
@@ -74,7 +74,7 @@ export function CombatPanel() {
           {note.join('\n')}
         </p>
       )}
-      <ol className="combat__choices" aria-label="Akcje">
+      <ol className="combat__choices" aria-label="Actions">
         {choices.map((choice, index) => (
           <li key={choice.label}>
             <button type="button" className="combat__choice" onClick={() => choose(index)}>

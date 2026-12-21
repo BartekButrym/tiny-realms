@@ -41,12 +41,12 @@ function choose(prefix: string, d20?: number) {
 /** Plays the whole quest the peaceful way and reads the ranger's last words. */
 function completeQuest() {
   talkTo('ranger');
-  choose('Pomogę ci');
+  choose('I will help you');
   talkTo('goblin');
-  choose('Spróbuj przekonać', 20);
+  choose('Try to persuade', 20);
   game().closeDialogue();
   talkTo('ranger');
-  choose('Oto twój amulet');
+  choose('Here is your amulet');
   game().closeDialogue();
 }
 
@@ -87,12 +87,12 @@ describe('quest-complete screen', () => {
 
   it('waits for the last words of the ranger', () => {
     talkTo('ranger');
-    choose('Pomogę ci');
+    choose('I will help you');
     talkTo('goblin');
-    choose('Spróbuj przekonać', 20);
+    choose('Try to persuade', 20);
     game().closeDialogue();
     talkTo('ranger');
-    choose('Oto twój amulet');
+    choose('Here is your amulet');
     expect(game().dialogue).not.toBeNull();
     expect(screenShown(game())).toBeNull();
   });

@@ -6,7 +6,7 @@ export function EventLog() {
   if (entries.length === 0) return null;
 
   return (
-    <section className="event-log" aria-label="Dziennik zdarzeń">
+    <section className="event-log" aria-label="Event log">
       <ol aria-live="polite">
         {entries.map((entry) => (
           <li key={entry.id}>{entry.text}</li>

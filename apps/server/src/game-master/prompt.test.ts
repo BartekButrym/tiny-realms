@@ -12,7 +12,7 @@ describe('GAME_MASTER_SYSTEM_PROMPT', () => {
 describe('GAME_MASTER_SYSTEM_PROMPT: the hero', () => {
   it('keeps the hero gender-neutral, like the rest of the game', () => {
     expect(GAME_MASTER_SYSTEM_PROMPT).toContain("The hero's gender is unknown");
-    expect(GAME_MASTER_SYSTEM_PROMPT).toContain('never „młodzieńcze”');
+    expect(GAME_MASTER_SYSTEM_PROMPT).toContain('never with gendered words');
   });
 });
 

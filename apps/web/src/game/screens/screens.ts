@@ -12,14 +12,14 @@ export const TITLE_TEXT = {
   title: 'Tiny Realms',
   subtitle: 'Forgotten Forest',
   story: [
-    'Leśniczy zgubił rodzinny amulet podczas patrolu. Ostatni raz widziano go w pobliżu starych ruin.',
-    'Podobno goblin znalazł błyskotkę i zabrał ją do swojej kryjówki.',
+    'The ranger lost a family amulet while on patrol. It was last seen near the old ruins.',
+    'They say a goblin found the trinket and carried it off to its hideout.',
   ],
   controls: [
-    ['W A S D', 'ruch'],
-    ['E', 'rozmowa, dalej'],
-    ['1–4', 'wybór odpowiedzi'],
-    ['Esc', 'zamknięcie rozmowy'],
+    ['W A S D', 'move'],
+    ['E', 'talk, continue'],
+    ['1–4', 'choose a reply'],
+    ['Esc', 'close the conversation'],
   ],
 } as const;
 
@@ -33,9 +33,9 @@ export function amuletWay(state: GameState): AmuletWay {
 }
 
 const AMULET_WAY_TEXT: Readonly<Record<AmuletWay, string>> = {
-  persuasion: 'Twoje słowa przekonały goblina: oddał amulet po dobroci.',
-  theft: 'Amulet zniknął z kryjówki goblina, zanim ten się zorientował.',
-  combat: 'Goblin poległ w walce, a amulet wrócił w dobre ręce.',
+  persuasion: 'Your words won the goblin over: it handed the amulet back willingly.',
+  theft: "The amulet vanished from the goblin's hideout before it noticed.",
+  combat: 'The goblin fell in battle, and the amulet is back in good hands.',
 };
 
 export type EndingSummary = {
@@ -47,11 +47,11 @@ export type EndingSummary = {
 export function endingSummary(state: GameState): EndingSummary {
   const { hp, coins } = state.player;
   return {
-    title: 'Quest ukończony: Zaginiony amulet',
+    title: 'Quest completed: The Lost Amulet',
     lines: [
       AMULET_WAY_TEXT[amuletWay(state)],
-      'Leśniczy odzyskał rodzinną pamiątkę, a Forgotten Forest znów jest spokojny.',
-      `Zdrowie: ${hp.current}/${hp.max} · Monety: ${coins}`,
+      'The ranger has the family heirloom back, and the Forgotten Forest is peaceful again.',
+      `Health: ${hp.current}/${hp.max} · Coins: ${coins}`,
     ],
   };
 }
@@ -60,13 +60,13 @@ export function endingSummary(state: GameState): EndingSummary {
 export function titleChoices(hasSave: boolean): readonly ScreenChoice[] {
   return hasSave
     ? [
-        { label: 'Kontynuuj przygodę', key: '1' },
-        { label: 'Nowa przygoda', key: '2' },
+        { label: 'Continue the adventure', key: '1' },
+        { label: 'New adventure', key: '2' },
       ]
-    : [{ label: 'Rozpocznij przygodę', key: 'E' }];
+    : [{ label: 'Start the adventure', key: 'E' }];
 }
 
 export const ENDING_CHOICES: readonly ScreenChoice[] = [
-  { label: 'Zostań w lesie', key: '1' },
-  { label: 'Nowa przygoda', key: '2' },
+  { label: 'Stay in the forest', key: '1' },
+  { label: 'New adventure', key: '2' },
 ];

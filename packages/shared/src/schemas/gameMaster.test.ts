@@ -30,7 +30,7 @@ const response: GameMasterResponse = {
   speaker: 'goblin',
   narration: 'Moje!',
   emotion: 'hostile',
-  options: [{ id: '1-end-dialogue', label: 'Odchodzę.', action: 'end_dialogue' }],
+  options: [{ id: '1-end-dialogue', label: 'I am leaving.', action: 'end_dialogue' }],
   proposedCheck: null,
 };
 

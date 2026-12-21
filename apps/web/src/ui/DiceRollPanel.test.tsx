@@ -50,35 +50,37 @@ describe('DiceRollPanel', () => {
   it('shows what is rolled and the stake while the die tumbles', () => {
     render(<DiceRollPanel />);
     queueRolls();
-    const panel = screen.getByRole('dialog', { name: 'Perswazja' });
-    expect(panel).toHaveTextContent('Charyzma, ST 12');
-    expect(panel).toHaveTextContent('Rzut…');
-    expect(panel).not.toHaveTextContent('Sukces');
-    expect(panel).toHaveTextContent('Jeszcze 1 rzut');
+    const panel = screen.getByRole('dialog', { name: 'Persuasion' });
+    expect(panel).toHaveTextContent('Charisma, DC 12');
+    expect(panel).toHaveTextContent('Rolling…');
+    expect(panel).not.toHaveTextContent('Success');
+    expect(panel).toHaveTextContent('1 more roll');
   });
 
   it('shows the face, the sum and the verdict when the animation ends', () => {
     render(<DiceRollPanel />);
     queueRolls();
     act(() => vi.advanceTimersByTime(ROLL_ANIMATION_MS));
-    const panel = screen.getByRole('dialog', { name: 'Perswazja' });
-    expect(screen.getByLabelText('k20: 14')).toBeInTheDocument();
-    expect(panel).toHaveTextContent('14 +1 (Charyzma) = 15 przeciw ST 12');
-    expect(panel).toHaveTextContent('Sukces');
+    const panel = screen.getByRole('dialog', { name: 'Persuasion' });
+    expect(screen.getByLabelText('d20: 14')).toBeInTheDocument();
+    expect(panel).toHaveTextContent('14 +1 (Charisma) = 15 against DC 12');
+    expect(panel).toHaveTextContent('Success');
     expect(panel).toHaveClass('dice-panel--success');
   });
 
   it('reveals at once on click, then moves on to the next roll', () => {
     render(<DiceRollPanel />);
     queueRolls();
-    fireEvent.click(screen.getByRole('button', { name: /Pokaż wynik/ }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Sukces');
-    fireEvent.click(screen.getByRole('button', { name: /Następny rzut/ }));
-    expect(screen.getByRole('dialog', { name: 'Atak goblina' })).toHaveTextContent('przeciw KP 12');
+    fireEvent.click(screen.getByRole('button', { name: /Show result/ }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Success');
+    fireEvent.click(screen.getByRole('button', { name: /Next roll/ }));
+    expect(screen.getByRole('dialog', { name: "Goblin's attack" })).toHaveTextContent(
+      'against AC 12',
+    );
     act(() => vi.advanceTimersByTime(ROLL_ANIMATION_MS));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Pudło');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Miss');
     expect(screen.getByRole('dialog')).toHaveClass('dice-panel--success');
-    fireEvent.click(screen.getByRole('button', { name: /Dalej/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     expect(screen.queryByTestId('dice-panel')).not.toBeInTheDocument();
   });
 

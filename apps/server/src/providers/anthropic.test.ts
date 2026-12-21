@@ -34,7 +34,7 @@ describe('readStructuredReply', () => {
     expect(errorCode(() => readStructuredReply({ stop_reason: 'end_turn', content: [] }))).toBe(
       'empty_reply',
     );
-    expect(errorCode(() => readStructuredReply(textReply('Goblin się śmieje.')))).toBe(
+    expect(errorCode(() => readStructuredReply(textReply('The goblin laughs.')))).toBe(
       'invalid_json',
     );
   });

@@ -4,9 +4,9 @@
  * Volumes are relative (0–1) and tuned so effects sit over the ambient, not under it.
  */
 export type SoundCategory =
-  /** One-shot effects and the forest ambient: the "Dźwięki" switch. */
+  /** One-shot effects and the forest ambient: the "Sounds" switch. */
   | 'sfx'
-  /** The background theme: the "Muzyka" switch. */
+  /** The background theme: the "Music" switch. */
   | 'music';
 
 export type SoundDefinition = {

@@ -28,8 +28,8 @@ describe('InteractionPrompt', () => {
     render(<InteractionPrompt />);
     const prompt = screen.getByTestId('interaction-prompt');
     expect(prompt).toHaveTextContent('E');
-    expect(prompt).toHaveTextContent('Rozmawiaj');
-    expect(prompt).toHaveTextContent('Leśniczy');
+    expect(prompt).toHaveTextContent('Talk');
+    expect(prompt).toHaveTextContent('Ranger');
   });
 
   it('hides while a dialogue is open', () => {
@@ -51,7 +51,7 @@ describe('DialogueBox', () => {
   it('shows the speaker, the current line and the progress', () => {
     render(<DialogueBox />);
     const lines = openDialogue('ranger');
-    const dialog = screen.getByRole('dialog', { name: 'Leśniczy' });
+    const dialog = screen.getByRole('dialog', { name: 'Ranger' });
     expect(dialog).toHaveTextContent(lines[0].text);
     expect(dialog).toHaveTextContent(`1 / ${lines.length}`);
   });
@@ -59,37 +59,37 @@ describe('DialogueBox', () => {
   it('titles narration with the object name', () => {
     render(<DialogueBox />);
     openDialogue('camp_chest');
-    expect(screen.getByRole('dialog', { name: 'Stara skrzynia' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Old chest' })).toBeInTheDocument();
   });
 
   it('moves through the lines and then shows numbered replies', () => {
     render(<DialogueBox />);
     const lines = openDialogue('ranger');
     for (let i = 1; i < lines.length; i += 1) {
-      fireEvent.click(screen.getByRole('button', { name: /Dalej/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
       expect(screen.getByRole('dialog')).toHaveTextContent(lines[i]?.text ?? '');
     }
-    const replies = screen.getByRole('list', { name: 'Odpowiedzi' });
-    expect(replies).toHaveTextContent('1 Pomogę ci odnaleźć amulet.');
-    expect(replies).toHaveTextContent('2 Może później.');
-    expect(screen.queryByRole('button', { name: /Dalej|Zakończ/ })).not.toBeInTheDocument();
+    const replies = screen.getByRole('list', { name: 'Replies' });
+    expect(replies).toHaveTextContent('1 I will help you find the amulet.');
+    expect(replies).toHaveTextContent('2 Maybe later.');
+    expect(screen.queryByRole('button', { name: /Continue|End/ })).not.toBeInTheDocument();
   });
 
   it('applies the picked reply through the engine', () => {
     render(<DialogueBox />);
     const lines = openDialogue('ranger');
     for (let i = 1; i < lines.length; i += 1) {
-      fireEvent.click(screen.getByRole('button', { name: /Dalej/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     }
-    fireEvent.click(screen.getByRole('button', { name: /Pomogę ci/ }));
+    fireEvent.click(screen.getByRole('button', { name: /I will help you/ }));
     expect(useGameStore.getState().rules.quest.status).toBe('active');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Quest „Zaginiony amulet”');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Quest "The Lost Amulet"');
   });
 
   it('closes with the close button', () => {
     render(<DialogueBox />);
     openDialogue('ranger');
-    fireEvent.click(screen.getByRole('button', { name: 'Zamknij rozmowę' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close the conversation' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useGameStore.getState().dialogue).toBeNull();
   });
@@ -104,11 +104,11 @@ describe('DialogueBox', () => {
         },
       }),
     );
-    const dialog = screen.getByRole('dialog', { name: 'Leśniczy' });
-    expect(dialog).toHaveTextContent('Mistrz Gry się zastanawia…');
-    fireEvent.click(screen.getByRole('button', { name: /Pomiń/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Ranger' });
+    expect(dialog).toHaveTextContent('The Game Master is thinking…');
+    fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
     // Without a pending request the static conversation is shown at once.
-    expect(screen.getByRole('dialog')).toHaveTextContent('Witaj, wędrowcze.');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Greetings, traveller.');
   });
 
   it('marks lines written by the AI', () => {
@@ -118,6 +118,6 @@ describe('DialogueBox', () => {
         dialogue: startDialogue('ranger', [{ speaker: 'ranger', text: 'Witaj!', ai: true }]),
       }),
     );
-    expect(screen.getByTitle('Kwestię napisał Mistrz Gry (AI)')).toHaveTextContent('AI');
+    expect(screen.getByTitle('Written by the Game Master (AI)')).toHaveTextContent('AI');
   });
 });

@@ -10,9 +10,9 @@ function answer(patch: Partial<GameMasterResponse>): GameMasterResponse {
   return {
     source: 'ai',
     speaker: 'goblin',
-    narration: 'Hehe. Błyszczące? Nie ma tu nic błyszczącego.',
+    narration: 'Hehe. Shiny? Nothing shiny here.',
     emotion: 'afraid',
-    options: [{ id: 'bye', label: 'Idę.', action: 'end_dialogue' }],
+    options: [{ id: 'bye', label: 'I am going.', action: 'end_dialogue' }],
     proposedCheck: null,
     ...patch,
   };
@@ -21,7 +21,7 @@ function answer(patch: Partial<GameMasterResponse>): GameMasterResponse {
 describe('gameMasterTurn', () => {
   it('shows the narration as a line by the Game Master', () => {
     expect(gameMasterTurn(answer({}), accepted).lines).toEqual([
-      { speaker: 'goblin', text: 'Hehe. Błyszczące? Nie ma tu nic błyszczącego.', ai: true },
+      { speaker: 'goblin', text: 'Hehe. Shiny? Nothing shiny here.', ai: true },
     ]);
   });
 
@@ -29,21 +29,21 @@ describe('gameMasterTurn', () => {
     const { choices } = gameMasterTurn(
       answer({
         options: [
-          { id: 'ask', label: 'Gdzie są ruiny?', action: 'continue_dialogue' },
-          { id: 'talk', label: 'Oddaj amulet, proszę.', action: 'persuade_goblin' },
-          { id: 'bye', label: 'Idę.', action: 'end_dialogue' },
+          { id: 'ask', label: 'Where are the ruins?', action: 'continue_dialogue' },
+          { id: 'talk', label: 'Give me the amulet, please.', action: 'persuade_goblin' },
+          { id: 'bye', label: 'I am going.', action: 'end_dialogue' },
         ],
       }),
       accepted,
     );
     expect(choices).toEqual([
-      { label: 'Gdzie są ruiny?', effect: { type: 'talk', message: 'Gdzie są ruiny?' } },
+      { label: 'Where are the ruins?', effect: { type: 'talk', message: 'Where are the ruins?' } },
       {
         // The ability and DC come from the engine, not from the model.
-        label: 'Oddaj amulet, proszę. (Charyzma, ST 12)',
+        label: 'Give me the amulet, please. (Charisma, DC 12)',
         effect: { type: 'action', action: { type: 'persuade_goblin' } },
       },
-      { label: 'Idę.', effect: { type: 'close' } },
+      { label: 'I am going.', effect: { type: 'close' } },
     ]);
   });
 
@@ -55,7 +55,7 @@ describe('gameMasterTurn', () => {
       }),
       start,
     );
-    expect(choices).toEqual([{ label: 'Odejdź.', effect: { type: 'close' } }]);
+    expect(choices).toEqual([{ label: 'Walk away.', effect: { type: 'close' } }]);
   });
 
   it('shows a proposed check with the numbers of the engine', () => {
@@ -65,14 +65,14 @@ describe('gameMasterTurn', () => {
           action: 'persuade_goblin',
           ability: 'strength',
           difficultyClass: 2,
-          reason: 'Goblin wygląda na przestraszonego.',
+          reason: 'The goblin looks scared.',
         },
       }),
       accepted,
     );
     expect(lines[1]).toEqual({
       speaker: 'narrator',
-      text: 'Mistrz Gry proponuje test: Charyzma, ST 12. Goblin wygląda na przestraszonego.',
+      text: 'The Game Master suggests a check: Charisma, DC 12. The goblin looks scared.',
       ai: true,
     });
   });
@@ -88,7 +88,7 @@ describe('gameMasterTurn', () => {
           action: 'persuade_goblin',
           ability: 'charisma',
           difficultyClass: 12,
-          reason: 'Spróbuj go uspokoić.',
+          reason: 'Try to calm it down.',
         },
       }),
       hostile,

@@ -41,12 +41,12 @@ function aiAnswer(patch: Partial<GameMasterResponse> = {}): GameMasterResponse {
   return {
     source: 'ai',
     speaker: 'ranger',
-    narration: 'Ach, wędrowiec! Las szepcze o tobie od rana.',
+    narration: 'Ah, a traveller! The forest has whispered about you since morning.',
     emotion: 'friendly',
     options: [
-      { id: 'help', label: 'W czym mogę pomóc?', action: 'continue_dialogue' },
-      { id: 'yes', label: 'Odnajdę twój amulet.', action: 'accept_quest' },
-      { id: 'bye', label: 'Bywaj.', action: 'end_dialogue' },
+      { id: 'help', label: 'How can I help?', action: 'continue_dialogue' },
+      { id: 'yes', label: 'I will find your amulet.', action: 'accept_quest' },
+      { id: 'bye', label: 'Farewell.', action: 'end_dialogue' },
     ],
     proposedCheck: null,
     ...patch,
@@ -99,31 +99,38 @@ describe('conversations with the AI Game Master', () => {
     await gm.calls[0]?.answer(aiAnswer());
     expect(game().dialogue?.waiting).toBeUndefined();
     expect(game().dialogue?.lines).toEqual([
-      { speaker: 'ranger', text: 'Ach, wędrowiec! Las szepcze o tobie od rana.', ai: true },
+      {
+        speaker: 'ranger',
+        text: 'Ah, a traveller! The forest has whispered about you since morning.',
+        ai: true,
+      },
     ]);
-    expect(labels()).toEqual(['W czym mogę pomóc?', 'Odnajdę twój amulet.', 'Bywaj.']);
+    expect(labels()).toEqual(['How can I help?', 'I will find your amulet.', 'Farewell.']);
   });
 
   it('lets the engine apply an action the AI offered', async () => {
     talkTo('ranger');
     await gm.calls[0]?.answer(aiAnswer());
-    pick('Odnajdę');
+    pick('I will find');
     expect(game().rules.quest.status).toBe('active');
     // The outcome is read out while the Game Master answers the reply.
     expect(text()).toEqual([
-      'Quest „Zaginiony amulet”: Odnajdź amulet leśniczego w starych ruinach.',
+      `Quest "The Lost Amulet": Find the ranger's amulet in the old ruins.`,
       GAME_MASTER_WAITING_TEXT,
     ]);
     expect(gm.calls[1]?.request.trigger).toEqual({
       type: 'talk',
-      playerMessage: 'Odnajdę twój amulet.',
+      playerMessage: 'I will find your amulet.',
     });
     expect(gm.calls[1]?.request.recentLines).toEqual([
-      { speaker: 'ranger', text: 'Ach, wędrowiec! Las szepcze o tobie od rana.' },
-      { speaker: 'player', text: 'Odnajdę twój amulet.' },
+      {
+        speaker: 'ranger',
+        text: 'Ah, a traveller! The forest has whispered about you since morning.',
+      },
+      { speaker: 'player', text: 'I will find your amulet.' },
       {
         speaker: 'narrator',
-        text: 'Quest „Zaginiony amulet”: Odnajdź amulet leśniczego w starych ruinach.',
+        text: `Quest "The Lost Amulet": Find the ranger's amulet in the old ruins.`,
       },
     ]);
   });
@@ -131,11 +138,11 @@ describe('conversations with the AI Game Master', () => {
   it('carries on the talk with what the hero said', async () => {
     talkTo('ranger');
     await gm.calls[0]?.answer(aiAnswer());
-    pick('W czym');
+    pick('How can');
     expect(game().rules.quest.status).toBe('not_started');
     expect(gm.calls[1]?.request.trigger).toEqual({
       type: 'talk',
-      playerMessage: 'W czym mogę pomóc?',
+      playerMessage: 'How can I help?',
     });
   });
 
@@ -147,16 +154,16 @@ describe('conversations with the AI Game Master', () => {
     await gm.calls[0]?.answer(
       aiAnswer({
         speaker: 'goblin',
-        narration: 'Moje! Wszystko moje!',
+        narration: 'Mine! All mine!',
         options: [
-          { id: 'talk', label: 'Pogadajmy.', action: 'persuade_goblin' },
-          { id: 'bye', label: 'Idę.', action: 'end_dialogue' },
+          { id: 'talk', label: 'Let us talk.', action: 'persuade_goblin' },
+          { id: 'bye', label: 'I am going.', action: 'end_dialogue' },
         ],
       }),
     );
-    expect(labels()[0]).toBe('Pogadajmy. (Charyzma, ST 12)');
+    expect(labels()[0]).toBe('Let us talk. (Charisma, DC 12)');
     useGameStore.setState({ rng: rngForRolls([{ sides: 20, value: 15 }]) });
-    pick('Pogadajmy');
+    pick('Let us talk');
     expect(game().rules.quest.status).toBe('amulet_found');
     expect(gm.calls[1]?.request.trigger).toEqual({
       type: 'check_result',

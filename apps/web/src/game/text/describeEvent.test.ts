@@ -9,14 +9,14 @@ describe('describeEvent', () => {
   it('shows the whole sum of an ability check', () => {
     const check = resolveAbilityCheck(14, stats, 'charisma', 12);
     expect(describeEvent({ type: 'ability_check', purpose: 'persuade_goblin', check })).toBe(
-      'Perswazja (Charyzma): k20 14 +1 = 15 przeciw ST 12 — sukces',
+      'Persuasion (Charisma): d20 14 +1 = 15 against DC 12 — success',
     );
   });
 
   it('names critical results', () => {
     const check = resolveAbilityCheck(1, stats, 'dexterity', 13);
     expect(describeEvent({ type: 'ability_check', purpose: 'steal_amulet', check })).toBe(
-      'Kradzież (Zręczność): k20 1 +2 = 3 przeciw ST 13 — krytyczna porażka!',
+      'Theft (Dexterity): d20 1 +2 = 3 against DC 13 — critical failure!',
     );
   });
 
@@ -33,7 +33,7 @@ describe('describeEvent', () => {
       },
     };
     expect(describeEvent(event)).toBe(
-      'Atakujesz: k20 20 +2 = 22 przeciw KP 12 — krytyczne trafienie! Obrażenia: 2k6 3+5 +2 = 10. Goblin: 0/9 PŻ.',
+      'You attack: d20 20 +2 = 22 against AC 12 — critical hit! Damage: 2d6 3+5 +2 = 10. Goblin: 0/9 HP.',
     );
   });
 
@@ -49,7 +49,7 @@ describe('describeEvent', () => {
         targetHp: { current: 20, max: 20 },
       },
     };
-    expect(describeEvent(event)).toBe('Goblin atakuje: k20 5 +3 = 8 przeciw KP 12 — pudło.');
+    expect(describeEvent(event)).toBe('The goblin attacks: d20 5 +3 = 8 against AC 12 — miss.');
   });
 
   it('describes loot, coins, quest progress and refusals', () => {
@@ -61,22 +61,20 @@ describe('describeEvent', () => {
         { type: 'action_rejected', action: 'open_chest', reason: 'chest_already_opened' },
       ]),
     ).toEqual([
-      'Zdobywasz: Zioła ×2.',
-      'Zdobywasz 10 monet.',
-      'Quest „Zaginiony amulet”: Wróć z amuletem do leśniczego.',
-      'Skrzynia jest już pusta.',
+      'You get: Herbs ×2.',
+      'You get 10 coins.',
+      `Quest "The Lost Amulet": Bring the amulet back to the ranger.`,
+      'The chest is already empty.',
     ]);
   });
 });
 
 describe('coinsLabel', () => {
   it.each([
-    [0, '0 monet'],
-    [1, '1 moneta'],
-    [3, '3 monety'],
-    [5, '5 monet'],
-    [12, '12 monet'],
-    [22, '22 monety'],
+    [0, '0 coins'],
+    [1, '1 coin'],
+    [3, '3 coins'],
+    [22, '22 coins'],
   ])('%i → %s', (amount, label) => {
     expect(coinsLabel(amount)).toBe(label);
   });

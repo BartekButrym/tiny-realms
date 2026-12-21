@@ -46,14 +46,14 @@ export function turnRequest(
 export function goblinAiTurn(overrides: Partial<AiTurn> = {}): AiTurn {
   return {
     speaker: 'goblin',
-    narration: 'Moje! Błyszczące jest moje! Czego chcesz, duży człowieku?',
+    narration: 'Mine! Shiny is mine! What do you want, big human?',
     emotion: 'hostile',
     options: [
-      { label: 'Ten amulet należy do leśniczego. Oddaj go.', action: 'persuade_goblin' },
-      { label: 'Rzucam się na niego!', action: 'start_combat' },
-      { label: 'Odchodzę.', action: 'end_dialogue' },
+      { label: 'That amulet belongs to the ranger. Give it back.', action: 'persuade_goblin' },
+      { label: 'I charge at it!', action: 'start_combat' },
+      { label: 'I am leaving.', action: 'end_dialogue' },
     ],
-    proposedCheck: { action: 'persuade_goblin', reason: 'Goblin wygląda na przestraszonego.' },
+    proposedCheck: { action: 'persuade_goblin', reason: 'The goblin looks scared.' },
     ...overrides,
   };
 }

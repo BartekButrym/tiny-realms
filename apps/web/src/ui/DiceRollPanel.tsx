@@ -36,7 +36,7 @@ function RollMath({ roll }: { roll: RollDisplay }) {
       {roll.target && (
         <span className="dice-panel__target">
           {' '}
-          przeciw {roll.target.label} {roll.target.value}
+          against {roll.target.label} {roll.target.value}
         </span>
       )}
     </p>
@@ -76,7 +76,7 @@ export function DiceRollPanel() {
   const settled = phase === 'settled';
   const faces = settled ? roll.dice : tumblingFaces(roll, tick);
   const tone = settled ? roll.tone : 'rolling';
-  const next = remaining > 1 ? 'Następny rzut' : 'Dalej';
+  const next = remaining > 1 ? 'Next roll' : 'Continue';
 
   return (
     <section
@@ -96,7 +96,7 @@ export function DiceRollPanel() {
           <span
             key={index}
             className={`die die--${roll.die}${settled ? '' : ' die--rolling'}`}
-            aria-label={settled ? `${roll.die === 'd20' ? 'k20' : 'k6'}: ${face}` : undefined}
+            aria-label={settled ? `${roll.die}: ${face}` : undefined}
           >
             {face}
           </span>
@@ -109,17 +109,15 @@ export function DiceRollPanel() {
             <p className="dice-panel__verdict">{roll.verdict}</p>
           </>
         ) : (
-          <p className="dice-panel__rolling">Rzut…</p>
+          <p className="dice-panel__rolling">Rolling…</p>
         )}
       </div>
       <footer className="dice-panel__footer">
         <span className="dice-panel__count">
-          {remaining > 1
-            ? `Jeszcze ${remaining - 1} ${remaining - 1 === 1 ? 'rzut' : 'rzuty'}`
-            : ''}
+          {remaining > 1 ? `${remaining - 1} more ${remaining - 1 === 1 ? 'roll' : 'rolls'}` : ''}
         </span>
         <button type="button" className="dice-panel__next" onClick={advance}>
-          {settled ? next : 'Pokaż wynik'} <kbd>E</kbd>
+          {settled ? next : 'Show result'} <kbd>E</kbd>
         </button>
       </footer>
     </section>

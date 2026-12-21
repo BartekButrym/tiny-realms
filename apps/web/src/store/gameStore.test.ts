@@ -164,7 +164,7 @@ describe('useGameStore interactions', () => {
     }
     game().interact();
     expect(game().dialogue?.lineIndex).toBe(lineCount - 1);
-    choose('Może później');
+    choose('Maybe later');
     expect(game().dialogue).toBeNull();
     expect(game().rules.quest.status).toBe('not_started');
   });
@@ -210,57 +210,57 @@ describe('useGameStore with the engine', () => {
     talkTo('camp_chest');
     // Loot table row 2 of 3 (health potion), quantity 1.
     useGameStore.setState({ rng: () => 0.5 });
-    game().chooseOption(choiceLabels().findIndex((label) => label.startsWith('Otwórz')));
+    game().chooseOption(choiceLabels().findIndex((label) => label.startsWith('Open')));
     expect(game().rules.chest.opened).toBe(true);
     expect(game().rules.player.inventory).toEqual([{ id: 'health_potion', quantity: 1 }]);
-    expect(dialogueText()).toContain('Zdobywasz: Mikstura lecząca ×1.');
+    expect(dialogueText()).toContain('You get: Healing potion ×1.');
     skipToChoices();
-    expect(choiceLabels()).toEqual(['Odejdź.']);
+    expect(choiceLabels()).toEqual(['Walk away.']);
   });
 
   it('path 1: persuasion, then the ranger takes the amulet back', () => {
     talkTo('ranger');
-    choose('Pomogę ci');
+    choose('I will help you');
     expect(game().rules.quest.status).toBe('active');
     game().closeDialogue();
 
     talkTo('goblin');
     expect(choiceLabels()).toEqual([
-      'Spróbuj przekonać goblina, by oddał amulet. (Charyzma, ST 12)',
-      'Spróbuj niepostrzeżenie zabrać amulet. (Zręczność, ST 13)',
-      'Zaatakuj goblina.',
-      'Odejdź.',
+      'Try to persuade the goblin to give the amulet back. (Charisma, DC 12)',
+      'Try to take the amulet unseen. (Dexterity, DC 13)',
+      'Attack the goblin.',
+      'Walk away.',
     ]);
-    pick('Spróbuj przekonać', [d20(15)]);
+    pick('Try to persuade', [d20(15)]);
     expect(game().pendingRolls).toEqual([
-      expect.objectContaining({ title: 'Perswazja', dice: [15], total: 16, verdict: 'Sukces' }),
+      expect.objectContaining({ title: 'Persuasion', dice: [15], total: 16, verdict: 'Success' }),
     ]);
-    expect(dialogueText()).not.toContain('k20');
+    expect(dialogueText()).not.toContain('d20');
     skipToChoices();
     expect(game().eventLog.map((entry) => entry.text)).toContain(
-      'Perswazja (Charyzma): k20 15 +1 = 16 przeciw ST 12 — sukces',
+      'Persuasion (Charisma): d20 15 +1 = 16 against DC 12 — success',
     );
     expect(game().rules.quest.status).toBe('amulet_found');
     expect(game().rules.goblin.alive).toBe(true);
     game().closeDialogue();
 
     talkTo('ranger');
-    choose('Oto twój amulet');
+    choose('Here is your amulet');
     expect(game().rules.quest.status).toBe('completed');
     expect(game().rules.player.coins).toBe(10);
     expect(game().eventLog.map((entry) => entry.text)).toContain(
-      'Quest „Zaginiony amulet”: Ukończony: leśniczy odzyskał amulet.',
+      `Quest "The Lost Amulet": Completed: the ranger has the amulet back.`,
     );
   });
 
   it('path 2: a failed theft starts a fight that cannot be walked away from', () => {
     talkTo('goblin');
-    choose('Spróbuj niepostrzeżenie', [d20(5)]);
+    choose('Try to take the amulet unseen', [d20(5)]);
     expect(game().rules.combat).not.toBeNull();
     // The combat panel replaces the conversation.
     expect(game().dialogue).toBeNull();
-    expect(game().combatNote).toContain('Goblin przyłapuje cię na gorącym uczynku. Walka!');
-    expect(choiceLabels()).toEqual(['Atak', 'Ucieczka']);
+    expect(game().combatNote).toContain('The goblin catches you red-handed. Fight!');
+    expect(choiceLabels()).toEqual(['Attack', 'Flee']);
     game().closeDialogue();
     game().advanceDialogue();
     expect(game().rules.combat).not.toBeNull();
@@ -271,11 +271,11 @@ describe('useGameStore with the engine', () => {
 
   it('a successful escape ends the fight and lets the hero walk on', () => {
     talkTo('goblin');
-    choose('Zaatakuj');
-    choose('Ucieczka', [d20(15)]);
+    choose('Attack the goblin');
+    choose('Flee', [d20(15)]);
     expect(game().rules.combat).toBeNull();
     expect(game().combatResult).toBe('fled');
-    expect(choiceLabels()).toEqual(['Dalej']);
+    expect(choiceLabels()).toEqual(['Continue']);
     game().interact(); // E leaves the result screen
     expect(game().combatResult).toBeNull();
     expect(isCombatShown(game())).toBe(false);
@@ -284,16 +284,16 @@ describe('useGameStore with the engine', () => {
 
   it('path 3: a won fight leaves the goblin behind, no longer in the way', () => {
     talkTo('goblin');
-    choose('Zaatakuj');
+    choose('Attack the goblin');
     // Two hits of 6 + 2 against 9 HP: the goblin falls in the second round.
-    choose('Atak', [d20(18), d6(6), d20(2)]);
+    choose('Attack', [d20(18), d6(6), d20(2)]);
     expect(game().rules.combat?.round).toBe(2);
-    choose('Atak', [d20(18), d6(6)]);
+    choose('Attack', [d20(18), d6(6)]);
     expect(game().rules.goblin.alive).toBe(false);
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
     expect(game().combatResult).toBe('victory');
-    expect(game().combatNote).toContain('Zdobywasz: Amulet leśniczego ×1.');
-    choose('Dalej');
+    expect(game().combatNote).toContain("You get: Ranger's amulet ×1.");
+    choose('Continue');
     expect(isCombatShown(game())).toBe(false);
     expect(game().nearbyInteractableId).toBeNull();
     game().interact();
@@ -305,16 +305,16 @@ describe('useGameStore with the engine', () => {
       rules: { ...game().rules, player: { ...game().rules.player, hp: { current: 1, max: 20 } } },
     });
     talkTo('goblin');
-    choose('Zaatakuj');
-    choose('Atak', [d20(2), d20(19), d6(4)]);
+    choose('Attack the goblin');
+    choose('Attack', [d20(2), d20(19), d6(4)]);
     expect(game().rules.player.hp.current).toBe(0);
     expect(game().combatResult).toBe('defeat');
-    expect(choiceLabels()).toEqual(['Zacznij od nowa']);
+    expect(choiceLabels()).toEqual(['Start over']);
     // Neither E nor Escape gets past a defeat.
     game().interact();
     game().closeDialogue();
     expect(game().combatResult).toBe('defeat');
-    choose('Zacznij od nowa');
+    choose('Start over');
     expect(isCombatShown(game())).toBe(false);
     expect(game().rules.player.hp).toEqual({ current: 20, max: 20 });
     expect(game().player.position).toEqual(PLAYER_SPAWN);
@@ -337,7 +337,9 @@ describe('useGameStore with the engine', () => {
     game().skipRolls();
     expect(game().rules.player.hp.current).toBe(16);
     expect(game().rules.player.inventory).toEqual([]);
-    expect(game().eventLog.at(-1)?.text).toBe('Wypijasz miksturę: k6 4 +2 = 6 PŻ. Zdrowie: 16/20.');
+    expect(game().eventLog.at(-1)?.text).toBe(
+      'You drink the potion: d6 4 +2 = 6 HP. Health: 16/20.',
+    );
   });
 });
 
@@ -348,17 +350,17 @@ describe('useGameStore dice panel', () => {
 
   function attackGoblin() {
     talkTo('goblin');
-    choose('Zaatakuj');
+    choose('Attack the goblin');
     // Hero hits for 4 + 2, the goblin misses.
-    pick('Atak', [d20(15), d6(4), d20(3)]);
+    pick('Attack', [d20(15), d6(4), d20(3)]);
   }
 
   it('queues every roll of an action in order', () => {
     attackGoblin();
     expect(game().pendingRolls.map((roll) => roll.title)).toEqual([
-      'Twój atak',
-      'Obrażenia',
-      'Atak goblina',
+      'Your attack',
+      'Damage',
+      "Goblin's attack",
     ]);
     expect(game().rollPhase).toBe('rolling');
   });
@@ -371,7 +373,7 @@ describe('useGameStore dice panel', () => {
     expect(game().pendingRolls[0]).toBe(first);
     game().interact();
     expect(game().rollPhase).toBe('rolling');
-    expect(game().pendingRolls.map((roll) => roll.title)).toEqual(['Obrażenia', 'Atak goblina']);
+    expect(game().pendingRolls.map((roll) => roll.title)).toEqual(['Damage', "Goblin's attack"]);
   });
 
   it('holds the HUD state and the log back until the rolls have been seen', () => {
@@ -380,12 +382,12 @@ describe('useGameStore dice panel', () => {
     expect(rules.goblin.hp.current).toBe(3);
     expect(shownRules.goblin.hp.current).toBe(9);
     expect(game().eventLog.map((entry) => entry.text)).not.toContain(
-      expect.stringContaining('Atakujesz'),
+      expect.stringContaining('You attack'),
     );
     game().skipRolls();
     expect(game().shownRules).toBe(game().rules);
     expect(game().eventLog.map((entry) => entry.text)).toContainEqual(
-      expect.stringContaining('Atakujesz: k20 15 +2 = 17'),
+      expect.stringContaining('You attack: d20 15 +2 = 17'),
     );
   });
 
@@ -431,7 +433,7 @@ describe('useGameStore dice panel', () => {
     });
     game().applyItem('health_potion');
     expect(game().pendingRolls).toEqual([
-      expect.objectContaining({ title: 'Mikstura lecząca', dice: [5], total: 7 }),
+      expect.objectContaining({ title: 'Healing potion', dice: [5], total: 7 }),
     ]);
     const before = game().player;
     game().movePlayer({ x: 1, z: 0 }, 0.1);
@@ -443,7 +445,7 @@ describe('useGameStore dice panel', () => {
 
   it('has no rolls for actions without dice', () => {
     talkTo('ranger');
-    choose('Pomogę ci');
+    choose('I will help you');
     expect(game().pendingRolls).toEqual([]);
     expect(game().shownEvents?.events).toEqual([
       { type: 'quest_status_changed', from: 'not_started', to: 'active' },

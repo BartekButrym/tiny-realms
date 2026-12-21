@@ -22,7 +22,7 @@ export type CombatChoiceEffect =
 
 export type CombatChoice = {
   readonly label: string;
-  /** The dice behind the option: "k20 +2 przeciw KP 12 · obrażenia k6 +2". */
+  /** The dice behind the option: "d20 +2 against AC 12 · damage d6 +2". */
   readonly detail: string | null;
   readonly effect: CombatChoiceEffect;
 };
@@ -35,16 +35,16 @@ export type CombatantCard = {
 };
 
 export const COMBAT_RESULT_TITLES: Readonly<Record<CombatEndReason, string>> = {
-  victory: 'Zwycięstwo!',
-  fled: 'Udało ci się uciec',
-  defeat: 'Porażka',
+  victory: 'Victory!',
+  fled: 'You got away',
+  defeat: 'Defeat',
 };
 
 export function combatantCards(state: GameState): readonly CombatantCard[] {
   return [
     {
       id: 'player',
-      name: 'Ty',
+      name: 'You',
       hp: state.player.hp,
       armorClass: playerCombatant(state).armorClass,
     },
@@ -61,7 +61,7 @@ function attackDetail(state: GameState): string {
   const hero = playerCombatant(state);
   const toHit = hero.attackModifiers.reduce((sum, modifier) => sum + modifier.value, 0);
   const damage = hero.damageModifier === 0 ? '' : ` ${signed(hero.damageModifier)}`;
-  return `k20 ${signed(toHit)} przeciw KP ${goblinCombatant(state).armorClass} · obrażenia k6${damage}`;
+  return `d20 ${signed(toHit)} against AC ${goblinCombatant(state).armorClass} · damage d6${damage}`;
 }
 
 /**
@@ -73,22 +73,22 @@ export function combatChoices(
   result: CombatEndReason | null,
 ): readonly CombatChoice[] {
   if (result === 'defeat') {
-    return [{ label: 'Zacznij od nowa', detail: null, effect: { type: 'restart' } }];
+    return [{ label: 'Start over', detail: null, effect: { type: 'restart' } }];
   }
-  if (result !== null) return [{ label: 'Dalej', detail: null, effect: { type: 'dismiss' } }];
+  if (result !== null) return [{ label: 'Continue', detail: null, effect: { type: 'dismiss' } }];
 
   const choices: CombatChoice[] = [];
   if (isActionAllowed(state, { type: 'attack' })) {
     choices.push({
-      label: 'Atak',
+      label: 'Attack',
       detail: attackDetail(state),
       effect: { type: 'action', action: { type: 'attack' } },
     });
   }
   if (isActionAllowed(state, { type: 'flee' })) {
     choices.push({
-      label: 'Ucieczka',
-      detail: `${ABILITY_NAMES.dexterity}, ST ${FLEE_DIFFICULTY_CLASS}`,
+      label: 'Flee',
+      detail: `${ABILITY_NAMES.dexterity}, DC ${FLEE_DIFFICULTY_CLASS}`,
       effect: { type: 'action', action: { type: 'flee' } },
     });
   }

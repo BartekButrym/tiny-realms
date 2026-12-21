@@ -15,8 +15,8 @@ describe('AdventureScreen', () => {
     useGameStore.setState({ started: false });
     render(<AdventureScreen />);
     expect(screen.getByRole('heading', { name: 'Tiny Realms' })).toBeInTheDocument();
-    expect(screen.getByText(/zgubił rodzinny amulet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Rozpocznij przygodę/ }));
+    expect(screen.getByText(/lost a family amulet/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Start the adventure/ }));
     expect(useGameStore.getState().started).toBe(true);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -26,8 +26,8 @@ describe('AdventureScreen', () => {
     const completed = { ...rules, quest: { ...rules.quest, status: 'completed' as const } };
     useGameStore.setState({ rules: completed, shownRules: completed });
     render(<AdventureScreen />);
-    expect(screen.getByRole('heading', { name: /Quest ukończony/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Zostań w lesie/ }));
+    expect(screen.getByRole('heading', { name: /Quest completed/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Stay in the forest/ }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

@@ -1,35 +1,35 @@
 import type { Ability, CheckOutcome, ItemId, QuestStatus } from '@tiny-realms/engine';
 
-/** Polish names of game terms shown in the HUD, the dialogue and the event log. */
+/** English names of game terms shown in the HUD, the dialogue and the event log. */
 
 export const ABILITY_NAMES: Readonly<Record<Ability, string>> = {
-  strength: 'Siła',
-  dexterity: 'Zręczność',
-  charisma: 'Charyzma',
-  constitution: 'Kondycja',
+  strength: 'Strength',
+  dexterity: 'Dexterity',
+  charisma: 'Charisma',
+  constitution: 'Constitution',
 };
 
 export const ITEM_NAMES: Readonly<Record<ItemId, string>> = {
-  ranger_amulet: 'Amulet leśniczego',
-  health_potion: 'Mikstura lecząca',
-  herbs: 'Zioła',
+  ranger_amulet: "Ranger's amulet",
+  health_potion: 'Healing potion',
+  herbs: 'Herbs',
 };
 
-export const QUEST_TITLE = 'Zaginiony amulet';
+export const QUEST_TITLE = 'The Lost Amulet';
 
 /** What the quest log says to do next in each quest status. */
 export const QUEST_STATUS_TEXT: Readonly<Record<QuestStatus, string>> = {
-  not_started: 'Porozmawiaj z leśniczym przy obozie.',
-  active: 'Odnajdź amulet leśniczego w starych ruinach.',
-  amulet_found: 'Wróć z amuletem do leśniczego.',
-  completed: 'Ukończony: leśniczy odzyskał amulet.',
+  not_started: 'Talk to the ranger at the camp.',
+  active: "Find the ranger's amulet in the old ruins.",
+  amulet_found: 'Bring the amulet back to the ranger.',
+  completed: 'Completed: the ranger has the amulet back.',
 };
 
 export const OUTCOME_NAMES: Readonly<Record<CheckOutcome, string>> = {
-  critical_success: 'krytyczny sukces!',
-  success: 'sukces',
-  failure: 'porażka',
-  critical_failure: 'krytyczna porażka!',
+  critical_success: 'critical success!',
+  success: 'success',
+  failure: 'failure',
+  critical_failure: 'critical failure!',
 };
 
 /** "+2", "0", "-1": a modifier as the roll breakdown shows it. */
@@ -37,12 +37,7 @@ export function signed(value: number): string {
   return value >= 0 ? `+${value}` : String(value);
 }
 
-/** Polish plural of "moneta": 1 moneta, 2–4 monety, 5–21 monet, 22–24 monety… */
+/** "1 coin", "10 coins". */
 export function coinsLabel(amount: number): string {
-  const lastTwo = Math.abs(amount) % 100;
-  const last = lastTwo % 10;
-  let word = 'monet';
-  if (amount === 1) word = 'moneta';
-  else if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) word = 'monety';
-  return `${amount} ${word}`;
+  return `${amount} ${amount === 1 ? 'coin' : 'coins'}`;
 }

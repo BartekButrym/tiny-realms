@@ -14,11 +14,11 @@ import { finalizeTurn, type DraftOption, type DraftTurn } from './sanitize';
  */
 
 const ACTION_LABELS: Readonly<Record<GameMasterEngineAction, string>> = {
-  accept_quest: 'Pomogę ci odnaleźć amulet.',
-  return_amulet: 'Oto twój amulet.',
-  persuade_goblin: 'Spróbuj przekonać goblina, by oddał amulet.',
-  steal_amulet: 'Spróbuj niepostrzeżenie zabrać amulet.',
-  start_combat: 'Zaatakuj goblina.',
+  accept_quest: 'I will help you find the amulet.',
+  return_amulet: 'Here is your amulet.',
+  persuade_goblin: 'Try to persuade the goblin to give the amulet back.',
+  steal_amulet: 'Try to take the amulet unseen.',
+  start_combat: 'Attack the goblin.',
 };
 
 function actionOption(action: GameMasterEngineAction): DraftOption {
@@ -37,8 +37,8 @@ function rangerTurn(request: GameMasterTurnRequest): DraftTurn {
         speaker: 'ranger',
         emotion: 'neutral',
         narration:
-          'Witaj, wędrowcze. Podczas patrolu zgubiłem rodzinny amulet. Ostatni raz miałem go przy starych ruinach, na końcu ścieżki. Uważaj, kręci się tam goblin.',
-        options: [actionOption('accept_quest'), end('Może później.')],
+          'Greetings, traveller. On my patrol I lost my family amulet. The last time I had it was by the old ruins, at the end of the path. Be careful, a goblin prowls there.',
+        options: [actionOption('accept_quest'), end('Maybe later.')],
         proposedCheck: null,
       };
     case 'active':
@@ -46,24 +46,24 @@ function rangerTurn(request: GameMasterTurnRequest): DraftTurn {
         speaker: 'ranger',
         emotion: 'neutral',
         narration:
-          'Amulet musi być gdzieś przy starych ruinach. Idź ścieżką w głąb lasu i miej oczy dookoła głowy.',
-        options: [end('Ruszam w drogę.')],
+          'The amulet must be somewhere by the old ruins. Follow the path deeper into the forest and keep your eyes open.',
+        options: [end('I am on my way.')],
         proposedCheck: null,
       };
     case 'amulet_found':
       return {
         speaker: 'ranger',
         emotion: 'friendly',
-        narration: 'Czy to… mój amulet? Nie wierzę, że go odnalazłeś!',
-        options: [actionOption('return_amulet'), end('Jeszcze chwilę.')],
+        narration: 'Is that… my amulet? I cannot believe you found it!',
+        options: [actionOption('return_amulet'), end('Not just yet.')],
         proposedCheck: null,
       };
     case 'completed':
       return {
         speaker: 'ranger',
         emotion: 'friendly',
-        narration: 'Jeszcze raz dziękuję. Ten las jest dziś odrobinę jaśniejszy dzięki tobie.',
-        options: [end('Bywaj.')],
+        narration: 'Thank you once again. The forest is a little brighter today thanks to you.',
+        options: [end('Farewell.')],
         proposedCheck: null,
       };
   }
@@ -74,13 +74,13 @@ const CHECK_NARRATION: Readonly<
 > = {
   persuade_goblin: {
     success:
-      'Goblin waha się, po czym z ociąganiem wciska ci amulet w dłoń. — Weź. Tylko nie mów nikomu!',
-    failure: 'Goblin jeży się i szczerzy zęby. — Kłamiesz! Wynocha z moich ruin!',
+      'The goblin hesitates, then reluctantly presses the amulet into your hand. "Take it. Just do not tell anyone!"',
+    failure: 'The goblin bristles and bares its teeth. "Liar! Get out of my ruins!"',
   },
   steal_amulet: {
-    success: 'Twoje palce zamykają się na łańcuszku. Goblin niczego nie zauważył.',
+    success: 'Your fingers close around the chain. The goblin noticed nothing.',
     failure:
-      'Gałązka trzaska pod twoją stopą. Goblin odwraca się z wrzaskiem i rzuca się na ciebie!',
+      'A twig snaps under your foot. The goblin spins around with a shriek and lunges at you!',
   },
 };
 
@@ -92,9 +92,9 @@ function checkResultTurn(request: GameMasterTurnRequest, check: CheckResult): Dr
     emotion: success ? (check.action === 'persuade_goblin' ? 'friendly' : 'neutral') : 'hostile',
     narration:
       startedFight && check.action === 'persuade_goblin'
-        ? 'Goblin wrzeszczy ze złości i rzuca się na ciebie z pazurami!'
+        ? 'The goblin screams with rage and lunges at you, claws out!'
         : CHECK_NARRATION[check.action][success ? 'success' : 'failure'],
-    options: [end(startedFight ? 'Do walki!' : 'Dalej.')],
+    options: [end(startedFight ? 'To arms!' : 'Continue.')],
     proposedCheck: null,
   };
 }
@@ -108,8 +108,8 @@ function goblinTurn(request: GameMasterTurnRequest): DraftTurn {
     return {
       speaker: 'narrator',
       emotion: 'neutral',
-      narration: 'Goblin leży bez ruchu wśród kamieni ruin.',
-      options: [end('Odejdź.')],
+      narration: 'The goblin lies still among the stones of the ruins.',
+      options: [end('Walk away.')],
       proposedCheck: null,
     };
   }
@@ -117,8 +117,8 @@ function goblinTurn(request: GameMasterTurnRequest): DraftTurn {
     return {
       speaker: 'goblin',
       emotion: goblin.disposition === 'hostile' ? 'hostile' : 'afraid',
-      narration: 'Nic już nie mam! Nic błyszczącego! Zostaw mnie w spokoju!',
-      options: [end('Odejdź.')],
+      narration: 'I have nothing left! Nothing shiny! Leave me alone!',
+      options: [end('Walk away.')],
       proposedCheck: null,
     };
   }
@@ -126,8 +126,8 @@ function goblinTurn(request: GameMasterTurnRequest): DraftTurn {
     return {
       speaker: 'goblin',
       emotion: 'hostile',
-      narration: 'Grrr! Już raz mnie oszukać chciałeś! Precz, bo pogryzę!',
-      options: [...goblinOptions, end('Wycofaj się.')],
+      narration: 'Grrr! You tried to trick me once already! Away, or I bite!',
+      options: [...goblinOptions, end('Back away.')],
       proposedCheck: null,
     };
   }
@@ -135,8 +135,8 @@ function goblinTurn(request: GameMasterTurnRequest): DraftTurn {
     speaker: 'goblin',
     emotion: 'neutral',
     narration:
-      'Stój! To moje ruiny. Moje kamienie, moje skarby! Nic tu nie ma, nic błyszczącego. Wcale!',
-    options: [...goblinOptions, end('Odejdź.')],
+      'Stop! These are my ruins. My stones, my treasures! Nothing here, nothing shiny. Not at all!',
+    options: [...goblinOptions, end('Walk away.')],
     proposedCheck: null,
   };
 }

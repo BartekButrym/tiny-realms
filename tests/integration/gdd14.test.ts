@@ -22,25 +22,25 @@ const ranger = {
   greets: aiTurn({
     speaker: 'ranger',
     emotion: 'afraid',
-    narration: 'Wędrowcze! Goblin z ruin porwał mój rodzinny amulet.',
-    options: [{ label: 'Pomogę ci go odzyskać.', action: 'accept_quest' }],
+    narration: 'Traveller! A goblin from the ruins took my family amulet.',
+    options: [{ label: 'I will help you get it back.', action: 'accept_quest' }],
   }),
   thanks: aiTurn({
     speaker: 'ranger',
     emotion: 'friendly',
-    narration: 'Dziękuję. Idź ścieżką do ruin i uważaj na siebie.',
+    narration: 'Thank you. Follow the path to the ruins and take care.',
     options: [{ label: 'Ruszam.', action: 'end_dialogue' }],
   }),
   awaitsAmulet: aiTurn({
     speaker: 'ranger',
-    narration: 'Czy to… mój amulet?',
-    options: [{ label: 'Oto twój amulet.', action: 'return_amulet' }],
+    narration: 'Is that… my amulet?',
+    options: [{ label: 'Here is your amulet.', action: 'return_amulet' }],
   }),
   rewards: aiTurn({
     speaker: 'ranger',
     emotion: 'friendly',
-    narration: 'Nie wiem, jak ci dziękować. Weź te monety.',
-    options: [{ label: 'Bywaj.', action: 'end_dialogue' }],
+    narration: 'I do not know how to thank you. Take these coins.',
+    options: [{ label: 'Farewell.', action: 'end_dialogue' }],
   }),
 };
 
@@ -52,37 +52,39 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
       aiTurn({
         speaker: 'goblin',
         emotion: 'hostile',
-        narration: 'Moje! Wszystko w tych ruinach jest moje!',
+        narration: 'Mine! Everything in these ruins is mine!',
         options: [
-          { label: 'Oddaj amulet, a nikt nie ucierpi.', action: 'persuade_goblin' },
-          { label: 'Odchodzę.', action: 'end_dialogue' },
+          { label: 'Hand over the amulet and nobody gets hurt.', action: 'persuade_goblin' },
+          { label: 'I am leaving.', action: 'end_dialogue' },
         ],
-        proposedCheck: { action: 'persuade_goblin', reason: 'Goblin boi się kłopotów.' },
+        proposedCheck: { action: 'persuade_goblin', reason: 'The goblin is afraid of trouble.' },
       }),
       aiTurn({
         speaker: 'goblin',
         emotion: 'afraid',
-        narration: 'Dobrze, dobrze! Bierz błyskotkę i idź sobie!',
-        options: [{ label: 'Dziękuję.', action: 'end_dialogue' }],
+        narration: 'Fine, fine! Take the trinket and go away!',
+        options: [{ label: 'Thank you.', action: 'end_dialogue' }],
       }),
     ]);
 
     await talkTo('ranger');
-    expect(dialogueText()).toContain('Goblin z ruin porwał mój rodzinny amulet.');
-    await choose('Pomogę ci');
+    expect(dialogueText()).toContain('A goblin from the ruins took my family amulet.');
+    await choose('I will help you');
     expect(game().rules.quest.status).toBe('active');
 
     await talkTo('goblin');
     // The proposal is the model's; the ability and the DC are the engine's.
-    expect(dialogueText()).toContain('Moje! Wszystko w tych ruinach jest moje!');
+    expect(dialogueText()).toContain('Mine! Everything in these ruins is mine!');
     expect(dialogueText()).toContain(
-      'Mistrz Gry proponuje test: Charyzma, ST 12. Goblin boi się kłopotów.',
+      'The Game Master suggests a check: Charisma, DC 12. The goblin is afraid of trouble.',
     );
-    expect(choiceLabels()).toContain('Oddaj amulet, a nikt nie ucierpi. (Charyzma, ST 12)');
+    expect(choiceLabels()).toContain(
+      'Hand over the amulet and nobody gets hurt. (Charisma, DC 12)',
+    );
     // Only the engine changes state: a proposal alone does nothing.
     expect(game().rules.goblin.hasAmulet).toBe(true);
 
-    await choose('Oddaj amulet', [d20(15)]);
+    await choose('Hand over the amulet', [d20(15)]);
     // The engine rolled; the Game Master got the exact numbers to narrate.
     const sent = backend.requests.at(-1);
     expect(sent?.npcId).toBe('goblin');
@@ -95,7 +97,7 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
     expect(check.total).toBe(check.natural + check.modifierTotal);
     expect(check.outcome).toBe('success');
 
-    expect(dialogueText()).toContain('Dobrze, dobrze! Bierz błyskotkę i idź sobie!');
+    expect(dialogueText()).toContain('Fine, fine! Take the trinket and go away!');
     expect(game().rules.goblin.disposition).toBe('friendly');
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
     expect(game().rules.quest.status).toBe('amulet_found');
@@ -111,38 +113,38 @@ describe('GDD 14: goblin → fight → amulet → back to the ranger', () => {
       aiTurn({
         speaker: 'goblin',
         emotion: 'hostile',
-        narration: 'Grrr! Precz od moich skarbów!',
-        options: [{ label: 'Dobądź miecza!', action: 'start_combat' }],
+        narration: 'Grrr! Away from my treasures!',
+        options: [{ label: 'Draw your sword!', action: 'start_combat' }],
       }),
       ranger.awaitsAmulet,
       ranger.rewards,
     ]);
 
     await talkTo('ranger');
-    await choose('Pomogę ci');
+    await choose('I will help you');
     await talkTo('goblin');
-    await choose('Dobądź miecza');
+    await choose('Draw your sword');
     // The fight belongs to the engine and the combat panel, not to the Game Master.
     expect(game().dialogue).toBeNull();
-    expect(choiceLabels()).toEqual(['Atak', 'Ucieczka']);
+    expect(choiceLabels()).toEqual(['Attack', 'Flee']);
 
     // Two hits of 6 + 2 against 9 HP; the goblin misses once in between.
-    await choose('Atak', [d20(18), d6(6), d20(2)]);
-    await choose('Atak', [d20(18), d6(6)]);
+    await choose('Attack', [d20(18), d6(6), d20(2)]);
+    await choose('Attack', [d20(18), d6(6)]);
     expect(game().combatResult).toBe('victory');
     expect(game().rules.goblin.alive).toBe(false);
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
-    await choose('Dalej');
+    await choose('Continue');
 
     await talkTo('ranger');
     const asked = backend.requests.at(-1);
     expect(asked?.context.quest.status).toBe('amulet_found');
     expect(asked?.context.availableActions.map((a) => a.action)).toContain('return_amulet');
-    await choose('Oto twój amulet');
+    await choose('Here is your amulet');
     expect(game().rules.quest.status).toBe('completed');
     expect(game().rules.player.inventory).toEqual([]);
     expect(game().rules.player.coins).toBeGreaterThan(0);
-    expect(dialogueText()).toContain('Nie wiem, jak ci dziękować.');
+    expect(dialogueText()).toContain('I do not know how to thank you.');
 
     game().closeDialogue();
     expect(screenShown(game())).toBe('ending');
@@ -165,19 +167,19 @@ describe('GDD 14: model failure → fallback → the adventure goes on', () => {
     ]);
 
     await talkTo('ranger');
-    expect(dialogueText()).toContain('Witaj, wędrowcze');
-    expect(choiceLabels()).toContain('Pomogę ci odnaleźć amulet.');
-    await choose('Pomogę ci');
+    expect(dialogueText()).toContain('Greetings, traveller');
+    expect(choiceLabels()).toContain('I will help you find the amulet.');
+    await choose('I will help you');
     expect(game().rules.quest.status).toBe('active');
     expect(game().rules.player.coins).toBe(0);
     expect(game().dialogue?.lines.some((line) => line.ai)).toBe(false);
 
     await talkTo('goblin');
-    await choose('Spróbuj niepostrzeżenie', [d20(18)]);
+    await choose('Try to take the amulet unseen', [d20(18)]);
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
 
     await talkTo('ranger');
-    await choose('Oto twój amulet');
+    await choose('Here is your amulet');
     expect(game().rules.quest.status).toBe('completed');
     // The server asked the model each time and answered with the fallback.
     expect(backend.modelCalls()).toBe(backend.requests.length);
@@ -191,11 +193,11 @@ describe('GDD 14: model failure → fallback → the adventure goes on', () => {
     });
 
     await talkTo('ranger');
-    await choose('Pomogę ci');
+    await choose('I will help you');
     await talkTo('goblin');
-    await choose('Spróbuj przekonać', [d20(20)]);
+    await choose('Try to persuade', [d20(20)]);
     await talkTo('ranger');
-    await choose('Oto twój amulet');
+    await choose('Here is your amulet');
     expect(game().rules.quest.status).toBe('completed');
   });
 });

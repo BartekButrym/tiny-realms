@@ -16,9 +16,9 @@ export function SoundToggles() {
   };
 
   return (
-    <div className="sound-toggles" role="group" aria-label="Dźwięk">
+    <div className="sound-toggles" role="group" aria-label="Sound">
       <button type="button" className="sound-toggle" aria-pressed={sfx} onClick={onClick('sfx')}>
-        Dźwięki: {sfx ? 'wł.' : 'wył.'}
+        Sounds: {sfx ? 'on' : 'off'}
       </button>
       <button
         type="button"
@@ -26,7 +26,7 @@ export function SoundToggles() {
         aria-pressed={music}
         onClick={onClick('music')}
       >
-        Muzyka: {music ? 'wł.' : 'wył.'}
+        Music: {music ? 'on' : 'off'}
       </button>
     </div>
   );

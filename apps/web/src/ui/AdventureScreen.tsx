@@ -25,7 +25,7 @@ export function AdventureScreen() {
               {line}
             </p>
           ))}
-          <dl className="screen__controls" aria-label="Sterowanie">
+          <dl className="screen__controls" aria-label="Controls">
             {TITLE_TEXT.controls.map(([keys, action]) => (
               <div key={keys} className="screen__control">
                 <dt>
@@ -62,7 +62,7 @@ export function AdventureScreen() {
               {line}
             </p>
           ))}
-          <ol className="screen__choices" aria-label="Co dalej">
+          <ol className="screen__choices" aria-label="What next">
             {ENDING_CHOICES.map((choice, index) => (
               <li key={choice.label}>
                 <button type="button" className="screen__choice" onClick={() => choose(index)}>

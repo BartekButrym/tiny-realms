@@ -32,7 +32,7 @@ export function DialogueBox() {
         <h2 id="dialogue-speaker" className="dialogue__speaker">
           {title}
           {line.ai && (
-            <span className="dialogue__ai" title="Kwestię napisał Mistrz Gry (AI)">
+            <span className="dialogue__ai" title="Written by the Game Master (AI)">
               AI
             </span>
           )}
@@ -41,8 +41,8 @@ export function DialogueBox() {
           type="button"
           className="dialogue__close"
           onClick={close}
-          aria-label="Zamknij rozmowę"
-          title="Zamknij (Esc)"
+          aria-label="Close the conversation"
+          title="Close (Esc)"
         >
           ×
         </button>
@@ -63,7 +63,7 @@ export function DialogueBox() {
         </p>
       )}
       {choosing ? (
-        <ol className="dialogue__choices" aria-label="Odpowiedzi">
+        <ol className="dialogue__choices" aria-label="Replies">
           {dialogue.choices.map((choice, index) => (
             <li key={`${dialogue.lineIndex}-${index}`}>
               <button type="button" className="dialogue__choice" onClick={() => choose(index)}>
@@ -76,11 +76,11 @@ export function DialogueBox() {
         <footer className="dialogue__footer">
           <span className="dialogue__progress">
             {thinking
-              ? 'Mistrz Gry się zastanawia…'
+              ? 'The Game Master is thinking…'
               : `${dialogue.lineIndex + 1} / ${dialogue.lines.length}`}
           </span>
           <button type="button" className="dialogue__next" onClick={advance}>
-            {thinking ? 'Pomiń' : last ? 'Zakończ' : 'Dalej'} <kbd>E</kbd>
+            {thinking ? 'Skip' : last ? 'End' : 'Continue'} <kbd>E</kbd>
           </button>
         </footer>
       )}

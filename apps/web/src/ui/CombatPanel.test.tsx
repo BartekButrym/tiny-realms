@@ -14,7 +14,7 @@ function startFight() {
     useGameStore.setState({
       rules: fighting,
       shownRules: fighting,
-      combatNote: ['Dobywasz broni. Zaczyna się walka!'],
+      combatNote: ['You draw your weapon. The fight begins!'],
     }),
   );
 }
@@ -30,20 +30,20 @@ describe('CombatPanel', () => {
   it('shows both sides, the round and the actions with their dice', () => {
     render(<CombatPanel />);
     startFight();
-    const panel = screen.getByRole('dialog', { name: 'Walka z goblinem' });
+    const panel = screen.getByRole('dialog', { name: 'Fight with the goblin' });
     expect(panel).toHaveTextContent('Runda 1');
-    expect(panel).toHaveTextContent('Dobywasz broni. Zaczyna się walka!');
-    expect(screen.getByRole('meter', { name: 'Punkty życia: Ty' })).toHaveAttribute(
+    expect(panel).toHaveTextContent('You draw your weapon. The fight begins!');
+    expect(screen.getByRole('meter', { name: 'Hit points: You' })).toHaveAttribute(
       'aria-valuenow',
       '20',
     );
-    expect(screen.getByRole('meter', { name: 'Punkty życia: Goblin' })).toHaveAttribute(
+    expect(screen.getByRole('meter', { name: 'Hit points: Goblin' })).toHaveAttribute(
       'aria-valuenow',
       '9',
     );
-    const actions = screen.getByRole('list', { name: 'Akcje' });
-    expect(actions).toHaveTextContent('1Atakk20 +2 przeciw KP 12 · obrażenia k6 +2');
-    expect(actions).toHaveTextContent('2UcieczkaZręczność, ST 10');
+    const actions = screen.getByRole('list', { name: 'Actions' });
+    expect(actions).toHaveTextContent('1Attackd20 +2 against AC 12 · damage d6 +2');
+    expect(actions).toHaveTextContent('2FleeDexterity, DC 10');
   });
 
   it('attacks through the engine, then waits for the dice panel', () => {
@@ -57,7 +57,7 @@ describe('CombatPanel', () => {
         ]),
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /Atak/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Attack/ }));
     // Both attacks missed, but the panel only comes back once the rolls have been seen.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     act(() => useGameStore.getState().skipRolls());
@@ -76,15 +76,15 @@ describe('CombatPanel', () => {
         ]),
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /Atak/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Attack/ }));
     act(() => useGameStore.getState().skipRolls());
-    const panel = screen.getByRole('dialog', { name: 'Zwycięstwo!' });
-    expect(panel).toHaveTextContent('Goblin pada pokonany.');
-    expect(screen.getByRole('meter', { name: 'Punkty życia: Goblin' })).toHaveAttribute(
+    const panel = screen.getByRole('dialog', { name: 'Victory!' });
+    expect(panel).toHaveTextContent('The goblin falls, defeated.');
+    expect(screen.getByRole('meter', { name: 'Hit points: Goblin' })).toHaveAttribute(
       'aria-valuenow',
       '0',
     );
-    fireEvent.click(screen.getByRole('button', { name: /Dalej/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -97,6 +97,8 @@ describe('CombatPanel', () => {
     );
     startFight();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Zamknij rozmowę' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Close the conversation' }),
+    ).not.toBeInTheDocument();
   });
 });

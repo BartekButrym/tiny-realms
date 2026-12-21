@@ -4,14 +4,14 @@ import type { RollDisplay } from '../dice/rollDisplay';
 import { combatPose, strikeCue } from './combatCues';
 
 const roll = (strike?: RollDisplay['strike']): RollDisplay => ({
-  title: 'Twój atak',
-  stake: 'przeciw KP 12',
+  title: 'Your attack',
+  stake: 'against AC 12',
   die: 'd20',
   dice: [15],
   modifiers: [],
   total: 15,
-  target: { label: 'KP', value: 12 },
-  verdict: 'Trafienie',
+  target: { label: 'AC', value: 12 },
+  verdict: 'Hit',
   tone: 'success',
   ...(strike ? { strike } : {}),
 });

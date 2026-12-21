@@ -23,17 +23,17 @@ describe('validateAiTurn', () => {
     const result = validateAiTurn(
       goblinAiTurn({
         narration: '  Hej!  ',
-        options: [{ label: ' Idę. ', action: 'end_dialogue' }],
+        options: [{ label: ' I am going. ', action: 'end_dialogue' }],
       }),
     );
 
     expect(result.ok && result.turn.narration).toBe('Hej!');
-    expect(result.ok && result.turn.options[0]?.label).toBe('Idę.');
+    expect(result.ok && result.turn.options[0]?.label).toBe('I am going.');
   });
 
   it.each([
     ['null', null],
-    ['a string instead of an object', 'Goblin się śmieje.'],
+    ['a string instead of an object', 'The goblin laughs.'],
     ['an array', [goblinAiTurn()]],
   ])('rejects %s', (_, raw) => {
     expectRejected(raw);
@@ -52,7 +52,7 @@ describe('validateAiTurn', () => {
   it('rejects an action outside the allowlist', () => {
     expectRejected({
       ...goblinAiTurn(),
-      options: [{ label: 'Weź amulet.', action: 'give_amulet' }],
+      options: [{ label: 'Take the amulet.', action: 'give_amulet' }],
     });
   });
 
@@ -73,18 +73,18 @@ describe('validateAiTurn', () => {
   it('rejects a proposed check with its own ability or DC (the engine sets them)', () => {
     expectRejected({
       ...goblinAiTurn(),
-      proposedCheck: { action: 'persuade_goblin', reason: 'Łatwe.', difficultyClass: 2 },
+      proposedCheck: { action: 'persuade_goblin', reason: 'Easy.', difficultyClass: 2 },
     });
     expectRejected({
       ...goblinAiTurn(),
-      proposedCheck: { action: 'persuade_goblin', reason: 'Łatwe.', ability: 'strength' },
+      proposedCheck: { action: 'persuade_goblin', reason: 'Easy.', ability: 'strength' },
     });
   });
 
   it('rejects a check proposal for an action that has no check', () => {
     expectRejected({
       ...goblinAiTurn(),
-      proposedCheck: { action: 'start_combat', reason: 'Walka!' },
+      proposedCheck: { action: 'start_combat', reason: 'Fight!' },
     });
   });
 
@@ -94,7 +94,7 @@ describe('validateAiTurn', () => {
   });
 
   it('rejects too many options and too long labels', () => {
-    const option = { label: 'Dalej.', action: 'continue_dialogue' as const };
+    const option = { label: 'Continue.', action: 'continue_dialogue' as const };
     expectRejected(
       goblinAiTurn({ options: Array.from({ length: GM_LIMITS.options + 1 }, () => option) }),
     );

@@ -4,7 +4,7 @@ import { useGameStore } from '../store/gameStore';
 
 /**
  * The hero's state as the engine holds it: hit points, coins, inventory and the quest log.
- * Read-only, except the "Użyj" button, which asks the engine to use the potion.
+ * Read-only, except the "Use" button, which asks the engine to use the potion.
  */
 export function PlayerHud() {
   // The HUD shows the state as of the last roll seen, so it does not spoil the dice panel.
@@ -16,13 +16,13 @@ export function PlayerHud() {
   const percent = Math.round((current / max) * 100);
 
   return (
-    <section className="player-hud" aria-label="Bohater">
+    <section className="player-hud" aria-label="Hero">
       <div className="player-hud__hp">
-        <span className="player-hud__label">Zdrowie</span>
+        <span className="player-hud__label">Health</span>
         <div
           className="hp-bar"
           role="meter"
-          aria-label="Punkty życia"
+          aria-label="Hit points"
           aria-valuemin={0}
           aria-valuemax={max}
           aria-valuenow={current}
@@ -41,9 +41,9 @@ export function PlayerHud() {
         {coinsLabel(player.coins)}
       </p>
       <div>
-        <h2 className="player-hud__heading">Ekwipunek</h2>
+        <h2 className="player-hud__heading">Inventory</h2>
         {player.inventory.length === 0 ? (
-          <p className="player-hud__empty">Pusto</p>
+          <p className="player-hud__empty">Empty</p>
         ) : (
           <ul className="inventory">
             {player.inventory.map((entry) => {
@@ -59,9 +59,9 @@ export function PlayerHud() {
                       className="inventory__use"
                       onClick={() => applyItem(entry.id)}
                       disabled={rolling || !isActionAllowed(rules, action)}
-                      title="Leczy k6 + 2 PŻ (nie w walce)"
+                      title="Heals d6 + 2 HP (not in combat)"
                     >
-                      Użyj
+                      Use
                     </button>
                   )}
                 </li>

@@ -42,7 +42,7 @@ describe('GameMasterService', () => {
     const service = new GameMasterService({ provider: fake });
 
     await service.respond(
-      turnRequest({ trigger: { type: 'talk', playerMessage: 'Oddaj amulet!' } }),
+      turnRequest({ trigger: { type: 'talk', playerMessage: 'Hand over the amulet!' } }),
     );
 
     const [request] = fake.complete.mock.calls[0] ?? [];
@@ -50,7 +50,7 @@ describe('GameMasterService', () => {
       system: GAME_MASTER_SYSTEM_PROMPT,
       outputSchema: AiTurnSchema,
     });
-    expect(request?.prompt).toContain('<player_message>Oddaj amulet!</player_message>');
+    expect(request?.prompt).toContain('<player_message>Hand over the amulet!</player_message>');
     expect(request?.prompt).toContain('persuade_goblin');
   });
 
@@ -86,7 +86,7 @@ describe('GameMasterService', () => {
   });
 
   it.each([
-    ['not an object', 'Goblin się śmieje.'],
+    ['not an object', 'The goblin laughs.'],
     [
       'an unknown action',
       { ...goblinAiTurn(), options: [{ label: 'Bierz!', action: 'give_amulet' }] },
