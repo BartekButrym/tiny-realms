@@ -99,6 +99,57 @@ więc nie ma osobnego kroku budowania pakietów.
     przygotowanie modeli (klon ze szkieletem, matowe materiały, nadpisania kolorów) jest
     w `scene/assets/prepareModel.ts`.
 
+## Etapy 4–5: mechaniki RPG w silniku
+
+18. **Reguły jako czyste funkcje na dwóch poziomach.** Każda mechanika ma czystą funkcję
+    rozstrzygającą z już wyrzuconych kości (`resolveD20`, `resolveAbilityCheck`,
+    `resolveAttack`, `resolveDamage`, `pickLootEntry`, `nextQuestStatus`) oraz cienką funkcję,
+    która rzuca kośćmi z wstrzykniętego `Rng` i woła tę pierwszą (`rollAbilityCheck`,
+    `performAttack`, `rollLoot`). Testy sprawdzają reguły na konkretnych wynikach kości,
+    bez mockowania losowości.
+19. **`Rng = () => number` z [0, 1).** `createSeededRng` (mulberry32) daje powtarzalne
+    rozgrywki, a `rngForRolls([{ sides: 20, value: 17 }])` ustawia w testach dokładne ścianki
+    kości. Wartość spoza [0, 1) jest błędem (`nextRandom`). Kod reguł nigdy nie woła
+    `Math.random`.
+20. **Statystyki to modyfikatory.** `strength: 2` oznacza „+2 do rzutu”, jak w przykładowej postaci
+    z GDD 4.1, a nie wartość cechy w stylu D&D. Modyfikatory są listą `{ source, value }`, żeby UI
+    mogło pokazać całe działanie (GDD 11.1). Z modyfikatorów wynikają: max HP = 16 + 2 × CON
+    (bohater z GDD ma 20) i AC = 10 + DEX.
+21. **Krytyki.** Naturalne 20 zawsze oznacza sukces, a naturalne 1 zawsze porażkę, niezależnie
+    od DC/AC i modyfikatorów. W walce krytyczne trafienie podwaja kości obrażeń (2 × d6). Trafienie
+    zadaje co najmniej 1 obrażenie.
+22. **Jeden reducer zmienia stan gry.** `applyAction(state, action, rng) → { state, events }`
+    (`game/applyAction.ts`) nie mutuje wejścia. Niedozwolona akcja zwraca ten sam obiekt stanu
+    i jedno zdarzenie `action_rejected` z powodem, i nie zużywa losowości. Błędne wywołania (np.
+    ujemne obrażenia, ścianka 21 na d20) rzucają wyjątek, bo to błędy programisty, a nie
+    gracza. Nazwy akcji przy goblinie (`persuade_goblin`, `steal_amulet`, `start_combat`)
+    odpowiadają allowliście GM z GDD 5.4.
+23. **Zdarzenia opisują, nie zmieniają.** `GameEvent` (rzut, atak, zmiana questa, łup, leczenie…)
+    zawiera pełne wyniki rzutów: naturalny wynik, modyfikatory, sumę i próg. UI animuje kości
+    na podstawie zdarzeń, a GM będzie je opisywał. Stanu nie odtwarza się ze zdarzeń.
+24. **HP ma jedno źródło.** Walka nie przechowuje kopii HP. `GameState.combat` zawiera tylko
+    numer rundy, a walczący (`playerCombatant`, `goblinCombatant`) są wyliczani ze stanu przed
+    każdą rundą. Koniec gry nie ma osobnej flagi: następuje, gdy gracz ma 0 HP (`isGameOver`).
+25. **Zasady questa i goblina** (balans w `game/config.ts`):
+    - perswazja: CHA vs DC 12. Sukces: amulet, goblin `friendly`. Porażka: goblin `hostile`
+      i nie da się go już przekonać. Naturalne 1: dodatkowo goblin atakuje;
+    - kradzież: DEX vs DC 13. Sukces: amulet, goblin niczego nie zauważa. Każda porażka:
+      walka;
+    - walka: gracz zaczyna rundę atakiem (d20 + STR vs AC 12, obrażenia d6 + STR) albo ucieczką
+      (DEX vs DC 10), a potem goblin kontratakuje (d20 + 3 vs AC gracza, obrażenia d6).
+      Goblin ma 9 HP. Zwycięstwo: goblin ginie, a amulet trafia do ekwipunku gracza.
+      Ucieczka: goblin zachowuje rany i wrogość. Porażka: koniec gry. Symulacja 10 000
+      pojedynków: bohater wygrywa ok. 96%, średnio w 3,7 rundy;
+    - w walce wolno tylko atakować i uciekać;
+    - quest: `not_started → active → amulet_found → completed`. Amulet zdobyty przed
+      rozmową z leśniczym przenosi questa od razu do `amulet_found` po jego przyjęciu.
+      `return_amulet` zabiera amulet i wypłaca 10 monet. Śmierć goblina nie jest wymagana;
+    - skrzynia (jedno otwarcie): z równym prawdopodobieństwem 2–5 monet, mikstura albo 1–3
+      zioła. Mikstura leczy d6 + 2 poza walką.
+26. **Na razie tylko silnik.** Reguły nie są jeszcze podpięte do store'u ani HUD. Przy podpięciu
+    `useGameStore` będzie trzymał `GameState` i wołał `applyAction`, a goblin po śmierci
+    przestanie blokować ruch (decyzja 14).
+
 ## Narzędzia
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Wersja 7.x nie jest jeszcze obsługiwana

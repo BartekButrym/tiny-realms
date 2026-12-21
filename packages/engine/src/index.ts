@@ -1,7 +1,7 @@
 // Tiny Realms game engine: the single source of truth for game state.
 //
-// Rules (dice, checks, combat, inventory, chest, quest state machine) are implemented here in
-// later stages as a pure reducer:
+// Rules are pure functions over plain data, with randomness injected as `Rng`. The whole game
+// state changes only through the reducer:
 //   applyAction(state, action, rng) -> { state, events }
 // This package must not import React, Three.js, browser or Node APIs.
 export * from './movement/types';
@@ -15,3 +15,19 @@ export {
 } from './movement/movement';
 export * from './interaction/types';
 export { findNearestInteractable, interactableObstacles } from './interaction/interaction';
+
+// RPG rules (dice, checks, HP, combat, inventory, loot, quest).
+export * from './rng/rng';
+export * from './dice/dice';
+export * from './stats/stats';
+export * from './checks/checks';
+export * from './hp/hp';
+export * from './combat/combat';
+export * from './inventory/items';
+export * from './inventory/inventory';
+export * from './loot/loot';
+export * from './quest/quest';
+export * from './game/config';
+export * from './game/types';
+export * from './game/state';
+export { applyAction } from './game/applyAction';

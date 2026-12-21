@@ -4,8 +4,9 @@ Mała izometryczna gra RPG fantasy w przeglądarce, z rzutami kośćmi i agentem
 Zakres i zasady: [`GAME_DESIGN.md`](./GAME_DESIGN.md), zasady pracy: [`AGENTS.md`](./AGENTS.md),
 architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
-**Status:** Etap 3 — NPC i interakcje: leśniczy i skrzynia w obozie, goblin przy ruinach, statyczne dialogi
-(bez questa, ekwipunku, walki i AI).
+**Status:** Etapy 4–5 — mechaniki RPG w silniku (`packages/engine`): D20/D6, modyfikatory, testy z DC,
+krytyki, HP, walka turowa, ekwipunek, łup ze skrzyni i stan questa. Reguły są przetestowane, ale jeszcze
+niepodpięte do HUD. W grze działają eksploracja, NPC i statyczne dialogi z Etapu 3.
 
 ## Wymagania
 
@@ -93,7 +94,8 @@ tiny-realms/
 │           ├── config/     # zmienne środowiskowe (walidacja Zod)
 │           └── routes/
 ├── packages/
-│   ├── engine/             # reguły gry — czysty TypeScript, bez React/Three/I/O
+│   ├── engine/             # reguły gry — czysty TypeScript, bez React/Three/I/O:
+│   │                       #   ruch, interakcje, kości, testy, HP, walka, ekwipunek, łup, quest
 │   └── shared/             # kontrakt sieciowy: typy i schematy Zod
 ├── docs/                   # architektura, katalog i źródła assetów
 ├── scripts/dev.mjs         # wspólne uruchamianie backendu i frontendu
