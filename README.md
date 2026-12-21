@@ -61,6 +61,13 @@ Kwestie, które napisał, mają znacznik „AI”. Podczas czekania dialog pokaz
 („Pomiń”) od razu przechodzi do statycznej rozmowy. Opcje od GM to tylko propozycje: gra
 pokazuje wyłącznie te, na które pozwala silnik, a cechę i ST testu podaje silnik.
 
+### Dźwięk
+
+Las ma ambient i muzykę w tle, a kroki, kości, walka, skrzynia i quest mają własne efekty.
+Przeglądarka włącza dźwięk dopiero po pierwszym klawiszu lub kliknięciu. Przełączniki
+„Dźwięki” i „Muzyka” są w lewym górnym rogu, a gra zapamiętuje ich ustawienie. Pliki leżą w
+`apps/web/public/assets/audio`, a ich źródła opisuje `docs/ASSET_CREDITS.md`.
+
 ### Sterowanie
 
 | Klawisz | Ruch na ekranie |

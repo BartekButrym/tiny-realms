@@ -1,0 +1,75 @@
+/**
+ * Every sound of the game (GDD 8.4) and how it is played. Files live in
+ * `public/assets/audio`; their sources are listed in docs/ASSET_CREDITS.md.
+ * Volumes are relative (0–1) and tuned so effects sit over the ambient, not under it.
+ */
+export type SoundCategory =
+  /** One-shot effects and the forest ambient: the "Dźwięki" switch. */
+  | 'sfx'
+  /** The background theme: the "Muzyka" switch. */
+  | 'music';
+
+export type SoundDefinition = {
+  /** Variants of the same sound; one is picked at random each time. */
+  readonly files: readonly string[];
+  readonly volume: number;
+  readonly category: SoundCategory;
+  readonly loop?: true;
+};
+
+const AUDIO = '/assets/audio';
+const variants = (path: string, count: number, digits = 2) =>
+  Array.from(
+    { length: count },
+    (_, i) => `${AUDIO}/${path}-${String(i + 1).padStart(digits, '0')}.ogg`,
+  );
+
+export const SOUNDS = {
+  forestAmbient: {
+    files: [`${AUDIO}/ambient/forest.ogg`],
+    volume: 0.35,
+    category: 'sfx',
+    loop: true,
+  },
+  forestTheme: {
+    files: [`${AUDIO}/music/forest-theme.ogg`],
+    volume: 0.18,
+    category: 'music',
+    loop: true,
+  },
+
+  dialogue: { files: [`${AUDIO}/ui/dialogue.ogg`], volume: 0.4, category: 'sfx' },
+  error: { files: [`${AUDIO}/ui/error.ogg`], volume: 0.4, category: 'sfx' },
+  questUpdate: { files: [`${AUDIO}/ui/quest-update.ogg`], volume: 0.5, category: 'sfx' },
+  questComplete: { files: [`${AUDIO}/ui/quest-complete.ogg`], volume: 0.6, category: 'sfx' },
+  potion: { files: [`${AUDIO}/ui/inventory.ogg`], volume: 0.6, category: 'sfx' },
+
+  diceRoll: { files: [`${AUDIO}/dice/roll.ogg`], volume: 0.7, category: 'sfx' },
+  diceLand: { files: [`${AUDIO}/dice/land.ogg`], volume: 0.6, category: 'sfx' },
+  checkSuccess: { files: [`${AUDIO}/dice/success.ogg`], volume: 0.45, category: 'sfx' },
+  checkFailure: { files: [`${AUDIO}/dice/fail.ogg`], volume: 0.45, category: 'sfx' },
+
+  swordSwing: { files: variants('combat/swing', 3), volume: 0.6, category: 'sfx' },
+  hit: { files: variants('combat/hit', 2), volume: 0.6, category: 'sfx' },
+  miss: { files: [`${AUDIO}/combat/miss.ogg`], volume: 0.5, category: 'sfx' },
+  drawWeapon: { files: [`${AUDIO}/combat/draw.ogg`], volume: 0.6, category: 'sfx' },
+  goblinAttack: { files: [`${AUDIO}/combat/goblin-attack.ogg`], volume: 0.5, category: 'sfx' },
+  goblinHurt: { files: [`${AUDIO}/combat/goblin-hurt.ogg`], volume: 0.55, category: 'sfx' },
+  goblinDie: { files: [`${AUDIO}/combat/goblin-die.ogg`], volume: 0.6, category: 'sfx' },
+
+  footstep: {
+    files: Array.from({ length: 10 }, (_, i) => `${AUDIO}/world/footstep-0${i}.ogg`),
+    volume: 0.22,
+    category: 'sfx',
+  },
+  chestOpen: { files: [`${AUDIO}/world/chest-open.ogg`], volume: 0.6, category: 'sfx' },
+  coins: { files: [`${AUDIO}/world/coins.ogg`], volume: 0.6, category: 'sfx' },
+  pickupPotion: { files: [`${AUDIO}/world/pickup-potion.ogg`], volume: 0.5, category: 'sfx' },
+  pickupHerbs: { files: [`${AUDIO}/world/pickup-herbs.ogg`], volume: 0.5, category: 'sfx' },
+  pickupAmulet: { files: [`${AUDIO}/world/pickup-amulet.ogg`], volume: 0.6, category: 'sfx' },
+} as const satisfies Record<string, SoundDefinition>;
+
+export type SoundId = keyof typeof SOUNDS;
+
+/** Milliseconds between footsteps at walking speed. */
+export const FOOTSTEP_INTERVAL_MS = 330;

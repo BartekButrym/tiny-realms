@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { resolveAbilityCheck, resolveD20, type GameEvent } from '@tiny-realms/engine';
+import { rollsFromEvents } from '../game/dice/rollDisplay';
+import {
+  eventSounds,
+  rollRevealSounds,
+  rollStartSounds,
+  soundsForChange,
+  type AudibleState,
+} from './soundCues';
+import { SOUNDS } from './sounds';
+
+const stats = { strength: 2, dexterity: 2, charisma: 1, constitution: 2 };
+
+function attackRolls(attackerId: 'player' | 'goblin', hit: boolean) {
+  const event: GameEvent = {
+    type: 'attack',
+    attack: {
+      attackerId,
+      targetId: attackerId === 'player' ? 'goblin' : 'player',
+      roll: resolveD20(hit ? 15 : 3, [], 12),
+      outcome: hit ? 'hit' : 'miss',
+      damage: hit ? { rolls: [4], modifier: 2, total: 6 } : null,
+      targetHp: { current: 3, max: 9 },
+    },
+  };
+  return rollsFromEvents([event]);
+}
+
+describe('eventSounds', () => {
+  it('sounds the loot, the quest and the start of a fight', () => {
+    expect(
+      eventSounds([
+        { type: 'chest_opened', loot: { kind: 'coins', amount: 5 } },
+        { type: 'coins_added', amount: 5 },
+        { type: 'item_added', itemId: 'ranger_amulet', quantity: 1 },
+        { type: 'quest_status_changed', from: 'active', to: 'amulet_found' },
+        { type: 'combat_started', reason: 'player_attack' },
+      ]),
+    ).toEqual(['chestOpen', 'coins', 'pickupAmulet', 'questUpdate', 'drawWeapon']);
+  });
+
+  it('celebrates the end of the quest and the fallen goblin', () => {
+    expect(
+      eventSounds([
+        { type: 'quest_status_changed', from: 'amulet_found', to: 'completed' },
+        { type: 'combat_ended', outcome: 'victory' },
+      ]),
+    ).toEqual(['questComplete', 'goblinDie']);
+  });
+
+  it('plays each sound once per batch', () => {
+    expect(
+      eventSounds([
+        { type: 'action_rejected', action: 'open_chest', reason: 'chest_already_opened' },
+        { type: 'action_rejected', action: 'open_chest', reason: 'chest_already_opened' },
+      ]),
+    ).toEqual(['error']);
+  });
+});
+
+describe('roll sounds', () => {
+  it('throws a d20, not the damage die', () => {
+    const [attack, damage] = attackRolls('player', true);
+    expect(attack && rollStartSounds(attack)).toEqual(['diceRoll']);
+    expect(damage && rollStartSounds(damage)).toEqual([]);
+  });
+
+  it('swings and hits the goblin when the hero lands a blow', () => {
+    const [attack] = attackRolls('player', true);
+    expect(attack && rollRevealSounds(attack)).toEqual([
+      'diceLand',
+      'swordSwing',
+      'hit',
+      'goblinHurt',
+    ]);
+  });
+
+  it('whooshes past when the goblin misses', () => {
+    const [attack] = attackRolls('goblin', false);
+    expect(attack && rollRevealSounds(attack)).toEqual(['diceLand', 'goblinAttack', 'miss']);
+  });
+
+  it('tells a passed check from a failed one', () => {
+    const passed = rollsFromEvents([
+      {
+        type: 'ability_check',
+        purpose: 'persuade_goblin',
+        check: resolveAbilityCheck(15, stats, 'charisma', 12),
+      },
+    ]);
+    const failed = rollsFromEvents([
+      {
+        type: 'ability_check',
+        purpose: 'steal_amulet',
+        check: resolveAbilityCheck(2, stats, 'dexterity', 13),
+      },
+    ]);
+    expect(passed[0] && rollRevealSounds(passed[0])).toEqual(['diceLand', 'checkSuccess']);
+    expect(failed[0] && rollRevealSounds(failed[0])).toEqual(['diceLand', 'checkFailure']);
+  });
+});
+
+describe('soundsForChange', () => {
+  const quiet: AudibleState = {
+    pendingRolls: [],
+    rollPhase: 'rolling',
+    shownEvents: null,
+    dialogue: null,
+  };
+  const rolls = attackRolls('player', true).map((roll, index) => ({ ...roll, id: index + 1 }));
+
+  it('throws the die when a roll appears, and lands it when it settles', () => {
+    const thrown = { ...quiet, pendingRolls: rolls };
+    expect(soundsForChange(thrown, quiet)).toEqual(['diceRoll']);
+    const settled = { ...thrown, rollPhase: 'settled' as const };
+    expect(soundsForChange(settled, thrown)).toEqual([
+      'diceLand',
+      'swordSwing',
+      'hit',
+      'goblinHurt',
+    ]);
+    // Nothing new happened: no sound again.
+    expect(soundsForChange(settled, settled)).toEqual([]);
+  });
+
+  it('sounds each batch of shown events once', () => {
+    const shown = {
+      ...quiet,
+      shownEvents: { id: 3, events: [{ type: 'coins_added', amount: 2 }] as GameEvent[] },
+    };
+    expect(soundsForChange(shown, quiet)).toEqual(['coins']);
+    expect(soundsForChange({ ...shown }, shown)).toEqual([]);
+  });
+
+  it('announces an opened conversation', () => {
+    expect(soundsForChange({ ...quiet, dialogue: {} }, quiet)).toEqual(['dialogue']);
+  });
+});
+
+describe('SOUNDS', () => {
+  it('keeps every volume within 0–1 and loops only the background', () => {
+    for (const [id, sound] of Object.entries(SOUNDS)) {
+      expect(sound.volume, id).toBeGreaterThan(0);
+      expect(sound.volume, id).toBeLessThanOrEqual(1);
+      expect(sound.files.length, id).toBeGreaterThan(0);
+    }
+    const loops = Object.entries(SOUNDS)
+      .filter(([, sound]) => 'loop' in sound)
+      .map(([id]) => id);
+    expect(loops).toEqual(['forestAmbient', 'forestTheme']);
+  });
+});

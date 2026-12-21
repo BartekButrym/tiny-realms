@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useGameAudio } from '../audio/useGameAudio';
 import { useAppStore } from '../store/appStore';
 import { CombatPanel } from '../ui/CombatPanel';
 import { DiceRollPanel } from '../ui/DiceRollPanel';
@@ -7,6 +8,7 @@ import { EventLog } from '../ui/EventLog';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
 import { PlayerHud } from '../ui/PlayerHud';
 import { ServerStatus } from '../ui/ServerStatus';
+import { SoundToggles } from '../ui/SoundToggles';
 import { useInteractionKeys } from '../ui/useInteractionKeys';
 import { GameCanvas } from '../scene/GameCanvas';
 
@@ -18,6 +20,7 @@ export function App() {
   }, [checkServerHealth]);
 
   useInteractionKeys();
+  useGameAudio();
 
   return (
     <div className="app">
@@ -26,6 +29,7 @@ export function App() {
       <div className="hud">
         <h1>Tiny Realms — Forgotten Forest</h1>
         <ServerStatus />
+        <SoundToggles />
       </div>
       <aside className="hud-side">
         <PlayerHud />

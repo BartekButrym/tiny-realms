@@ -681,3 +681,33 @@ kbd {
     animation: none;
   }
 }
+
+/* Sound switches under the title (GDD 8.4). */
+.sound-toggles {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
+.sound-toggle {
+  padding: 2px 8px;
+  border: 1px solid #6b5a3a;
+  border-radius: 4px;
+  background: rgb(40 31 18 / 85%);
+  color: #c9b98f;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sound-toggle[aria-pressed='true'] {
+  border-color: #8a7348;
+  color: #f3e6c4;
+}
+
+.sound-toggle:hover,
+.sound-toggle:focus-visible {
+  border-color: #ffd68a;
+  outline: none;
+}

@@ -289,6 +289,26 @@ więc nie ma osobnego kroku budowania pakietów.
     więc dialogi są tam statyczne, chyba że test poda atrapę. Bez skonfigurowanego AI serwer
     odpowiada fallbackiem i gra zachowuje się jak dotąd, z krótkim „…”.
 
+## Dźwięk
+
+50. **Dźwięk tylko słucha.** `audio/useGameAudio.ts` subskrybuje store i gra dźwięki do tego,
+    co gracz właśnie widzi. Niczego w grze nie zmienia. Co zagrać, rozstrzygają czyste funkcje
+    w `audio/soundCues.ts` (testowane bez przeglądarki). Howler siedzi tylko w
+    `audio/soundPlayer.ts`.
+51. **Dźwięk nie zdradza wyniku.** Zdarzenia z rzutami trafiają do `shownEvents` dopiero po
+    panelu kości, tak jak dziennik (decyzja 40). Kość brzęczy na starcie, a przy odsłonięciu
+    gra lądowanie i wynik: zamach i trafienie albo świst przy ataku, sukces albo porażkę przy
+    teście. Kości obrażeń tylko lądują, bo cios był już słychać.
+52. **Ładowanie i odtwarzanie.** Pliki ładują się przy pierwszym użyciu. Pętle (ambient lasu,
+    muzyka) są strumieniowane (`html5`) i ruszają po pierwszym klawiszu lub kliknięciu, bo
+    przeglądarki blokują dźwięk przed gestem gracza. Kroki grają co
+    `FOOTSTEP_INTERVAL_MS`, dopóki bohater idzie. Warianty (kroki, zamachy, trafienia) są
+    losowane.
+53. **Dwa przełączniki (GDD 8.4).** „Dźwięki” (efekty i ambient) oraz „Muzyka” są zapisywane w
+    localStorage (`tiny-realms.audio`). Odczyt przechodzi przez Zod, a złe dane dają
+    ustawienia domyślne. Po kliknięciu myszą przycisk oddaje fokus, żeby Spacja dalej
+    prowadziła dialog.
+
 ## Narzędzia
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Wersja 7.x nie jest jeszcze obsługiwana

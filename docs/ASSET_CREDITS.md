@@ -63,20 +63,19 @@ Pełny katalog dostępnych modeli i dźwięków jest w [`ASSET_CATALOG.md`](./AS
 | Plik docelowy | Plik źródłowy | Paczka | Licencja (info) |
 |---|---|---|---|
 | `audio/ambient/forest.ogg` | `Birds and Wind - Ambient.ogg` (zapas: SpritePilot `forest.ogg`) | luźny plik w `assets/` | nieznana |
-| `audio/ambient/campfire.ogg` | `ogg/ambient/campfire.ogg` | SpritePilot Ambient loops | CC0 |
-| `audio/ambient/wind.ogg` | `ogg/ambient/wind.ogg` | SpritePilot Ambient loops | CC0 |
 | `audio/music/forest-theme.ogg` | `Birds, Wind and Synth V2.ogg` | luźny plik w `assets/` | nieznana |
-| `audio/ui/{click, hover, open, close, dialogue, error, quest-update}.ogg` | `click_001`, `select_001`, `open_002`, `close_002`, `question_001`, `error_004`, `confirmation_002` | Kenney Interface Sounds | CC0 |
-| `audio/ui/quest-complete.ogg` | `confirmation_004` (Kenney Interface) + `item_gem_04` (80 CC0 RPG SFX) | mieszane | CC0 / |
+| `audio/ui/{open, close, dialogue, error, quest-update}.ogg` | `open_002`, `close_002`, `question_001`, `error_004`, `confirmation_002` | Kenney Interface Sounds | CC0 |
+| `audio/ui/quest-complete.ogg` | `confirmation_004` (Kenney Interface) + `item_gem_04` (80 CC0 RPG SFX), zmiksowane ffmpeg (`amix`) | mieszane | CC0 |
 | `audio/ui/inventory.ogg` | `handleSmallLeather.ogg` | Kenney RPG Audio | CC0 |
 | `audio/combat/swing-01..03.ogg` | `blade_01–03.ogg` | 80 CC0 RPG SFX | CC0 |
 | `audio/combat/hit-01..02.ogg` | `knifeSlice.ogg`, `knifeSlice2.ogg` | Kenney RPG Audio | CC0 |
 | `audio/combat/draw.ogg` | `drawKnife1.ogg` | Kenney RPG Audio | CC0 |
+| `audio/combat/miss.ogg` | `cloth1.ogg` | Kenney RPG Audio | CC0 |
 | `audio/combat/goblin-{hurt, die, attack}.ogg` | `creature_hurt_01`, `creature_die_01`, `creature_monster_01` | 80 CC0 RPG SFX | CC0 |
 | `audio/dice/{roll, land}.ogg` | `item_wood_02`, `item_stone_02` | 80 CC0 RPG SFX | CC0 |
 | `audio/dice/{success, fail}.ogg` | `confirmation_001`, `error_003` | Kenney Interface Sounds | CC0 |
 | `audio/world/footstep-00..09.ogg` | `footstep00–09.ogg` | Kenney RPG Audio | CC0 |
-| `audio/world/chest-open.ogg` | `metalLatch` + `creak1` | Kenney RPG Audio | CC0 |
+| `audio/world/chest-open.ogg` | `metalLatch` + `creak1`, sklejone ffmpeg (`concat`) | Kenney RPG Audio | CC0 |
 | `audio/world/coins.ogg` | `item_coins_01.ogg` | 80 CC0 RPG SFX | CC0 |
 | `audio/world/pickup-{potion, herbs, amulet}.ogg` | `item_misc_01`, `cloth2` (Kenney RPG), `item_gem_01` | mieszane | CC0 |
 

@@ -389,6 +389,13 @@ describe('useGameStore dice panel', () => {
     );
   });
 
+  it('shows the events of an action once its rolls have been seen', () => {
+    attackGoblin();
+    expect(game().shownEvents?.events.some((event) => event.type === 'attack')).not.toBe(true);
+    game().skipRolls();
+    expect(game().shownEvents?.events.map((event) => event.type)).toEqual(['attack', 'attack']);
+  });
+
   it('settles a roll when its animation ends, only once', () => {
     attackGoblin();
     game().settleRoll();
@@ -438,5 +445,8 @@ describe('useGameStore dice panel', () => {
     talkTo('ranger');
     choose('Pomogę ci');
     expect(game().pendingRolls).toEqual([]);
+    expect(game().shownEvents?.events).toEqual([
+      { type: 'quest_status_changed', from: 'not_started', to: 'active' },
+    ]);
   });
 });

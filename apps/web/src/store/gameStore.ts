@@ -73,6 +73,8 @@ export type LogEntry = { readonly id: number; readonly text: string };
 /** A roll waiting to be shown by the dice panel; `id` keys its animation. */
 export type PendingRoll = RollDisplay & { readonly id: number };
 
+export type ShownEvents = { readonly id: number; readonly events: readonly GameEvent[] };
+
 /** The die of the first pending roll is still tumbling, or already shows its face. */
 export type RollPhase = 'rolling' | 'settled';
 
@@ -109,6 +111,14 @@ type GameStoreState = {
   readonly eventLog: readonly LogEntry[];
   /** Event texts of the last action, added to the log when its rolls have been seen. */
   readonly heldLog: readonly string[];
+  /**
+   * The engine events the player has just seen: of the last action, or (when it rolled dice)
+   * once the dice panel is done. `id` changes every time, so the audio can react to each
+   * batch once. Null before the first action.
+   */
+  readonly shownEvents: ShownEvents | null;
+  /** Events of the last action, held back with `heldLog` until its rolls have been seen. */
+  readonly heldEvents: readonly GameEvent[];
   /**
    * Rolls of the last action still to be shown, first on screen. While any are pending the
    * hero does not move and no new reply can be picked: the result comes before what follows.
@@ -148,6 +158,7 @@ function randomSeed(): number {
 
 let nextLogId = 1;
 let nextRollId = 1;
+let nextShownEventsId = 1;
 let nextGameMasterRequestId = 1;
 
 /** The Game Master turn in flight; at most one, for the open dialogue. */
@@ -204,6 +215,8 @@ function initialState() {
     combatNote: [],
     eventLog: [],
     heldLog: [],
+    shownEvents: null as ShownEvents | null,
+    heldEvents: [] as readonly GameEvent[],
     pendingRolls: [],
     rollPhase: 'rolling' as RollPhase,
   };
@@ -227,22 +240,35 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     const rolls = rollsFromEvents(result.events).map((roll) => ({ ...roll, id: nextRollId++ }));
     const texts = describeEvents(result.events);
     if (rolls.length === 0) {
-      set({ rules: result.state, shownRules: result.state, eventLog: logEntries(eventLog, texts) });
+      set({
+        rules: result.state,
+        shownRules: result.state,
+        eventLog: logEntries(eventLog, texts),
+        shownEvents: { id: nextShownEventsId++, events: result.events },
+      });
     } else {
-      set({ rules: result.state, heldLog: texts, pendingRolls: rolls, rollPhase: 'rolling' });
+      set({
+        rules: result.state,
+        heldLog: texts,
+        heldEvents: result.events,
+        pendingRolls: rolls,
+        rollPhase: 'rolling',
+      });
     }
     return result;
   }
 
   /** The dice panel is done: the HUD and the log catch up with the rules. */
   function finishRolls() {
-    const { rules, eventLog, heldLog } = get();
+    const { rules, eventLog, heldLog, heldEvents } = get();
     set({
       pendingRolls: [],
       rollPhase: 'rolling',
       shownRules: rules,
       eventLog: logEntries(eventLog, heldLog),
       heldLog: [],
+      shownEvents: { id: nextShownEventsId++, events: heldEvents },
+      heldEvents: [],
     });
   }
 
