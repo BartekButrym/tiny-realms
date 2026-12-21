@@ -60,6 +60,17 @@ Dane logowania: `ant auth login` (logowanie w przeglądarce do Claude Console) a
 Gdy AI nie odpowie albo odpowie niepoprawnie, endpoint zwraca odpowiedź awaryjną
 (`"source": "fallback"`), a powód zapisuje w logu.
 
+Zamiast Claude można użyć dowolnego API zgodnego z OpenAI (Chat Completions), np. darmowego
+Groq. Model musi umieć zwracać JSON według schematu (`json_schema`, tryb `strict`); w Groq są to
+`openai/gpt-oss-120b` i `openai/gpt-oss-20b`, modele Llama tego nie potrafią:
+
+```bash
+GAME_MASTER_PROVIDER=openai-compatible
+GAME_MASTER_BASE_URL=https://api.groq.com/openai/v1
+GAME_MASTER_MODEL=openai/gpt-oss-120b
+GAME_MASTER_API_KEY=...   # klucz z console.groq.com; zostaje na backendzie
+```
+
 W grze GM prowadzi rozmowy z leśniczym i goblinem oraz opisuje skutki perswazji i kradzieży.
 Kwestie, które napisał, mają znacznik „AI”. Podczas czekania dialog pokazuje „…”, a `E`
 („Pomiń”) od razu przechodzi do statycznej rozmowy. Opcje od GM to tylko propozycje: gra

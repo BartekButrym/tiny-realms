@@ -10,6 +10,8 @@ const provider = createGameMasterProvider({
   provider: env.GAME_MASTER_PROVIDER,
   model: env.GAME_MASTER_MODEL,
   timeoutMs: env.GAME_MASTER_TIMEOUT_MS,
+  baseUrl: env.GAME_MASTER_BASE_URL,
+  apiKey: env.GAME_MASTER_API_KEY,
 });
 const gameMaster = new GameMasterService({ provider, timeoutMs: env.GAME_MASTER_TIMEOUT_MS });
 

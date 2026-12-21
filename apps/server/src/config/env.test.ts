@@ -25,6 +25,36 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ GAME_MASTER_TIMEOUT_MS: '10' })).toThrow(/GAME_MASTER_TIMEOUT_MS/);
   });
 
+  it('configures an OpenAI-compatible provider, such as Groq', () => {
+    const env = parseEnv({
+      GAME_MASTER_PROVIDER: 'openai-compatible',
+      GAME_MASTER_BASE_URL: 'https://api.groq.com/openai/v1',
+      GAME_MASTER_MODEL: 'openai/gpt-oss-120b',
+      GAME_MASTER_API_KEY: 'gsk_test',
+    });
+    expect(env).toMatchObject({
+      GAME_MASTER_PROVIDER: 'openai-compatible',
+      GAME_MASTER_BASE_URL: 'https://api.groq.com/openai/v1',
+      GAME_MASTER_MODEL: 'openai/gpt-oss-120b',
+      GAME_MASTER_API_KEY: 'gsk_test',
+    });
+  });
+
+  it('requires a base URL and a model for an OpenAI-compatible provider', () => {
+    expect(() =>
+      parseEnv({ GAME_MASTER_PROVIDER: 'openai-compatible', GAME_MASTER_BASE_URL: '' }),
+    ).toThrow(
+      /GAME_MASTER_BASE_URL[\s\S]*GAME_MASTER_MODEL|GAME_MASTER_MODEL[\s\S]*GAME_MASTER_BASE_URL/,
+    );
+    expect(() =>
+      parseEnv({ GAME_MASTER_PROVIDER: 'openai-compatible', GAME_MASTER_BASE_URL: 'not a url' }),
+    ).toThrow(/GAME_MASTER_BASE_URL/);
+  });
+
+  it('treats an empty key in .env as not set', () => {
+    expect(parseEnv({ GAME_MASTER_API_KEY: '' }).GAME_MASTER_API_KEY).toBeUndefined();
+  });
+
   it('coerces PORT to a number', () => {
     expect(parseEnv({ PORT: '4000' }).PORT).toBe(4000);
   });

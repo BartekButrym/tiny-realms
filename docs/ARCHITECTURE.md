@@ -337,6 +337,20 @@ więc nie ma osobnego kroku budowania pakietów.
     ukryciu karty (aktualna pozycja). Poległy bohater kasuje zapis, żeby przeładowanie nie
     cofało porażki. Ekran tytułowy proponuje „Kontynuuj” tylko po świeżym wczytaniu strony.
 
+## Drugi dostawca modelu
+
+60. **`openai-compatible`: jedno API, wielu dostawców.** Groq, Google Gemini, OpenRouter i
+    lokalna Ollama mają API zgodne z OpenAI Chat Completions, więc obsługuje je jeden
+    dostawca (`providers/openaiCompatible.ts`) na wbudowanym `fetch`, bez SDK. Dostawcę
+    wybiera się w `.env` (`GAME_MASTER_BASE_URL`, `GAME_MASTER_MODEL`,
+    `GAME_MASTER_API_KEY`). Prosi o ścisłe structured outputs (`json_schema`, `strict`),
+    więc model musi je wspierać (w Groq: `openai/gpt-oss-*`). Ze schematu wysyłanego do
+    modelu usunięte są limity długości i liczby elementów, bo dostawcy różnie je obsługują.
+    Pełny schemat Zod dalej sprawdza każdą odpowiedź, więc zbyt długa odpowiedź kończy się
+    fallbackiem. Klucz trafia wyłącznie do nagłówka `Authorization`; błędy HTTP zgłaszane są
+    samym kodem statusu, bez treści, w której dostawca mógłby powtórzyć klucz. Prompt,
+    walidacja, allowlista i fallbacki są wspólne dla wszystkich dostawców.
+
 ## Testy integracyjne (GDD 14)
 
 59. **Cała droga, tylko model na niby.** `tests/integration` to osobny projekt Vitest

@@ -12,6 +12,16 @@ const BODY_LIMIT_BYTES = 16 * 1024;
 
 const ROUTE_PATH = GAME_MASTER_TURN_ENDPOINT.replace(/^\/api/, '');
 
+/**
+ * Errors log as `{}` (their fields are not enumerable), which hid every provider failure. Their
+ * name, message and code are kept; providers keep API keys out of error messages.
+ */
+export function loggableDetail(detail: unknown): unknown {
+  if (!(detail instanceof Error)) return detail;
+  const code = 'code' in detail ? detail.code : undefined;
+  return { name: detail.name, message: detail.message, ...(code === undefined ? {} : { code }) };
+}
+
 export type GameMasterRoutesOptions = { readonly service: GameMasterService };
 
 /**
@@ -35,7 +45,10 @@ export const gameMasterRoutes: FastifyPluginAsync<GameMasterRoutesOptions> = asy
     if (result.fallback !== null) {
       const { reason, detail } = result.fallback;
       const level = reason === 'ai_disabled' ? 'debug' : 'warn';
-      request.log[level]({ reason, detail, npcId: parsed.data.npcId }, 'Game Master fallback');
+      request.log[level](
+        { reason, detail: loggableDetail(detail), npcId: parsed.data.npcId },
+        'Game Master fallback',
+      );
     }
     const response: GameMasterResponse = result.response;
     return response;

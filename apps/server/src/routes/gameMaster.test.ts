@@ -2,8 +2,10 @@ import { GAME_MASTER_TURN_ENDPOINT, GameMasterResponseSchema } from '@tiny-realm
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../app';
+import { GameMasterProviderError } from '../game-master/provider';
 import { GameMasterService } from '../game-master/service';
 import { goblinAiTurn, GOBLIN_ACTIONS, startContext } from '../game-master/testFixtures';
+import { loggableDetail } from './gameMaster';
 
 const validBody = {
   npcId: 'goblin',
@@ -76,5 +78,21 @@ describe(`POST ${GAME_MASTER_TURN_ENDPOINT}`, () => {
     });
 
     expect(response.statusCode).toBe(413);
+  });
+});
+
+describe('loggableDetail', () => {
+  it('keeps the name, message and code of an error, which would otherwise log as {}', () => {
+    expect(JSON.stringify(new Error('HTTP 400'))).toBe('{}');
+    expect(loggableDetail(new Error('The model API answered with HTTP 400'))).toEqual({
+      name: 'Error',
+      message: 'The model API answered with HTTP 400',
+    });
+    expect(loggableDetail(new GameMasterProviderError('invalid_json', 'Not JSON'))).toEqual({
+      name: 'GameMasterProviderError',
+      message: 'Not JSON',
+      code: 'invalid_json',
+    });
+    expect(loggableDetail(['issue'])).toEqual(['issue']);
   });
 });
