@@ -1,11 +1,11 @@
 import { rollAbilityCheck } from '../checks/checks';
 import { resolveCombatRound, resolveDamage, type CombatOutcome } from '../combat/combat';
 import { rollDice } from '../dice/dice';
-import { heal, isWounded } from '../hp/hp';
+import { heal } from '../hp/hp';
 import { addItem, hasItem, removeItem } from '../inventory/inventory';
 import type { ItemId } from '../inventory/items';
 import { CAMP_CHEST_LOOT, openChest } from '../loot/loot';
-import { nextQuestStatus, questCompletionBlockers, type QuestEvent } from '../quest/quest';
+import { nextQuestStatus, type QuestEvent } from '../quest/quest';
 import type { Rng } from '../rng/rng';
 import {
   HEALTH_POTION_HEALING,
@@ -13,7 +13,8 @@ import {
   QUEST_REWARD_COINS,
   STEAL_AMULET_DC,
 } from './config';
-import { goblinCombatant, isGameOver, playerCombatant } from './state';
+import { actionRejection } from './availability';
+import { goblinCombatant, playerCombatant } from './state';
 import type {
   ActionResult,
   CombatStartReason,
@@ -23,9 +24,6 @@ import type {
   GoblinDisposition,
   RejectionReason,
 } from './types';
-
-/** Actions allowed while fighting; everything else waits until the fight is over. */
-const COMBAT_ACTIONS: ReadonlySet<GameAction['type']> = new Set(['attack', 'flee']);
 
 type Step = { state: GameState; events: GameEvent[] };
 
@@ -85,14 +83,9 @@ function startCombat(step: Step, reason: CombatStartReason): void {
   step.events.push({ type: 'combat_started', reason });
 }
 
-function goblinRejection(state: GameState): RejectionReason | null {
-  if (!state.goblin.alive) return 'goblin_defeated';
-  if (!state.goblin.hasAmulet) return 'goblin_has_no_amulet';
-  return null;
-}
+// The handlers below run only after `actionRejection` allowed the action.
 
-function acceptQuest(state: GameState, action: GameAction): ActionResult {
-  if (state.quest.status !== 'not_started') return reject(state, action, 'quest_already_started');
+function acceptQuest(state: GameState): ActionResult {
   const step: Step = { state, events: [] };
   advanceQuest(step, {
     type: 'accepted',
@@ -120,11 +113,7 @@ function openCampChest(state: GameState, action: GameAction, rng: Rng): ActionRe
  * Persuasion (CHA vs DC 12). Success: the goblin hands the amulet over and turns friendly.
  * Failure: it turns hostile and will not listen again. Critical failure: it also attacks.
  */
-function persuadeGoblin(state: GameState, action: GameAction, rng: Rng): ActionResult {
-  const blocked = goblinRejection(state);
-  if (blocked) return reject(state, action, blocked);
-  if (state.goblin.disposition === 'hostile') return reject(state, action, 'goblin_hostile');
-
+function persuadeGoblin(state: GameState, rng: Rng): ActionResult {
   const check = rollAbilityCheck(rng, state.player.stats, 'charisma', PERSUADE_GOBLIN_DC);
   const step: Step = {
     state,
@@ -145,10 +134,7 @@ function persuadeGoblin(state: GameState, action: GameAction, rng: Rng): ActionR
  * Stealing (DEX vs DC 13). Success: the amulet changes hands unnoticed, the goblin's mood
  * stays as it was. Any failure: the goblin notices and attacks.
  */
-function stealAmulet(state: GameState, action: GameAction, rng: Rng): ActionResult {
-  const blocked = goblinRejection(state);
-  if (blocked) return reject(state, action, blocked);
-
+function stealAmulet(state: GameState, rng: Rng): ActionResult {
   const check = rollAbilityCheck(rng, state.player.stats, 'dexterity', STEAL_AMULET_DC);
   const step: Step = { state, events: [{ type: 'ability_check', purpose: 'steal_amulet', check }] };
   if (check.success) transferAmuletToPlayer(step);
@@ -156,8 +142,7 @@ function stealAmulet(state: GameState, action: GameAction, rng: Rng): ActionResu
   return step;
 }
 
-function startCombatAction(state: GameState, action: GameAction): ActionResult {
-  if (!state.goblin.alive) return reject(state, action, 'goblin_defeated');
+function startCombatAction(state: GameState): ActionResult {
   const step: Step = { state, events: [] };
   startCombat(step, 'player_attack');
   return step;
@@ -181,7 +166,7 @@ function combatRound(
   rng: Rng,
 ): ActionResult {
   const combat = state.combat;
-  if (combat === null) return reject(state, action, 'not_in_combat');
+  if (combat === null) throw new Error('A combat round needs a fight');
 
   const round = resolveCombatRound(
     playerCombatant(state),
@@ -214,10 +199,6 @@ function useItem(
   rng: Rng,
 ): ActionResult {
   const { itemId } = action;
-  if (!hasItem(state.player.inventory, itemId)) return reject(state, action, 'missing_item');
-  if (itemId !== 'health_potion') return reject(state, action, 'item_not_usable');
-  if (!isWounded(state.player.hp)) return reject(state, action, 'full_health');
-
   const roll = resolveDamage(
     rollDice(HEALTH_POTION_HEALING.dice, 'd6', rng),
     HEALTH_POTION_HEALING.modifier,
@@ -231,19 +212,7 @@ function useItem(
 }
 
 /** Hand the amulet to the ranger: completes the quest and pays the reward (GDD 3.3). */
-function returnAmulet(state: GameState, action: GameAction): ActionResult {
-  const [blocker] = questCompletionBlockers({
-    status: state.quest.status,
-    hasAmulet: hasItem(state.player.inventory, 'ranger_amulet'),
-    // This action is only offered in the conversation with the ranger.
-    talkingToRanger: true,
-  });
-  if (blocker === 'quest_not_started') return reject(state, action, 'quest_not_started');
-  if (blocker === 'quest_already_completed') {
-    return reject(state, action, 'quest_already_completed');
-  }
-  if (blocker !== undefined) return reject(state, action, 'missing_amulet');
-
+function returnAmulet(state: GameState): ActionResult {
   const step: Step = { state, events: [] };
   takeItem(step, 'ranger_amulet', 1);
   advanceQuest(step, { type: 'amulet_returned' });
@@ -259,28 +228,26 @@ function returnAmulet(state: GameState, action: GameAction): ActionResult {
  * single `action_rejected` event and consumes no randomness.
  */
 export function applyAction(state: GameState, action: GameAction, rng: Rng): ActionResult {
-  if (isGameOver(state)) return reject(state, action, 'game_over');
-  if (state.combat !== null && !COMBAT_ACTIONS.has(action.type)) {
-    return reject(state, action, 'in_combat');
-  }
+  const rejection = actionRejection(state, action);
+  if (rejection !== null) return reject(state, action, rejection);
 
   switch (action.type) {
     case 'accept_quest':
-      return acceptQuest(state, action);
+      return acceptQuest(state);
     case 'open_chest':
       return openCampChest(state, action, rng);
     case 'persuade_goblin':
-      return persuadeGoblin(state, action, rng);
+      return persuadeGoblin(state, rng);
     case 'steal_amulet':
-      return stealAmulet(state, action, rng);
+      return stealAmulet(state, rng);
     case 'start_combat':
-      return startCombatAction(state, action);
+      return startCombatAction(state);
     case 'attack':
     case 'flee':
       return combatRound(state, action, rng);
     case 'use_item':
       return useItem(state, action, rng);
     case 'return_amulet':
-      return returnAmulet(state, action);
+      return returnAmulet(state);
   }
 }

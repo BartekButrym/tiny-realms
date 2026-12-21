@@ -4,11 +4,11 @@ Mała izometryczna gra RPG fantasy w przeglądarce, z rzutami kośćmi i agentem
 Zakres i zasady: [`GAME_DESIGN.md`](./GAME_DESIGN.md), zasady pracy: [`AGENTS.md`](./AGENTS.md),
 architektura: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
-**Status:** Etap 6 — serwerowy AI Game Master (`apps/server/src/game-master`): endpoint
-`POST /api/game-master/turn`, prompt systemowy, kontekst questa, bohatera i goblina, odpowiedzi
-walidowane przez Zod, allowlista akcji, timeout i statyczny fallback. Etapy 4–5 — mechaniki RPG
-w silniku (`packages/engine`). Silnik i GM nie są jeszcze podpięte do HUD. W grze działają
-eksploracja, NPC i statyczne dialogi z Etapu 3.
+**Status:** quest da się przejść w przeglądarce. Silnik (`packages/engine`) jest podpięty do gry:
+dialogi z wyborami zależą od stanu gry, a w HUD są HP, monety, ekwipunek (mikstura), dziennik
+questa i zdarzeń. Działają skrzynia z łupem, trzy ścieżki zdobycia amuletu (perswazja, kradzież,
+walka tekstowa) i porażka z restartem. Serwerowy AI Game Master (Etap 6) jest gotowy, ale gra
+jeszcze z niego nie korzysta.
 
 ## Wymagania
 
@@ -73,13 +73,16 @@ z tą samą prędkością. Szybkość ruchu ustawia się w `packages/engine/src/
 | Klawisz | Działanie |
 |---|---|
 | `E` | rozmowa lub interakcja z najbliższym obiektem w zasięgu; w otwartym dialogu: następna kwestia |
-| `Spacja` / `Enter` | następna kwestia dialogu (po ostatniej dialog się zamyka) |
-| `Esc` | zamknięcie dialogu w dowolnym momencie (także przycisk `×`) |
+| `Spacja` / `Enter` | następna kwestia dialogu |
+| `1`–`9` | wybór odpowiedzi (albo kliknięcie) |
+| `Esc` | zamknięcie dialogu (także przycisk `×`); nie działa w czasie walki |
 
 Gdy obiekt jest w zasięgu, na dole ekranu pojawia się podpowiedź, np. `E Rozmawiaj · Leśniczy`,
 a pod obiektem świeci pierścień. W czasie dialogu postać stoi w miejscu. Obiekty interaktywne
 (`ranger`, `goblin`, `camp_chest`) są zdefiniowane w `apps/web/src/game/interactables.ts`,
-a ich dialogi w `apps/web/src/game/dialogue/scripts.ts`.
+a ich rozmowy w `apps/web/src/game/dialogue/conversations.ts`. Wynik każdej akcji, z pełnym
+działaniem rzutu, pokazuje dialog i dziennik zdarzeń w prawym górnym rogu. Miksturę można wypić
+przyciskiem „Użyj” w ekwipunku, poza walką.
 
 ## Jakość kodu
 

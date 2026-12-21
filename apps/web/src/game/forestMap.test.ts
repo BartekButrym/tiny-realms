@@ -67,3 +67,19 @@ describe('Forgotten Forest collision map', () => {
     expect(Math.hypot(hero.position.x - 11, hero.position.z + 11)).toBeGreaterThan(1);
   });
 });
+
+describe('collision map and the game state', () => {
+  it('lets the hero walk through where a defeated goblin stood', async () => {
+    const { createInitialGameState } = await import('@tiny-realms/engine');
+    const { activeInteractables, collisionMapFor } = await import('./forestMap');
+    const { getInteractable } = await import('./interactables');
+    const alive = createInitialGameState();
+    const dead = { ...alive, goblin: { ...alive.goblin, alive: false } };
+    const spot = getInteractable('goblin').position;
+
+    expect(isPositionFree(spot, radius, collisionMapFor(alive))).toBe(false);
+    expect(isPositionFree(spot, radius, collisionMapFor(dead))).toBe(true);
+    expect(activeInteractables(dead).map((object) => object.id)).not.toContain('goblin');
+    expect(collisionMapFor(alive)).toBe(FOREST_COLLISION_MAP);
+  });
+});

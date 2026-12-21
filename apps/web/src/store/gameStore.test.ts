@@ -1,12 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLAYER_MOVEMENT, facingFromDirection } from '@tiny-realms/engine';
-import { DIALOGUE_SCRIPTS } from '../game/dialogue/scripts';
+import {
+  PLAYER_MOVEMENT,
+  createActorMovement,
+  facingFromDirection,
+  rngForRolls,
+  type ScriptedRoll,
+} from '@tiny-realms/engine';
+import { conversationFor } from '../game/dialogue/conversations';
+import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { PLAYER_SPAWN } from '../game/forestMap';
 import { getInteractable, type InteractableId } from '../game/interactables';
 import { useGameStore } from './gameStore';
 
 const initialState = useGameStore.getState();
 const game = () => useGameStore.getState();
+const d20 = (value: number): ScriptedRoll => ({ sides: 20, value });
+const d6 = (value: number): ScriptedRoll => ({ sides: 6, value });
 
 /** Walks the hero from the spawn point straight towards an object for `seconds`. */
 function walkTowards(id: InteractableId, seconds = 0.5) {
@@ -17,15 +26,62 @@ function walkTowards(id: InteractableId, seconds = 0.5) {
   }
 }
 
+/** Puts the hero right next to an object (skips the walk) and opens the conversation. */
+function talkTo(id: InteractableId) {
+  const object = getInteractable(id);
+  useGameStore.setState({
+    player: createActorMovement({
+      x: object.position.x + object.interactionRange - 0.3,
+      z: object.position.z,
+    }),
+  });
+  game().interact();
+  skipToChoices();
+}
+
+/** Reads through the lines until the replies are shown. */
+function skipToChoices() {
+  for (let i = 0; i < 10; i += 1) {
+    const { dialogue } = game();
+    if (!dialogue || isAwaitingChoice(dialogue)) return;
+    game().advanceDialogue();
+  }
+}
+
+function choiceLabels(): string[] {
+  return game().dialogue?.choices.map((choice) => choice.label) ?? [];
+}
+
+/** Picks the reply whose label starts with `prefix`, then reads to the next replies. */
+function choose(prefix: string, rolls: readonly ScriptedRoll[] = []) {
+  const index = choiceLabels().findIndex((label) => label.startsWith(prefix));
+  expect(index, `no reply "${prefix}" in ${JSON.stringify(choiceLabels())}`).toBeGreaterThanOrEqual(
+    0,
+  );
+  useGameStore.setState({ rng: rngForRolls(rolls) });
+  game().chooseOption(index);
+  skipToChoices();
+}
+
+function dialogueText(): string {
+  return (
+    game()
+      .dialogue?.lines.map((line) => line.text)
+      .join('\n') ?? ''
+  );
+}
+
 describe('useGameStore', () => {
   beforeEach(() => {
     useGameStore.setState(initialState, true);
   });
 
-  it('starts the hero idle at the spawn point', () => {
-    const { player } = game();
+  it('starts the hero idle at the spawn point with a fresh adventure', () => {
+    const { player, rules } = game();
     expect(player.position).toEqual(PLAYER_SPAWN);
     expect(player.moving).toBe(false);
+    expect(rules.player.hp).toEqual({ current: 20, max: 20 });
+    expect(rules.quest.status).toBe('not_started');
   });
 
   it('moves the hero through the engine at the configured speed', () => {
@@ -68,14 +124,16 @@ describe('useGameStore interactions', () => {
     expect(game().nearbyInteractableId).toBeNull();
   });
 
-  it('opens the dialogue of the nearby object on E and turns the hero towards it', () => {
+  it('opens the conversation of the nearby object on E and turns the hero towards it', () => {
     walkTowards('ranger');
     game().interact();
-    const { dialogue, player } = game();
+    const { dialogue, player, rules } = game();
+    const expected = conversationFor('ranger', rules);
     expect(dialogue).toEqual({
       objectId: 'ranger',
-      lines: DIALOGUE_SCRIPTS.ranger,
+      lines: expected.lines,
       lineIndex: 0,
+      choices: expected.choices,
     });
     const ranger = getInteractable('ranger').position;
     expect(player.facing).toBeCloseTo(
@@ -84,15 +142,19 @@ describe('useGameStore interactions', () => {
     expect(player.moving).toBe(false);
   });
 
-  it('moves through the lines on E and closes after the last one', () => {
+  it('moves through the lines on E and waits for a reply on the last one', () => {
     walkTowards('ranger');
     game().interact();
-    for (let line = 1; line < DIALOGUE_SCRIPTS.ranger.length; line += 1) {
+    const lineCount = game().dialogue?.lines.length ?? 0;
+    for (let line = 1; line < lineCount; line += 1) {
       game().interact();
       expect(game().dialogue?.lineIndex).toBe(line);
     }
     game().interact();
+    expect(game().dialogue?.lineIndex).toBe(lineCount - 1);
+    choose('Może później');
     expect(game().dialogue).toBeNull();
+    expect(game().rules.quest.status).toBe('not_started');
   });
 
   it('closes the dialogue at any line', () => {
@@ -116,12 +178,118 @@ describe('useGameStore interactions', () => {
     expect(game().player.position.x).toBeLessThan(before.position.x);
   });
 
-  it('ignores advance and close without an open dialogue', () => {
+  it('ignores advance, choices and close without an open dialogue', () => {
     const listener = vi.fn();
     const unsubscribe = useGameStore.subscribe(listener);
     game().advanceDialogue();
+    game().chooseOption(0);
     game().closeDialogue();
     unsubscribe();
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('useGameStore with the engine', () => {
+  beforeEach(() => {
+    useGameStore.setState(initialState, true);
+  });
+
+  it('opens the chest once and puts the loot into the inventory', () => {
+    talkTo('camp_chest');
+    // Loot table row 2 of 3 (health potion), quantity 1.
+    useGameStore.setState({ rng: () => 0.5 });
+    game().chooseOption(choiceLabels().findIndex((label) => label.startsWith('Otwórz')));
+    expect(game().rules.chest.opened).toBe(true);
+    expect(game().rules.player.inventory).toEqual([{ id: 'health_potion', quantity: 1 }]);
+    expect(dialogueText()).toContain('Zdobywasz: Mikstura lecząca ×1.');
+    skipToChoices();
+    expect(choiceLabels()).toEqual(['Odejdź.']);
+  });
+
+  it('path 1: persuasion, then the ranger takes the amulet back', () => {
+    talkTo('ranger');
+    choose('Pomogę ci');
+    expect(game().rules.quest.status).toBe('active');
+    game().closeDialogue();
+
+    talkTo('goblin');
+    expect(choiceLabels()).toEqual([
+      'Spróbuj przekonać goblina, by oddał amulet. (Charyzma, ST 12)',
+      'Spróbuj niepostrzeżenie zabrać amulet. (Zręczność, ST 13)',
+      'Zaatakuj goblina.',
+      'Odejdź.',
+    ]);
+    choose('Spróbuj przekonać', [d20(15)]);
+    expect(dialogueText()).toContain('Perswazja (Charyzma): k20 15 +1 = 16 przeciw ST 12 — sukces');
+    expect(game().rules.quest.status).toBe('amulet_found');
+    expect(game().rules.goblin.alive).toBe(true);
+    game().closeDialogue();
+
+    talkTo('ranger');
+    choose('Oto twój amulet');
+    expect(game().rules.quest.status).toBe('completed');
+    expect(game().rules.player.coins).toBe(10);
+    expect(game().eventLog.map((entry) => entry.text)).toContain(
+      'Quest „Zaginiony amulet”: Ukończony: leśniczy odzyskał amulet.',
+    );
+  });
+
+  it('path 2: a failed theft starts a fight that cannot be walked away from', () => {
+    talkTo('goblin');
+    choose('Spróbuj niepostrzeżenie', [d20(5)]);
+    expect(game().rules.combat).not.toBeNull();
+    expect(choiceLabels()).toEqual(['Atakuj.', 'Uciekaj.']);
+    game().closeDialogue();
+    expect(game().dialogue).not.toBeNull();
+  });
+
+  it('path 3: a won fight removes the goblin from the world', () => {
+    talkTo('goblin');
+    choose('Zaatakuj');
+    // Three hits of 6 + 2 against 9 HP: the goblin falls in the second round.
+    choose('Atakuj', [d20(18), d6(6), d20(2)]);
+    choose('Atakuj', [d20(18), d6(6)]);
+    expect(game().rules.goblin.alive).toBe(false);
+    expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
+    expect(choiceLabels()).toEqual(['Odejdź.']);
+    choose('Odejdź');
+    expect(game().dialogue).toBeNull();
+    expect(game().nearbyInteractableId).toBeNull();
+    game().interact();
+    expect(game().dialogue).toBeNull();
+  });
+
+  it('a defeat offers only a restart, which starts a fresh adventure', () => {
+    useGameStore.setState({
+      rules: { ...game().rules, player: { ...game().rules.player, hp: { current: 1, max: 20 } } },
+    });
+    talkTo('goblin');
+    choose('Zaatakuj');
+    choose('Atakuj', [d20(2), d20(19), d6(4)]);
+    expect(game().rules.player.hp.current).toBe(0);
+    expect(choiceLabels()).toEqual(['Zacznij od nowa.']);
+    choose('Zacznij od nowa');
+    expect(game().dialogue).toBeNull();
+    expect(game().rules.player.hp).toEqual({ current: 20, max: 20 });
+    expect(game().player.position).toEqual(PLAYER_SPAWN);
+    expect(game().eventLog).toEqual([]);
+  });
+
+  it('drinks a potion from the inventory and logs the healing', () => {
+    useGameStore.setState({
+      rules: {
+        ...game().rules,
+        player: {
+          ...game().rules.player,
+          hp: { current: 10, max: 20 },
+          inventory: [{ id: 'health_potion', quantity: 1 }],
+        },
+      },
+      rng: rngForRolls([d6(4)]),
+    });
+    game().applyItem('health_potion');
+    expect(game().rules.player.hp.current).toBe(16);
+    expect(game().rules.player.inventory).toEqual([]);
+    expect(game().eventLog.at(-1)?.text).toBe('Wypijasz miksturę: k6 4 +2 = 6 PŻ. Zdrowie: 16/20.');
   });
 });

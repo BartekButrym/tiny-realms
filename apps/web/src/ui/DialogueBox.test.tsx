@@ -1,15 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { applyAction, createScriptedRng } from '@tiny-realms/engine';
+import { conversationFor } from '../game/dialogue/conversations';
 import { startDialogue } from '../game/dialogue/dialogue';
-import { DIALOGUE_SCRIPTS } from '../game/dialogue/scripts';
+import type { InteractableId } from '../game/interactables';
 import { useGameStore } from '../store/gameStore';
 import { DialogueBox } from './DialogueBox';
 import { InteractionPrompt } from './InteractionPrompt';
 
 const initialState = useGameStore.getState();
 
-function openDialogue(id: 'ranger' | 'camp_chest') {
-  act(() => useGameStore.setState({ dialogue: startDialogue(id, DIALOGUE_SCRIPTS[id]) }));
+function openDialogue(id: InteractableId) {
+  const { lines, choices } = conversationFor(id, useGameStore.getState().rules);
+  act(() => useGameStore.setState({ dialogue: startDialogue(id, lines, choices) }));
+  return lines;
 }
 
 describe('InteractionPrompt', () => {
@@ -47,10 +51,10 @@ describe('DialogueBox', () => {
 
   it('shows the speaker, the current line and the progress', () => {
     render(<DialogueBox />);
-    openDialogue('ranger');
+    const lines = openDialogue('ranger');
     const dialog = screen.getByRole('dialog', { name: 'Leśniczy' });
-    expect(dialog).toHaveTextContent(DIALOGUE_SCRIPTS.ranger[0].text);
-    expect(dialog).toHaveTextContent(`1 / ${DIALOGUE_SCRIPTS.ranger.length}`);
+    expect(dialog).toHaveTextContent(lines[0].text);
+    expect(dialog).toHaveTextContent(`1 / ${lines.length}`);
   });
 
   it('titles narration with the object name', () => {
@@ -59,16 +63,28 @@ describe('DialogueBox', () => {
     expect(screen.getByRole('dialog', { name: 'Stara skrzynia' })).toBeInTheDocument();
   });
 
-  it('moves to the next line with the button and ends with "Zakończ"', () => {
+  it('moves through the lines and then shows numbered replies', () => {
     render(<DialogueBox />);
-    openDialogue('ranger');
-    const lines = DIALOGUE_SCRIPTS.ranger;
+    const lines = openDialogue('ranger');
     for (let i = 1; i < lines.length; i += 1) {
       fireEvent.click(screen.getByRole('button', { name: /Dalej/ }));
       expect(screen.getByRole('dialog')).toHaveTextContent(lines[i]?.text ?? '');
     }
-    fireEvent.click(screen.getByRole('button', { name: /Zakończ/ }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const replies = screen.getByRole('list', { name: 'Odpowiedzi' });
+    expect(replies).toHaveTextContent('1 Pomogę ci odnaleźć amulet.');
+    expect(replies).toHaveTextContent('2 Może później.');
+    expect(screen.queryByRole('button', { name: /Dalej|Zakończ/ })).not.toBeInTheDocument();
+  });
+
+  it('applies the picked reply through the engine', () => {
+    render(<DialogueBox />);
+    const lines = openDialogue('ranger');
+    for (let i = 1; i < lines.length; i += 1) {
+      fireEvent.click(screen.getByRole('button', { name: /Dalej/ }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: /Pomogę ci/ }));
+    expect(useGameStore.getState().rules.quest.status).toBe('active');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Quest „Zaginiony amulet”');
   });
 
   it('closes with the close button', () => {
@@ -77,5 +93,16 @@ describe('DialogueBox', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zamknij rozmowę' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useGameStore.getState().dialogue).toBeNull();
+  });
+
+  it('has no close button during a fight', () => {
+    const { rules } = useGameStore.getState();
+    useGameStore.setState({
+      rules: applyAction(rules, { type: 'start_combat' }, createScriptedRng([])).state,
+    });
+    render(<DialogueBox />);
+    openDialogue('goblin');
+    expect(screen.queryByRole('button', { name: 'Zamknij rozmowę' })).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Odpowiedzi' })).toHaveTextContent('Atakuj.');
   });
 });

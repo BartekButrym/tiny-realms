@@ -1,11 +1,17 @@
 import { isTypingTarget } from './keyboard';
 
-/** What a key press asks the game to do with interactions and dialogue. */
-export type InteractionCommand = 'interact' | 'advance' | 'close';
+/**
+ * What a key press asks the game to do with interactions and dialogue. `{ choose: i }` picks
+ * the reply with index i (keys 1–9).
+ */
+export type InteractionCommand = 'interact' | 'advance' | 'close' | { readonly choose: number };
+
+const CHOICE_KEY = /^(?:Digit|Numpad)([1-9])$/;
 
 /**
  * Maps a key code to an interaction command. E interacts with the nearest object, or moves
- * an open dialogue forward. Space and Enter also move a dialogue forward, Escape closes it.
+ * an open dialogue forward. Space and Enter also move a dialogue forward, Escape closes it,
+ * and the number keys pick a reply.
  */
 export function interactionCommandFromKey(
   code: string,
@@ -20,8 +26,10 @@ export function interactionCommandFromKey(
       return dialogueOpen ? 'advance' : null;
     case 'Escape':
       return dialogueOpen ? 'close' : null;
-    default:
-      return null;
+    default: {
+      const digit = CHOICE_KEY.exec(code)?.[1];
+      return dialogueOpen && digit !== undefined ? { choose: Number(digit) - 1 } : null;
+    }
   }
 }
 

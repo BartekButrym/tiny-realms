@@ -21,6 +21,13 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('Escape', false)).toBeNull();
   });
 
+  it('maps the number keys to replies only in a dialogue', () => {
+    expect(interactionCommandFromKey('Digit1', true)).toEqual({ choose: 0 });
+    expect(interactionCommandFromKey('Numpad3', true)).toEqual({ choose: 2 });
+    expect(interactionCommandFromKey('Digit1', false)).toBeNull();
+    expect(interactionCommandFromKey('Digit0', true)).toBeNull();
+  });
+
   it('ignores movement and other keys', () => {
     expect(interactionCommandFromKey('KeyW', true)).toBeNull();
     expect(interactionCommandFromKey('KeyQ', false)).toBeNull();

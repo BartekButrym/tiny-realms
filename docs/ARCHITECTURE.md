@@ -146,9 +146,7 @@ więc nie ma osobnego kroku budowania pakietów.
       `return_amulet` zabiera amulet i wypłaca 10 monet. Śmierć goblina nie jest wymagana;
     - skrzynia (jedno otwarcie): z równym prawdopodobieństwem 2–5 monet, mikstura albo 1–3
       zioła. Mikstura leczy d6 + 2 poza walką.
-26. **Na razie tylko silnik.** Reguły nie są jeszcze podpięte do store'u ani HUD. Przy podpięciu
-    `useGameStore` będzie trzymał `GameState` i wołał `applyAction`, a goblin po śmierci
-    przestanie blokować ruch (decyzja 14).
+26. **Silnik podpięty do gry** (decyzje 34–38).
 
 ## Etap 6: AI Game Master (serwer)
 
@@ -195,6 +193,35 @@ więc nie ma osobnego kroku budowania pakietów.
     podpięciu trzeba: wyliczać `availableActions` ze stanu silnika, wysyłać wynik rzutu jako
     `check_result` i przy braku połączenia z backendem korzystać z lokalnych dialogów
     statycznych.
+
+## Podpięcie silnika do gry
+
+34. **Dostępność akcji w silniku.** `actionRejection(state, action)` (`game/availability.ts`)
+    zwraca powód odmowy albo null i niczego nie losuje. Reducer korzysta z tej funkcji przed
+    każdą akcją, więc UI i reguły nie mogą się rozjechać. Test porównuje obie odpowiedzi dla
+    wszystkich akcji w wielu stanach. Wyjątkiem jest `inventory_full` przy skrzyni: zależy
+    od wylosowanego łupu, więc wiadomo o nim dopiero po rzucie. `ACTION_CHECKS` i
+    `actionCheck` podają cechę i ST testu akcji. Korzystają z nich etykiety w UI, a później
+    skorzysta kontekst dla GM.
+35. **Store jako adapter.** `useGameStore` trzyma `rules: GameState` i wstrzyknięty `rng`
+    (`createSeededRng`, ziarno losowane przy starcie strony; w testach `rngForRolls`). Stan
+    zmienia się wyłącznie przez `applyAction`. Zdarzenia silnika zamienia na tekst
+    `game/text/describeEvent.ts`, z pełnym działaniem rzutu (k20, modyfikatory, suma, ST/KP).
+    Trafiają one do dziennika w HUD (ostatnie 6) oraz do dialogu jako kwestia narratora.
+36. **Rozmowy zależne od stanu.** `game/dialogue/conversations.ts` buduje kwestie i odpowiedzi
+    z `GameState`. Odpowiedź to akcja silnika, zamknięcie rozmowy albo restart. Oferowane są
+    tylko akcje, na które silnik teraz pozwala. Po wyborze dialog pokazuje wynik, a potem
+    rozmowę zbudowaną od nowa z nowego stanu. Te rozmowy są też lokalnym fallbackiem dla
+    przyszłego AI GM. Odpowiedzi wybiera się kliknięciem albo klawiszami `1`–`9`. Na
+    ostatniej kwestii z odpowiedziami `E`/`Spacja` nie zamykają dialogu.
+37. **Walka i porażka blokują dialog.** Gdy trwa walka, każda rozmowa zamienia się w wybór
+    „Atakuj” / „Uciekaj”, a dialogu nie da się zamknąć (`Esc`, `×`). Dzięki temu nie da się
+    odejść od walki bez rzutu na ucieczkę. Po porażce jedyną odpowiedzią jest „Zacznij od
+    nowa”, które tworzy nowy stan gry. To tekstowa wersja walki; panel kości i osobne UI
+    walki to kolejne etapy.
+38. **Pokonany goblin znika.** `activeInteractables(state)` i `collisionMapFor(state)`
+    (`game/forestMap.ts`) pomijają martwego goblina. Obie mapy kolizji są zbudowane z góry,
+    więc ruch nie alokuje niczego w każdej klatce. Scena przestaje renderować model goblina.
 
 ## Narzędzia
 

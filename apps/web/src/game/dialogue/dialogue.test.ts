@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   advanceDialogue,
   currentLine,
+  isAwaitingChoice,
   isLastLine,
   startDialogue,
   type DialogueScript,
@@ -40,5 +41,14 @@ describe('dialogue flow', () => {
     const first = startDialogue('ranger', SCRIPT);
     advanceDialogue(first);
     expect(first.lineIndex).toBe(0);
+  });
+
+  it('waits on the last line until a reply is picked', () => {
+    const choices = [{ label: 'Pa.', effect: { type: 'close' } }] as const;
+    const one: DialogueScript = [{ speaker: 'ranger', text: 'Only' }];
+    const dialogue = startDialogue('ranger', one, choices);
+    expect(isAwaitingChoice(dialogue)).toBe(true);
+    expect(advanceDialogue(dialogue)).toBe(dialogue);
+    expect(isAwaitingChoice(startDialogue('ranger', SCRIPT, choices))).toBe(false);
   });
 });

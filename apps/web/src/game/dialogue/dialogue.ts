@@ -1,3 +1,5 @@
+import type { GameAction } from '@tiny-realms/engine';
+
 /**
  * Who says a dialogue line. Matches the `speaker` field of the planned AI Game Master
  * response (GAME_DESIGN.md, section 5.4), so static and generated lines share one format.
@@ -12,18 +14,30 @@ export type DialogueLine = {
 /** A dialogue always has at least one line. */
 export type DialogueScript = readonly [DialogueLine, ...DialogueLine[]];
 
-/** An open conversation: who it is with, its lines and the line on screen. */
+/** What picking a choice does: ask the engine for an action, end the talk or start over. */
+export type ChoiceEffect =
+  | { readonly type: 'action'; readonly action: GameAction }
+  | { readonly type: 'close' }
+  | { readonly type: 'restart' };
+
+/** A reply the player can pick on the last line of a dialogue. */
+export type DialogueChoice = { readonly label: string; readonly effect: ChoiceEffect };
+
+/** An open conversation: who it is with, its lines, the line on screen and the replies. */
 export type DialogueState<Id extends string = string> = {
   readonly objectId: Id;
   readonly lines: DialogueScript;
   readonly lineIndex: number;
+  /** Shown on the last line; empty means the dialogue simply ends after it. */
+  readonly choices: readonly DialogueChoice[];
 };
 
 export function startDialogue<Id extends string>(
   objectId: Id,
   lines: DialogueScript,
+  choices: readonly DialogueChoice[] = [],
 ): DialogueState<Id> {
-  return { objectId, lines, lineIndex: 0 };
+  return { objectId, lines, lineIndex: 0, choices };
 }
 
 export function currentLine(dialogue: DialogueState): DialogueLine {
@@ -36,9 +50,18 @@ export function isLastLine(dialogue: DialogueState): boolean {
   return dialogue.lineIndex >= dialogue.lines.length - 1;
 }
 
-/** Moves to the next line, or returns null when the last line has been read. */
+/** The last line is on screen and the player has to pick a reply. */
+export function isAwaitingChoice(dialogue: DialogueState): boolean {
+  return isLastLine(dialogue) && dialogue.choices.length > 0;
+}
+
+/**
+ * Moves to the next line, or returns null when the last line has been read. A dialogue that
+ * waits for a choice stays where it is: only a choice moves it on.
+ */
 export function advanceDialogue<Id extends string>(
   dialogue: DialogueState<Id>,
 ): DialogueState<Id> | null {
+  if (isAwaitingChoice(dialogue)) return dialogue;
   return isLastLine(dialogue) ? null : { ...dialogue, lineIndex: dialogue.lineIndex + 1 };
 }

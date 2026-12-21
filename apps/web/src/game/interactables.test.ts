@@ -10,7 +10,8 @@ import {
 } from '@tiny-realms/engine';
 import { createForestObstacles } from '../scene/forest/colliders';
 import { PATH_POINTS, clearingDistance, ruinsDistance } from '../scene/forest/layout';
-import { DIALOGUE_SCRIPTS } from './dialogue/scripts';
+import { createInitialGameState } from '@tiny-realms/engine';
+import { conversationFor } from './dialogue/conversations';
 import { FOREST_COLLISION_MAP, FOREST_LAYOUT, PLAYABLE_BOUNDS, PLAYER_SPAWN } from './forestMap';
 import { FOREST_INTERACTABLES, getInteractable, type InteractableId } from './interactables';
 
@@ -28,9 +29,12 @@ describe('Forgotten Forest interactables', () => {
     });
   });
 
-  it('each have a dialogue', () => {
+  it('each have a conversation with a way out', () => {
+    const state = createInitialGameState();
     for (const object of FOREST_INTERACTABLES) {
-      expect(DIALOGUE_SCRIPTS[object.id].length).toBeGreaterThan(0);
+      const { lines, choices } = conversationFor(object.id, state);
+      expect(lines.length).toBeGreaterThan(0);
+      expect(choices.some((choice) => choice.effect.type === 'close')).toBe(true);
     }
   });
 

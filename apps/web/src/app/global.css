@@ -130,6 +130,27 @@ kbd {
 .dialogue__text--narration {
   color: #d9ccae;
   font-style: italic;
+  /* Engine results come as several sentences, one per line. */
+  white-space: pre-line;
+}
+
+.dialogue__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.dialogue__choice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 15px;
+  text-align: left;
 }
 
 .dialogue__footer {
@@ -173,4 +194,138 @@ kbd {
   padding: 0;
   font-size: 18px;
   line-height: 1;
+}
+
+/* Right HUD column: the hero's state, the quest log and recent events. */
+.hud-side {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 260px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.player-hud,
+.event-log {
+  padding: 10px 12px;
+  border: 1px solid #6b5a3a;
+  border-radius: 6px;
+  background: rgb(20 16 10 / 78%);
+}
+
+.player-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-hud__hp {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.player-hud__label,
+.player-hud__heading {
+  margin: 0 0 2px;
+  color: #c9b98f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.player-hud__value {
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.hp-bar {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid #6b5a3a;
+  border-radius: 5px;
+  background: rgb(60 20 16 / 80%);
+}
+
+.hp-bar__fill {
+  height: 100%;
+  background: linear-gradient(#d9573f, #a8342a);
+  transition: width 0.3s ease-out;
+}
+
+.hp-bar__fill--low {
+  background: linear-gradient(#f0a04a, #c25e1e);
+}
+
+.player-hud__coins,
+.player-hud__empty,
+.player-hud__quest {
+  margin: 0;
+}
+
+.player-hud__empty {
+  color: #9c8d6b;
+}
+
+.player-hud__coins {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.coin-icon {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #8a6420;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe7a0, #d9a53a 60%, #a8781f);
+}
+
+.inventory {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inventory__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inventory__use {
+  padding: 1px 8px;
+  border: 1px solid #8a7348;
+  border-radius: 4px;
+  background: rgb(70 54 30 / 85%);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.inventory__use:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.event-log ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: #d9ccae;
+  font-size: 13px;
+  list-style: none;
+}
+
+.event-log li:last-child {
+  color: #f3e9d2;
 }

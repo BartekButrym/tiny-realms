@@ -4,6 +4,10 @@ import { useGameStore } from '../store/gameStore';
 
 function runCommand(command: InteractionCommand): void {
   const game = useGameStore.getState();
+  if (typeof command === 'object') {
+    game.chooseOption(command.choose);
+    return;
+  }
   switch (command) {
     case 'interact':
       game.interact();

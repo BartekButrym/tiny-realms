@@ -30,4 +30,5 @@ export * from './quest/quest';
 export * from './game/config';
 export * from './game/types';
 export * from './game/state';
+export * from './game/availability';
 export { applyAction } from './game/applyAction';
