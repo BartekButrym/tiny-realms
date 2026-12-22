@@ -76,7 +76,7 @@ export type QuestDefinition = {
   /** In the order they are shown and done; at least one. */
   readonly objectives: readonly [QuestObjective, ...QuestObjective[]];
   readonly approaches: readonly QuestApproach[];
-  readonly rewards: { readonly coins: number };
+  readonly rewards: { readonly coins: number; readonly xp: number };
   /** World flags set on completion. */
   readonly setsFlags: readonly WorldFlag[];
 };

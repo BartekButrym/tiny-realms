@@ -7,6 +7,8 @@ import {
   questDefinition,
   questState,
   restoreGameState,
+  restoreProgress,
+  spentAbilityPoints,
   type GameState,
   type ItemId,
   type QuestDefinition,
@@ -22,14 +24,14 @@ import { migrateSave } from './migrations';
 /**
  * The adventure kept between visits (GDD stage 6: session saved in localStorage).
  *
- * Only what changes during play is stored: the rules (stats, max HP, loot tables) always come
- * from the engine, and the saved parts are laid over a fresh `createInitialGameState()`.
+ * Only what changes during play is stored: the rules (starting stats, levels, max HP, loot tables)
+ * always come from the engine, and the saved parts are laid over a fresh `createInitialGameState()`.
  * What comes back from storage is external data, so it is validated with Zod and checked
  * against the engine's limits; anything that does not fit means no save at all.
  * A dialogue or a roll in progress is not saved: a loaded game resumes in the forest.
  */
 export const SAVE_KEY = 'tiny-realms.save';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const ITEM_IDS = Object.keys(ITEMS) as [ItemId, ...ItemId[]];
 const count = z.number().int().min(0).max(9999);
@@ -48,6 +50,14 @@ const SavedGameSchema = z.object({
     player: z.object({
       hp: count,
       coins: count,
+      /** The level, the points left, the abilities and max HP follow from these two. */
+      xp: count,
+      spentPoints: z.object({
+        strength: count,
+        dexterity: count,
+        charisma: count,
+        constitution: count,
+      }),
       inventory: z
         .array(z.object({ id: z.enum(ITEM_IDS), quantity: z.number().int().min(1) }))
         .max(ITEM_IDS.length),
@@ -94,6 +104,8 @@ export function toSavedGame(
       player: {
         hp: rules.player.hp.current,
         coins: rules.player.coins,
+        xp: rules.player.xp,
+        spentPoints: spentAbilityPoints(rules.player.stats),
         inventory: rules.player.inventory.map(({ id, quantity }) => ({ id, quantity })),
       },
       goblin: {
@@ -148,6 +160,9 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
   if (!parsed.success) return null;
   const { rules: saved, hero, endingDismissed } = parsed.data;
   const fresh = createInitialGameState();
+  const progress = restoreProgress(saved.player.xp, saved.player.spentPoints);
+  if (progress === null) return null;
+  const { maxHp, ...levels } = progress;
 
   const inventoryFits = saved.player.inventory.every(
     (entry, index, all) =>
@@ -155,7 +170,7 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
       all.findIndex((other) => other.id === entry.id) === index,
   );
   const hpFits =
-    saved.player.hp <= fresh.player.hp.max &&
+    saved.player.hp <= maxHp &&
     saved.goblin.hp <= fresh.goblin.hp.max &&
     // A save is never written for a fallen hero (see `shouldKeepSave`).
     saved.player.hp > 0;
@@ -167,8 +182,8 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
 
   const rules = restoreGameState({
     player: {
-      ...fresh.player,
-      hp: { ...fresh.player.hp, current: saved.player.hp },
+      ...levels,
+      hp: { current: saved.player.hp, max: maxHp },
       coins: saved.player.coins,
       inventory: saved.player.inventory,
     },

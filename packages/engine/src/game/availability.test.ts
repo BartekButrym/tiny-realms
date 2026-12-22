@@ -33,6 +33,7 @@ const ALL_ACTIONS: readonly GameAction[] = [
   TURN_IN,
   { type: 'talk_to', characterId: 'ranger' },
   { type: 'reach_place', placeId: 'ruins' },
+  { type: 'spend_ability_point', ability: 'strength' },
 ];
 
 const start = createInitialGameState();
@@ -58,6 +59,7 @@ const goblinDead: GameState = {
   ...accepted,
   goblin: { ...accepted.goblin, alive: false, hasAmulet: false },
 };
+const withPoint: GameState = { ...accepted, player: { ...accepted.player, unspentPoints: 1 } };
 
 describe('actionRejection', () => {
   it('allows the opening moves of the adventure', () => {
@@ -107,7 +109,7 @@ describe('actionRejection', () => {
   });
 
   it('agrees with applyAction on every action in many states', () => {
-    const states = [start, accepted, fighting, wounded, defeated, hostile, goblinDead];
+    const states = [start, accepted, fighting, wounded, defeated, hostile, goblinDead, withPoint];
     for (const state of states) {
       for (const action of ALL_ACTIONS) {
         const result = applyAction(state, action, createSeededRng(7));

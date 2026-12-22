@@ -5,6 +5,7 @@ import { heal } from '../hp/hp';
 import { addItem, removeItem } from '../inventory/inventory';
 import type { ItemId } from '../inventory/items';
 import { CAMP_CHEST_LOOT, openChest } from '../loot/loot';
+import { gainXp, raiseAbility } from '../progression/progression';
 import { QUESTS } from '../quest/definitions';
 import {
   acceptedStatus,
@@ -22,6 +23,7 @@ import type {
   WorldFlag,
 } from '../quest/types';
 import type { Rng } from '../rng/rng';
+import type { Ability } from '../stats/stats';
 import { HEALTH_POTION_HEALING } from './config';
 import { actionRejection } from './availability';
 import { goblinCombatant, playerCombatant } from './state';
@@ -88,6 +90,17 @@ function giveCoins(step: Step, amount: number): void {
     player: { ...step.state.player, coins: step.state.player.coins + amount },
   };
   step.events.push({ type: 'coins_added', amount });
+}
+
+/** XP, with the levels it brings. */
+function giveXp(step: Step, amount: number): void {
+  const before = step.state.player;
+  const player = gainXp(before, amount);
+  step.state = { ...step.state, player };
+  step.events.push({ type: 'xp_gained', amount });
+  if (player.level === before.level) return;
+  const points = player.unspentPoints - before.unspentPoints;
+  step.events.push({ type: 'level_up', level: player.level, points, hp: player.hp });
 }
 
 /** The amulet goes from the goblin to the hero. */
@@ -261,8 +274,18 @@ function turnInQuest(state: GameState, definition: QuestDefinition): ActionResul
   }
   changeQuest(step, definition.id, { status: 'completed' });
   if (definition.rewards.coins > 0) giveCoins(step, definition.rewards.coins);
+  if (definition.rewards.xp > 0) giveXp(step, definition.rewards.xp);
   for (const flag of definition.setsFlags) setFlag(step, flag);
   return step;
+}
+
+function spendAbilityPoint(state: GameState, ability: Ability): ActionResult {
+  const player = raiseAbility(state.player, ability);
+  const { stats, hp } = player;
+  return {
+    state: { ...state, player },
+    events: [{ type: 'ability_increased', ability, value: stats[ability], hp }],
+  };
 }
 
 function perform(
@@ -296,6 +319,8 @@ function perform(
       return combatRound(state, action, rng, quests);
     case 'use_item':
       return useItem(state, action, rng);
+    case 'spend_ability_point':
+      return spendAbilityPoint(state, action.ability);
   }
 }
 

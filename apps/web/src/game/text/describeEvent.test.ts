@@ -74,6 +74,28 @@ describe('describeEvent', () => {
   });
 });
 
+describe('levels as text', () => {
+  const hp = { current: 24, max: 24 };
+
+  it('tells of XP, new levels and raised abilities', () => {
+    expect(
+      describeEvents([
+        { type: 'xp_gained', amount: 100 },
+        { type: 'level_up', level: 2, points: 1, hp },
+        { type: 'level_up', level: 4, points: 2, hp },
+        { type: 'ability_increased', ability: 'strength', value: 3, hp },
+        { type: 'ability_increased', ability: 'constitution', value: 3, hp },
+      ]),
+    ).toEqual([
+      'You gain 100 XP.',
+      'You reach level 2! You get 1 ability point. Health: 24/24.',
+      'You reach level 4! You get 2 ability points. Health: 24/24.',
+      'Strength rises to +3.',
+      'Constitution rises to +3. Health: 24/24.',
+    ]);
+  });
+});
+
 describe('coinsLabel', () => {
   it.each([
     [0, '0 coins'],

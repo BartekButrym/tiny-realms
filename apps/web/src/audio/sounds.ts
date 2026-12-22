@@ -42,6 +42,8 @@ export const SOUNDS = {
   error: { files: [`${AUDIO}/ui/error.ogg`], volume: 0.4, category: 'sfx' },
   questUpdate: { files: [`${AUDIO}/ui/quest-update.ogg`], volume: 0.5, category: 'sfx' },
   questComplete: { files: [`${AUDIO}/ui/quest-complete.ogg`], volume: 0.6, category: 'sfx' },
+  levelUp: { files: [`${AUDIO}/ui/level-up.ogg`], volume: 0.55, category: 'sfx' },
+  abilityUp: { files: [`${AUDIO}/dice/success.ogg`], volume: 0.45, category: 'sfx' },
   potion: { files: [`${AUDIO}/ui/inventory.ogg`], volume: 0.6, category: 'sfx' },
 
   diceRoll: { files: [`${AUDIO}/dice/roll.ogg`], volume: 0.7, category: 'sfx' },

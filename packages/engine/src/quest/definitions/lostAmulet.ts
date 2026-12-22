@@ -1,4 +1,9 @@
-import { PERSUADE_GOBLIN_DC, QUEST_REWARD_COINS, STEAL_AMULET_DC } from '../../game/config';
+import {
+  LOST_AMULET_XP,
+  PERSUADE_GOBLIN_DC,
+  QUEST_REWARD_COINS,
+  STEAL_AMULET_DC,
+} from '../../game/config';
 import type { QuestDefinition } from '../types';
 
 /**
@@ -37,6 +42,6 @@ export const LOST_AMULET: QuestDefinition = {
     },
     { id: 'fight_goblin', type: 'combat', enemyId: 'goblin' },
   ],
-  rewards: { coins: QUEST_REWARD_COINS },
+  rewards: { coins: QUEST_REWARD_COINS, xp: LOST_AMULET_XP },
   setsFlags: [],
 };

@@ -13,6 +13,18 @@ export const PLAYER_START_STATS: Stats = {
   constitution: 2,
 };
 
+/** Max HP = 16 + 2 × Constitution + 2 × (level − 1). */
+export const BASE_HIT_POINTS = 16;
+export const HIT_POINTS_PER_CONSTITUTION = 2;
+export const HIT_POINTS_PER_LEVEL = 2;
+
+/** XP needed in total for each level, from level 1 (docs/EXPANSION.md, section 9). */
+export const LEVEL_XP: readonly number[] = [0, 100, 250, 450, 700];
+/** Ability points that come with each new level. */
+export const ABILITY_POINTS_PER_LEVEL = 1;
+/** The highest an ability can be raised to. */
+export const ABILITY_CAP = 5;
+
 /** The goblin: a weak but annoying opponent. The hero wins most duels, but not all. */
 export const GOBLIN_PROFILE = {
   maxHp: 9,
@@ -31,3 +43,5 @@ export const HEALTH_POTION_HEALING = { dice: 1, modifier: 2 } as const;
 
 /** Coins the ranger pays for the returned amulet. */
 export const QUEST_REWARD_COINS = 10;
+/** XP for the returned amulet: just enough for level 2. */
+export const LOST_AMULET_XP = 100;

@@ -5,7 +5,15 @@ import type {
   GameEvent,
   RejectionReason,
 } from '@tiny-realms/engine';
-import { ABILITY_NAMES, ITEM_NAMES, OUTCOME_NAMES, checkName, coinsLabel, signed } from './labels';
+import {
+  ABILITY_NAMES,
+  ITEM_NAMES,
+  OUTCOME_NAMES,
+  abilityPointsLabel,
+  checkName,
+  coinsLabel,
+  signed,
+} from './labels';
 import { questTexts } from '../quests/questTexts';
 
 /**
@@ -32,6 +40,8 @@ const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
   missing_item: 'You do not have that item.',
   item_not_usable: 'That cannot be used.',
   full_health: 'You are at full health.',
+  no_ability_points: 'You have no ability points to spend.',
+  ability_at_cap: 'That ability cannot go any higher.',
 };
 
 /** "d20 14 +1 = 15" (modifiers left out when there are none). */
@@ -124,6 +134,15 @@ export function describeEvent(event: GameEvent): string | null {
       return `You lose: ${ITEM_NAMES[event.itemId]} ×${event.quantity}.`;
     case 'coins_added':
       return `You get ${coinsLabel(event.amount)}.`;
+    case 'xp_gained':
+      return `You gain ${event.amount} XP.`;
+    case 'level_up':
+      return `You reach level ${event.level}! You get ${abilityPointsLabel(event.points)}. Health: ${event.hp.current}/${event.hp.max}.`;
+    case 'ability_increased': {
+      const health =
+        event.ability === 'constitution' ? ` Health: ${event.hp.current}/${event.hp.max}.` : '';
+      return `${ABILITY_NAMES[event.ability]} rises to ${signed(event.value)}.${health}`;
+    }
     case 'chest_opened':
       return 'The lid creaks and gives way.';
     case 'healed':

@@ -50,6 +50,11 @@ export function signed(value: number): string {
   return value >= 0 ? `+${value}` : String(value);
 }
 
+/** "1 ability point", "2 ability points". */
+export function abilityPointsLabel(amount: number): string {
+  return `${amount} ability ${amount === 1 ? 'point' : 'points'}`;
+}
+
 /** "1 coin", "10 coins". */
 export function coinsLabel(amount: number): string {
   return `${amount} ${amount === 1 ? 'coin' : 'coins'}`;

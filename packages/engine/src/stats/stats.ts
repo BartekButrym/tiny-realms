@@ -30,17 +30,7 @@ export function nonZeroModifiers(modifiers: readonly Modifier[]): Modifier[] {
   return modifiers.filter((modifier) => modifier.value !== 0);
 }
 
-export const BASE_HIT_POINTS = 16;
-export const HIT_POINTS_PER_CONSTITUTION = 2;
 export const BASE_ARMOR_CLASS = 10;
-
-/**
- * Maximum HP derived from Constitution: 16 + 2 × Constitution, at least 1.
- * The GDD sample hero (Constitution +2) gets 20 HP.
- */
-export function maxHitPoints(stats: Stats): number {
-  return Math.max(1, BASE_HIT_POINTS + HIT_POINTS_PER_CONSTITUTION * stats.constitution);
-}
 
 /** Armor class from dodging: 10 + Dexterity (GDD 4.1: Dexterity covers dodging). */
 export function armorClass(stats: Stats): number {

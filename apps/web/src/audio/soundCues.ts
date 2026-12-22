@@ -38,6 +38,12 @@ export function eventSounds(events: readonly GameEvent[]): SoundId[] {
       case 'quest_objective_progressed':
         sounds.push('questUpdate');
         break;
+      case 'level_up':
+        sounds.push('levelUp');
+        break;
+      case 'ability_increased':
+        sounds.push('abilityUp');
+        break;
       case 'combat_started':
         sounds.push('drawWeapon');
         break;

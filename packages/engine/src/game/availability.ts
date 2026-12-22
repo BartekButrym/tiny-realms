@@ -3,6 +3,7 @@ import { isWounded } from '../hp/hp';
 import { QUESTS } from '../quest/definitions';
 import { checkApproach, questDefinition, questState } from '../quest/progress';
 import type { ActionCheck, ApproachRequirement, QuestCatalog } from '../quest/types';
+import { ABILITY_CAP } from './config';
 import { isGameOver } from './state';
 import type { GameAction, GameActionType, GameState, RejectionReason } from './types';
 
@@ -111,6 +112,9 @@ export function actionRejection(
       if (!hasItem(state.player.inventory, action.itemId)) return 'missing_item';
       if (action.itemId !== 'health_potion') return 'item_not_usable';
       return isWounded(state.player.hp) ? null : 'full_health';
+    case 'spend_ability_point':
+      if (state.player.unspentPoints === 0) return 'no_ability_points';
+      return state.player.stats[action.ability] < ABILITY_CAP ? null : 'ability_at_cap';
   }
 }
 

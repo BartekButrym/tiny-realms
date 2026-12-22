@@ -76,11 +76,17 @@ describe('quests from data', () => {
         to: 'completed',
       },
       { type: 'coins_added', amount: 4 },
+      { type: 'xp_gained', amount: 250 },
+      // Two levels at once are one piece of news.
+      { type: 'level_up', level: 3, points: 2, hp: { current: 24, max: 24 } },
       { type: 'flag_set', flag: 'mill_runs' },
       { type: 'quest_status_changed', questId: 'gate', from: 'locked', to: 'available' },
     ]);
     expect(done.state.player).toMatchObject({
       coins: 4,
+      xp: 250,
+      level: 3,
+      unspentPoints: 2,
       inventory: [{ id: 'herbs', quantity: 2 }],
     });
     expect(done.state.flags).toEqual(['mill_runs']);

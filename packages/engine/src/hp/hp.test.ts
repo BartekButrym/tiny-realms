@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDamage, createHitPoints, heal, isDefeated, isWounded } from './hp';
+import { applyDamage, createHitPoints, heal, isDefeated, isWounded, raiseMaxHitPoints } from './hp';
 
 describe('hit points', () => {
   it('starts at full health', () => {
@@ -26,6 +26,12 @@ describe('hit points', () => {
   it('cannot heal a defeated character', () => {
     expect(heal({ current: 0, max: 20 }, 5)).toEqual({ current: 0, max: 20 });
     expect(isWounded({ current: 0, max: 20 })).toBe(false);
+  });
+
+  it('grows together with its maximum, except for a defeated character', () => {
+    expect(raiseMaxHitPoints({ current: 7, max: 20 }, 22)).toEqual({ current: 9, max: 22 });
+    expect(raiseMaxHitPoints({ current: 0, max: 20 }, 22)).toEqual({ current: 0, max: 22 });
+    expect(() => raiseMaxHitPoints(createHitPoints(20), 18)).toThrow(RangeError);
   });
 
   it('rejects negative or fractional amounts', () => {

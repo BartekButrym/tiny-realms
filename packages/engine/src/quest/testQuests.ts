@@ -13,7 +13,7 @@ export const TEST_QUESTS: QuestCatalog = {
       { id: 'baker', type: 'talk_to', characterId: 'baker' },
     ],
     approaches: [],
-    rewards: { coins: 4 },
+    rewards: { coins: 4, xp: 250 },
     setsFlags: ['mill_runs'],
   },
   gate: {
@@ -36,7 +36,7 @@ export const TEST_QUESTS: QuestCatalog = {
         onCriticalFailure: [],
       },
     ],
-    rewards: { coins: 0 },
+    rewards: { coins: 0, xp: 0 },
     setsFlags: [],
   },
 };

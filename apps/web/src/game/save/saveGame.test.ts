@@ -3,12 +3,15 @@ import {
   applyAction,
   createInitialGameState,
   createSeededRng,
+  gainXp,
   questState,
+  raiseAbility,
   type GameState,
 } from '@tiny-realms/engine';
 import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 import { getRegion } from '../world/regions';
 import savesV1 from './fixtures/savesV1.json';
+import savesV2 from './fixtures/savesV2.json';
 import {
   SAVE_KEY,
   clearSave,
@@ -51,6 +54,32 @@ describe('saved game', () => {
       discoveredRegions: found,
       trackedQuest: 'lost_amulet',
     });
+  });
+
+  it('keeps the XP, the level, the spent points and those still waiting', () => {
+    const levelled = raiseAbility(gainXp(midQuest.player, 250), 'constitution');
+    const loaded = fromSavedGame(
+      JSON.parse(JSON.stringify(save({ ...midQuest, player: levelled }))),
+    );
+    expect(loaded?.rules.player).toEqual(levelled);
+    expect(levelled).toMatchObject({ level: 3, unspentPoints: 1, hp: { current: 23, max: 26 } });
+  });
+
+  it('refuses levels and abilities nobody could have', () => {
+    const good = save({ ...midQuest, player: gainXp(midQuest.player, 100) });
+    const withPlayer = (patch: object) =>
+      fromSavedGame({
+        ...good,
+        rules: { ...good.rules, player: { ...good.rules.player, ...patch } },
+      });
+    const none = good.rules.player.spentPoints;
+    expect(withPlayer({ spentPoints: { ...none, charisma: 1 } })).not.toBeNull();
+    expect(withPlayer({ spentPoints: { ...none, charisma: 2 } })).toBeNull();
+    expect(withPlayer({ spentPoints: { ...none, charisma: -1 } })).toBeNull();
+    expect(withPlayer({ xp: 700, spentPoints: { ...none, strength: 4 } })).toBeNull();
+    expect(withPlayer({ xp: -1 })).toBeNull();
+    expect(withPlayer({ xp: undefined })).toBeNull();
+    expect(withPlayer({ hp: 23 })).toBeNull();
   });
 
   it('keeps a fight in progress', () => {
@@ -153,6 +182,8 @@ describe('a version 1 save', () => {
   });
 
   it.each(Object.entries(savesV1))('"%s" keeps everything else', (_, old) => {
+    // A completed quest brings its XP, and with level 2 come 2 HP.
+    const gained = old.rules.quest === 'completed' ? 2 : 0;
     const loaded = fromSavedGame(old);
     const { player, goblin, chestOpened, combatRound } = old.rules;
     expect(loaded).toMatchObject({
@@ -160,7 +191,11 @@ describe('a version 1 save', () => {
       endingDismissed: old.endingDismissed,
       trackedQuest: 'lost_amulet',
       rules: {
-        player: { hp: { current: player.hp }, coins: player.coins, inventory: player.inventory },
+        player: {
+          hp: { current: player.hp + gained },
+          coins: player.coins,
+          inventory: player.inventory,
+        },
         goblin: {
           hp: { current: goblin.hp },
           alive: goblin.alive,
@@ -201,5 +236,46 @@ describe('a version 1 save', () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ ...active, rules: {} }));
     expect(readSave()).toBeNull();
     localStorage.clear();
+  });
+});
+
+/** Written by the game as it was before stage 12 (commit 55be28e). */
+describe('a version 2 save', () => {
+  it.each(Object.entries(savesV2))('"%s" gets the XP it has earned', (_, old) => {
+    const loaded = fromSavedGame(old);
+    const { player, quests, flags, chestOpened, combatRound } = old.rules;
+    const completed = quests.lost_amulet.status === 'completed';
+    expect(loaded?.rules.player).toEqual({
+      ...createInitialGameState().player,
+      ...(completed
+        ? { xp: 100, level: 2, unspentPoints: 1, hp: { current: player.hp + 2, max: 22 } }
+        : { xp: 0, level: 1, unspentPoints: 0, hp: { current: player.hp, max: 20 } }),
+      coins: player.coins,
+      inventory: player.inventory,
+    });
+    expect(loaded).toMatchObject({
+      hero: old.hero,
+      endingDismissed: old.endingDismissed,
+      discoveredRegions: old.discoveredRegions,
+      trackedQuest: old.trackedQuest,
+      rules: { quests, flags, chest: { opened: chestOpened } },
+    });
+    expect(loaded?.rules.combat?.round ?? null).toBe(combatRound);
+  });
+
+  it('is the same as the version 1 save it came from', () => {
+    for (const [name, old] of Object.entries(savesV1)) {
+      expect(fromSavedGame(old), name).toEqual(
+        fromSavedGame(savesV2[name as keyof typeof savesV2]),
+      );
+    }
+  });
+
+  it('does not bring a fallen hero back, nor allow more HP than there could be', () => {
+    const { completedByCombat: old } = savesV2;
+    for (const hp of [0, 21, 999]) {
+      const player = { ...old.rules.player, hp };
+      expect(fromSavedGame({ ...old, rules: { ...old.rules, player } }), `${hp} HP`).toBeNull();
+    }
   });
 });

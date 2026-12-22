@@ -59,6 +59,15 @@ describe('eventSounds', () => {
     ).toEqual(['questComplete', 'goblinDie']);
   });
 
+  it('announces a new level and a raised ability, but not every bit of XP', () => {
+    const hp = { current: 22, max: 22 };
+    expect(eventSounds([{ type: 'xp_gained', amount: 15 }])).toEqual([]);
+    expect(eventSounds([{ type: 'level_up', level: 2, points: 1, hp }])).toEqual(['levelUp']);
+    expect(eventSounds([{ type: 'ability_increased', ability: 'charisma', value: 2, hp }])).toEqual(
+      ['abilityUp'],
+    );
+  });
+
   it('plays each sound once per batch', () => {
     expect(
       eventSounds([

@@ -28,6 +28,12 @@ export function heal(hp: HitPoints, amount: number): HitPoints {
   return { ...hp, current: Math.min(hp.max, hp.current + amount) };
 }
 
+/** A higher maximum, with the same gain in current HP. A defeated character stays defeated. */
+export function raiseMaxHitPoints(hp: HitPoints, max: number): HitPoints {
+  assertAmount(max - hp.max, 'Gained maximum HP');
+  return { current: isDefeated(hp) ? hp.current : hp.current + max - hp.max, max };
+}
+
 /** A character at 0 HP is defeated. */
 export function isDefeated(hp: HitPoints): boolean {
   return hp.current <= 0;

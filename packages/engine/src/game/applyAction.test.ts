@@ -8,8 +8,9 @@ import {
 } from '../rng/rng';
 import { questStatus } from '../quest/progress';
 import { applyAction } from './applyAction';
-import { QUEST_REWARD_COINS } from './config';
-import { createInitialGameState, isGameOver, isInCombat } from './state';
+import { LOST_AMULET_XP, QUEST_REWARD_COINS } from './config';
+import type { Ability } from '../stats/stats';
+import { createInitialGameState, isGameOver, isInCombat, playerCombatant } from './state';
 import type { GameAction, GameEvent, GameState } from './types';
 
 const ACCEPT = { type: 'accept_quest', questId: 'lost_amulet' } as const;
@@ -66,6 +67,9 @@ describe('initial state', () => {
     expect(state.player).toEqual({
       hp: { current: 20, max: 20 },
       stats: { strength: 2, dexterity: 2, charisma: 1, constitution: 2 },
+      xp: 0,
+      level: 1,
+      unspentPoints: 0,
       inventory: [],
       coins: 0,
     });
@@ -166,7 +170,10 @@ describe('path 1: persuasion', () => {
         to: 'completed',
       },
       { type: 'coins_added', amount: QUEST_REWARD_COINS },
+      { type: 'xp_gained', amount: LOST_AMULET_XP },
+      { type: 'level_up', level: 2, points: 1, hp: { current: 22, max: 22 } },
     ]);
+    expect(returned.state.player).toMatchObject({ xp: 100, level: 2, unspentPoints: 1 });
     // The goblin survives: its death is not a quest condition.
     expect(returned.state.goblin.alive).toBe(true);
     expectRejected(returned.state, TURN_IN, 'quest_already_completed');
@@ -416,5 +423,72 @@ describe('determinism', () => {
     }
     expect(wins / fights).toBeGreaterThan(0.8);
     expect(wins / fights).toBeLessThan(1);
+  });
+});
+
+describe('spending an ability point', () => {
+  const spend = (ability: Ability) => ({ type: 'spend_ability_point', ability }) as const;
+  /** The hero after the amulet quest, with one point; the goblin is alive. */
+  const rewarded = (): GameState => {
+    const persuaded = act(accepted(), PERSUADE, rngForRolls([d20(11)])).state;
+    return act(persuaded, TURN_IN).state;
+  };
+  const withPlayer = (state: GameState, patch: Partial<GameState['player']>): GameState => ({
+    ...state,
+    player: { ...state.player, ...patch },
+  });
+
+  it('raises the ability for good, once per point', () => {
+    const { state, events } = act(rewarded(), spend('strength'));
+    expect(events).toEqual([
+      { type: 'ability_increased', ability: 'strength', value: 3, hp: { current: 22, max: 22 } },
+    ]);
+    expect(state.player.stats).toEqual({
+      strength: 3,
+      dexterity: 2,
+      charisma: 1,
+      constitution: 2,
+    });
+    expectRejected(state, spend('strength'), 'no_ability_points');
+  });
+
+  it('counts in the next roll', () => {
+    const attackRoll = (from: GameState, rolls: readonly ScriptedRoll[]) => {
+      const fighting = act(from, { type: 'start_combat' }).state;
+      const { events } = act(fighting, { type: 'attack' }, rngForRolls(rolls));
+      const event = events[0];
+      if (event?.type !== 'attack') throw new Error('no attack');
+      return event.attack;
+    };
+    // The same d20 of 9 against AC 12: a miss with Strength +2, a hit with +3.
+    const weak = attackRoll(rewarded(), [d20(9), d20(2)]);
+    expect(weak).toMatchObject({ roll: { total: 11 }, outcome: 'miss' });
+    const strong = attackRoll(act(rewarded(), spend('strength')).state, [d20(9), d6(3), d20(2)]);
+    expect(strong).toMatchObject({ roll: { total: 12 }, outcome: 'hit', damage: { total: 6 } });
+
+    const agile = act(rewarded(), spend('dexterity')).state;
+    const fighting = act(agile, { type: 'start_combat' }).state;
+    const flight = act(fighting, { type: 'flee' }, rngForRolls([d20(7)]));
+    expect(flight.events[0]).toMatchObject({ check: { total: 10, outcome: 'success' } });
+    expect(playerCombatant(agile).armorClass).toBe(13);
+  });
+
+  it('on Constitution raises max and current HP by 2', () => {
+    const wounded = withPlayer(rewarded(), { hp: { current: 5, max: 22 } });
+    const { state, events } = act(wounded, spend('constitution'));
+    expect(state.player.hp).toEqual({ current: 7, max: 24 });
+    expect(events).toMatchObject([{ type: 'ability_increased', value: 3, hp: { max: 24 } }]);
+  });
+
+  it('is refused without a point, at the cap, in a fight and after a defeat', () => {
+    expectRejected(accepted(), spend('charisma'), 'no_ability_points');
+    const ready = rewarded();
+    const atCap = withPlayer(ready, { stats: { ...ready.player.stats, strength: 5 } });
+    expectRejected(atCap, spend('strength'), 'ability_at_cap');
+    const almost = withPlayer(ready, { stats: { ...ready.player.stats, strength: 4 } });
+    expect(act(almost, spend('strength')).state.player.stats.strength).toBe(5);
+    expectRejected(act(ready, { type: 'start_combat' }).state, spend('strength'), 'in_combat');
+    const fallen = withPlayer(ready, { hp: { current: 0, max: 22 } });
+    expectRejected(fallen, spend('strength'), 'game_over');
   });
 });

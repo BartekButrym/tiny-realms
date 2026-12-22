@@ -4,7 +4,8 @@ import { createHitPoints, isDefeated } from '../hp/hp';
 import { QUESTS } from '../quest/definitions';
 import { createQuestLog } from '../quest/progress';
 import type { QuestCatalog } from '../quest/types';
-import { armorClass, maxHitPoints, type Stats } from '../stats/stats';
+import { maxHitPoints } from '../progression/progression';
+import { armorClass, type Stats } from '../stats/stats';
 import { GOBLIN_PROFILE, PLAYER_START_STATS } from './config';
 import type { GameState } from './types';
 
@@ -14,7 +15,15 @@ export function createInitialGameState(
   quests: QuestCatalog = QUESTS,
 ): GameState {
   return {
-    player: { hp: createHitPoints(maxHitPoints(stats)), stats, inventory: [], coins: 0 },
+    player: {
+      hp: createHitPoints(maxHitPoints(stats, 1)),
+      stats,
+      xp: 0,
+      level: 1,
+      unspentPoints: 0,
+      inventory: [],
+      coins: 0,
+    },
     goblin: {
       hp: createHitPoints(GOBLIN_PROFILE.maxHp),
       alive: true,

@@ -80,7 +80,78 @@ function fromV1(raw: unknown): unknown {
   };
 }
 
-const MIGRATIONS: ReadonlyMap<number, (raw: unknown) => unknown> = new Map([[1, fromV1]]);
+const SaveV2Schema = z.object({
+  version: z.literal(2),
+  rules: z.object({
+    player: z.object({
+      hp: count,
+      coins: count,
+      inventory: z.array(
+        z.object({
+          id: z.enum(['ranger_amulet', 'health_potion', 'herbs']),
+          quantity: z.number().int().min(1),
+        }),
+      ),
+    }),
+    goblin: z.object({
+      hp: count,
+      alive: z.boolean(),
+      hasAmulet: z.boolean(),
+      disposition: z.enum(['hostile', 'neutral', 'friendly']),
+    }),
+    quests: z.record(
+      z.string(),
+      z.object({
+        status: z.enum(['locked', 'available', 'active', 'ready_to_turn_in', 'completed']),
+        known: z.boolean(),
+        progress: z.record(z.string(), count),
+        approach: z.string().nullable(),
+      }),
+    ),
+    flags: z.array(z.string()),
+    chestOpened: z.boolean(),
+    combatRound: z.number().int().min(1).max(999).nullable(),
+  }),
+  hero: z.object({ x: finite, z: finite, facing: finite }),
+  endingDismissed: z.boolean(),
+  discoveredRegions: z.array(
+    z.enum(['forgotten_forest', 'birchford', 'mirror_lake', 'gloomfen', 'greyridge']),
+  ),
+  trackedQuest: z.string().nullable(),
+});
+
+/** What the lost amulet, the only quest of version 2, gives since version 3: level 2 and its HP. */
+const AMULET_XP = 100;
+const AMULET_LEVEL_HP = 2;
+
+/** Version 3 (stage 12): experience, and the ability points spent so far. */
+function fromV2(raw: unknown): unknown {
+  const parsed = SaveV2Schema.safeParse(raw);
+  if (!parsed.success) return null;
+  const { rules, ...rest } = parsed.data;
+  const { player } = rules;
+  const rewarded = rules.quests.lost_amulet?.status === 'completed';
+  // A fallen hero gets no HP: that would undo the defeat.
+  const hp = rewarded && player.hp > 0 ? player.hp + AMULET_LEVEL_HP : player.hp;
+  return {
+    ...rest,
+    version: 3,
+    rules: {
+      ...rules,
+      player: {
+        ...player,
+        hp,
+        xp: rewarded ? AMULET_XP : 0,
+        spentPoints: { strength: 0, dexterity: 0, charisma: 0, constitution: 0 },
+      },
+    },
+  };
+}
+
+const MIGRATIONS: ReadonlyMap<number, (raw: unknown) => unknown> = new Map([
+  [1, fromV1],
+  [2, fromV2],
+]);
 
 const VersionSchema = z.object({ version: z.number().int() });
 

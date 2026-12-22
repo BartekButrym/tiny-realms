@@ -91,6 +91,7 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `audio/music/forest-theme.ogg` | `Birds, Wind and Synth V2.ogg` | loose file in `assets/` | unknown — ✔ _in the game_ |
 | `audio/ui/{open, close, dialogue, error, quest-update}.ogg` | `open_002`, `close_002`, `question_001`, `error_004`, `confirmation_002` | Kenney Interface Sounds | CC0 — ✔ _in the game_ |
 | `audio/ui/quest-complete.ogg` | `confirmation_004` (Kenney Interface) + `item_gem_04` (80 CC0 RPG SFX), mixed with ffmpeg (`amix`) | mixed | CC0 — ✔ _in the game_ |
+| `audio/ui/level-up.ogg` | `spell_01` + `item_gem_04` four times, each higher than the last, mixed with ffmpeg (`asetrate`, `adelay`, `amix`) | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
 | `audio/ui/inventory.ogg` | `handleSmallLeather.ogg` | Kenney RPG Audio | CC0 — ✔ _in the game_ |
 | `audio/combat/swing-01..03.ogg` | `blade_01–03.ogg` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
 | `audio/combat/hit-01..02.ogg` | `knifeSlice.ogg`, `knifeSlice2.ogg` | Kenney RPG Audio | CC0 — ✔ _in the game_ |
