@@ -10,6 +10,8 @@ import { EventLog } from '../ui/EventLog';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
 import { Minimap } from '../ui/Minimap';
 import { PlayerHud } from '../ui/PlayerHud';
+import { QuestJournal } from '../ui/QuestJournal';
+import { QuestNotice } from '../ui/QuestNotice';
 import { RegionBanner } from '../ui/RegionBanner';
 import { ServerStatus } from '../ui/ServerStatus';
 import { SoundToggles } from '../ui/SoundToggles';
@@ -49,7 +51,9 @@ export function App() {
         <DiceRollPanel />
       </div>
       <RegionBanner />
+      <QuestNotice />
       <WorldMap />
+      <QuestJournal />
       <AdventureScreen />
     </div>
   );

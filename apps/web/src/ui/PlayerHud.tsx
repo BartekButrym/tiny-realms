@@ -75,7 +75,12 @@ export function PlayerHud() {
       </div>
       {tracked !== null && (
         <div>
-          <h2 className="player-hud__heading">Quest: {questTexts(tracked).title}</h2>
+          <h2 className="player-hud__heading">
+            Quest: {questTexts(tracked).title}
+            <kbd className="player-hud__hint" title="Quest journal">
+              J
+            </kbd>
+          </h2>
           <p className="player-hud__quest" data-status={questStatus(rules, tracked)}>
             {nextStep(rules, tracked).text}
           </p>

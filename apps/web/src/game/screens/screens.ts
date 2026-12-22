@@ -20,8 +20,9 @@ export const TITLE_TEXT = {
     ['W A S D', 'move'],
     ['E', 'talk, continue'],
     ['M', 'open the world map'],
+    ['J', 'open the quest journal'],
     ['1–4', 'choose a reply'],
-    ['Esc', 'close the conversation or the map'],
+    ['Esc', 'close the conversation, the map or the journal'],
   ],
 } as const;
 

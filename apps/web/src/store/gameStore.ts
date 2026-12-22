@@ -51,7 +51,7 @@ import { bridgeAtStart } from '../game/world/bridgeSwitch';
 import type { BridgeState } from '../game/world/water';
 import { activeInteractables, collisionMapFor } from '../game/world/worldMap';
 import type { InteractableId } from '../game/interactables';
-import { isTrackable, nextTracked } from '../game/quests/questView';
+import { isTrackable, nextTracked, trackableQuests } from '../game/quests/questView';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
 import {
   checkResultFrom,
@@ -113,6 +113,8 @@ export type GameStoreState = {
   readonly bridge: BridgeState;
   /** The world map is open. The hero stands still meanwhile. */
   readonly mapOpen: boolean;
+  /** The quest journal is open. The hero stands still meanwhile. */
+  readonly journalOpen: boolean;
   /** The regions the hero has been to, in the order they were found; the maps show only these. */
   readonly discoveredRegions: DiscoveredRegions;
   /** The quest the HUD and the world map follow. The player's choice, not part of the rules. */
@@ -159,9 +161,12 @@ export type GameStoreState = {
   readonly interact: () => void;
   /** Shows the next dialogue line, or closes the dialogue after the last one. */
   readonly advanceDialogue: () => void;
-  /** Picks option `index` (0-based) of the combat panel, or a reply on the last dialogue line. */
+  /**
+   * Picks option `index` (0-based) of the combat panel, a reply on the last dialogue line, or the
+   * quest to track in the journal.
+   */
   readonly chooseOption: (index: number) => void;
-  /** Ends the conversation or closes the map (Escape); on the combat panel it only leaves a result screen. */
+  /** Ends the conversation or closes the map or the journal (Escape); on the combat panel it only leaves a result screen. */
   readonly closeDialogue: () => void;
   /** Uses an item from the inventory (the health potion). */
   readonly applyItem: (itemId: ItemId) => void;
@@ -169,6 +174,8 @@ export type GameStoreState = {
   readonly restart: () => void;
   /** M: opens the world map, unless something else is going on, or closes it. */
   readonly toggleMap: () => void;
+  /** J: opens the quest journal, unless something else is going on, or closes it. */
+  readonly toggleJournal: () => void;
   /** Follows another quest, if the hero knows of it and it is not finished. */
   readonly trackQuest: (id: QuestId) => void;
   /** Development only: opens or breaks the bridge, from the browser console. */
@@ -245,10 +252,11 @@ export function isCombatShown(state: Pick<GameStoreState, 'rules' | 'combatResul
   return state.rules.combat !== null || state.combatResult !== null;
 }
 
-/** Something other than walking has the player's attention: talk, dice, a fight, a screen, the map. */
+/** Something other than walking has the player's attention: talk, dice, a fight, a screen, the map, the journal. */
 export function isBusy(state: GameStoreState): boolean {
   return (
     state.mapOpen ||
+    state.journalOpen ||
     state.dialogue !== null ||
     state.pendingRolls.length > 0 ||
     isCombatShown(state) ||
@@ -293,6 +301,7 @@ function initialState() {
     savedGame: null as LoadedGame | null,
     endingDismissed: false,
     mapOpen: false,
+    journalOpen: false,
     bridge: bridgeAtStart(globalThis.location?.search ?? '', import.meta.env.DEV),
     discoveredRegions: START_REGIONS,
     trackedQuest: nextTracked(rules, null),
@@ -491,8 +500,14 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       else if (!isBusy(state)) set({ mapOpen: true });
     },
 
+    toggleJournal: () => {
+      const state = get();
+      if (state.journalOpen) set({ journalOpen: false });
+      else if (!isBusy(state)) set({ journalOpen: true });
+    },
+
     interact: () => {
-      if (get().mapOpen) return;
+      if (get().mapOpen || get().journalOpen) return;
       if (screenShown(get())) {
         get().advanceDialogue();
         return;
@@ -532,7 +547,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     advanceDialogue: () => {
-      if (get().mapOpen) return;
+      if (get().mapOpen || get().journalOpen) return;
       // E/Space/Enter on a full screen takes its first option.
       if (screenShown(get())) {
         get().chooseOption(0);
@@ -559,8 +574,13 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     chooseOption: (index) => {
-      if (get().mapOpen) return;
       const state = get();
+      if (state.mapOpen) return;
+      if (state.journalOpen) {
+        const id = trackableQuests(state.shownRules)[index];
+        if (id !== undefined) state.trackQuest(id);
+        return;
+      }
       const screen = screenShown(state);
       if (screen === 'title') {
         const hasSave = state.savedGame !== null;
@@ -645,8 +665,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     closeDialogue: () => {
-      if (get().mapOpen) {
-        set({ mapOpen: false });
+      if (get().mapOpen || get().journalOpen) {
+        set({ mapOpen: false, journalOpen: false });
         return;
       }
       // Escape leaves the ending to the forest; the title needs a start.

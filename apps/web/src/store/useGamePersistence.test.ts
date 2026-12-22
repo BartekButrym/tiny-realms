@@ -43,6 +43,13 @@ describe('saving the adventure', () => {
     expect(readSave()?.discoveredRegions).toEqual(['forgotten_forest', 'gloomfen']);
   });
 
+  it('saves as soon as another quest is tracked', () => {
+    renderHook(() => useGamePersistence());
+    expect(readSave()).toBeNull();
+    useGameStore.setState({ trackedQuest: null });
+    expect(readSave()).not.toBeNull();
+  });
+
   it('drops the save when the hero falls', () => {
     writeSave(toSavedGame(looted, { x: 0, z: 0, facing: 0 }, false, START_REGIONS, 'lost_amulet'));
     renderHook(() => useGamePersistence());

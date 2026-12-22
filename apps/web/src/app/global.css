@@ -1036,3 +1036,134 @@ kbd {
     opacity: 1;
   }
 }
+
+/* "Quest completed", below the name of the region, as both can show at once. */
+.quest-notice {
+  top: 26%;
+}
+
+/* The target of the tracked quest on the world map. */
+.world-map__target {
+  fill: #ffc84a;
+  stroke: #2a1c10;
+  stroke-width: 0.6;
+}
+
+/* The quest journal (J). */
+.journal__card {
+  box-sizing: border-box;
+  width: min(620px, 100%);
+  max-height: 100%;
+  padding: 16px 24px 20px;
+  overflow-y: auto;
+  border: 1px solid #8a7348;
+  border-top: 3px solid #ffd68a;
+  border-radius: 10px;
+  background: linear-gradient(rgb(34 27 17 / 96%), rgb(22 17 11 / 96%));
+  box-shadow: 0 10px 40px rgb(0 0 0 / 55%);
+  color: #f3e6c4;
+}
+
+.journal__header,
+.journal__quest-header {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.journal__title {
+  margin: 0;
+  color: #ffd68a;
+  font-size: 26px;
+}
+
+.journal__header .screen__choice {
+  padding: 4px 12px;
+  font-size: 15px;
+}
+
+.journal__heading {
+  margin: 16px 0 6px;
+  color: #c9b98f;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.journal__list,
+.journal__objectives {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journal__quest {
+  padding: 10px 14px;
+  border: 1px solid rgb(138 115 72 / 50%);
+  border-radius: 6px;
+}
+
+.journal__quest + .journal__quest {
+  margin-top: 8px;
+}
+
+.journal__quest-title {
+  margin: 0;
+  font-size: 19px;
+}
+
+.journal__track {
+  padding: 3px 10px;
+  border: 1px solid #8a7348;
+  border-radius: 6px;
+  background: transparent;
+  color: #c9b98f;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.journal__track:hover,
+.journal__track:focus-visible {
+  border-color: #ffd68a;
+  outline: none;
+}
+
+.journal__track[aria-pressed='true'] {
+  background: rgb(60 45 25 / 90%);
+  color: #ffd68a;
+}
+
+.journal__objectives {
+  margin-top: 6px;
+}
+
+.journal__objectives [data-done='true'] {
+  color: #a9c88a;
+}
+
+.journal__step,
+.journal__detail,
+.journal__empty {
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+
+.journal__detail {
+  color: #c9b98f;
+  font-size: 15px;
+}
+
+.player-hud__hint {
+  float: right;
+  font-weight: 400;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

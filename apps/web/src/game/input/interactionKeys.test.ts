@@ -39,6 +39,11 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('KeyM', true)).toBe('map');
   });
 
+  it('maps J to the quest journal', () => {
+    expect(interactionCommandFromKey('KeyJ', false)).toBe('journal');
+    expect(interactionCommandFromKey('KeyJ', true)).toBe('journal');
+  });
+
   it('ignores movement and other keys', () => {
     expect(interactionCommandFromKey('KeyW', true)).toBeNull();
     expect(interactionCommandFromKey('KeyQ', false)).toBeNull();

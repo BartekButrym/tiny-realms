@@ -5,6 +5,7 @@ import { getInteractable } from '../game/interactables';
 import { REGION_NAMES } from '../game/text/labels';
 import { REGIONS, REGION_IDS } from '../game/world/regions';
 import { screenShown, useGameStore } from '../store/gameStore';
+import { withAmuletQuest } from '../test/quests';
 import { useInteractionKeys } from './useInteractionKeys';
 import { WorldMap } from './WorldMap';
 
@@ -81,6 +82,27 @@ describe('WorldMap', () => {
     expect(container.querySelector('.map__lake')).not.toBeNull();
     expect(container.querySelectorAll('circle.map__wilds')).toHaveLength(REGIONS.length - 2);
     expect(screen.getByText('2 of 5 regions discovered')).toBeInTheDocument();
+  });
+
+  it('marks the target of the tracked quest', () => {
+    const { container } = render(<WorldMap />);
+    act(() => game().toggleMap());
+    const pin = () => container.querySelector('.world-map__target')?.getAttribute('transform');
+    expect(screen.getByRole('img', { name: /The ranger at the camp/ })).toBeInTheDocument();
+    const camp = pin();
+    act(() =>
+      useGameStore.setState({
+        shownRules: withAmuletQuest(game().shownRules, { status: 'active' }),
+      }),
+    );
+    expect(screen.getByRole('img', { name: /The old ruins/ })).toBeInTheDocument();
+    expect(pin()).not.toBe(camp);
+    // Nowhere to go once the quest is completed, and nothing to follow without one.
+    const completed = withAmuletQuest(game().shownRules, { status: 'completed' });
+    act(() => useGameStore.setState({ shownRules: completed }));
+    expect(pin()).toBeUndefined();
+    act(() => useGameStore.setState({ shownRules: game().rules, trackedQuest: null }));
+    expect(pin()).toBeUndefined();
   });
 
   it('shows the state of the bridge', () => {
