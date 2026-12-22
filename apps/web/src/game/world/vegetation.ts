@@ -221,7 +221,8 @@ function generateOutside(counts: WorldVariantCounts, seed: number): WorldVegetat
     const onPath = worldPathDistance(p);
     if (onPath < GRASS_PATH_GAP || waterDistance(p) < GRASS_WATER_GAP) return;
     // The edges of the paths are greener, as in the old forest.
-    const grass = onPath < PATH_HALF_WIDTH + 0.8 ? Math.max(look.grass, 0.4) : look.grass;
+    const lush = look.grass > 0.1 && onPath < PATH_HALF_WIDTH + 0.8;
+    const grass = lush ? Math.max(look.grass, 0.4) : look.grass;
     const pick = random();
     if (pick < look.flowers) {
       if (onPath > PATH_HALF_WIDTH + 0.4) add('flowers', p, [0.7, 1.1]);

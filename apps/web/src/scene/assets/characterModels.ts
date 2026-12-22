@@ -20,6 +20,11 @@ export type CharacterModel = {
   readonly materialColors?: Readonly<Record<string, string>>;
 };
 
+/** A character that also runs; `clipSpeed` is to `clip` what `walkClipSpeed` is to the walk. */
+export type RunningCharacterModel = CharacterModel & {
+  readonly run: { readonly clip: string; readonly clipSpeed: number };
+};
+
 export type CombatClips = {
   readonly attack: string;
   readonly hit: string;
@@ -31,14 +36,17 @@ export type CombatClips = {
 /** The pack shares one skeleton and clip set; the measured walk speed scales with the model. */
 const HERO_SCALE = 0.48;
 const HERO_WALK_CLIP_SPEED = 0.85;
+/** Measured the same way: the speed of a foot over the ground while it carries the weight. */
+const HERO_RUN_CLIP_SPEED = 2.05;
 const SKIN_COLOR = '#c98f6b';
 
-export const HERO_MODEL: CharacterModel = {
+export const HERO_MODEL: RunningCharacterModel = {
   url: '/assets/models/characters/hero-knight.glb',
   scale: HERO_SCALE,
   clips: { idle: 'Idle', walk: 'Walk' },
   combatClips: { attack: 'SwordSlash', hit: 'RecieveHit', down: 'Death', victory: 'Victory' },
   walkClipSpeed: HERO_WALK_CLIP_SPEED,
+  run: { clip: 'Run', clipSpeed: HERO_RUN_CLIP_SPEED },
   materialColors: { Skin: SKIN_COLOR },
 };
 

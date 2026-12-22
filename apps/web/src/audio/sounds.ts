@@ -73,3 +73,5 @@ export type SoundId = keyof typeof SOUNDS;
 
 /** Milliseconds between footsteps at walking speed. */
 export const FOOTSTEP_INTERVAL_MS = 330;
+/** The same while sprinting. */
+export const SPRINT_FOOTSTEP_INTERVAL_MS = 255;

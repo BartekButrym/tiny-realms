@@ -30,6 +30,7 @@ export class KeyboardMovementInput {
       down: this.pressed.has('down'),
       left: this.pressed.has('left'),
       right: this.pressed.has('right'),
+      sprint: this.pressed.has('sprint'),
     };
   }
 

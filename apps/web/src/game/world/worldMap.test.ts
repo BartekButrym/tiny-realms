@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   PLAYER_MOVEMENT,
   createActorMovement,
+  interactableObstacles,
   isPositionFree,
   stepMovement,
   type CollisionMap,
   type Vec2,
 } from '@tiny-realms/engine';
 import { FOREST_LAYOUT, PLAYER_SPAWN, VARIANT_COUNTS } from '../forestMap';
+import { createForestObstacles } from '../../scene/forest/colliders';
+import { PROP_PLACEMENTS, propObstacles } from '../../scene/forest/props';
+import { FOREST_INTERACTABLES } from '../interactables';
 import { distance } from '../../scene/forest/geometry';
 import {
   PATH_HALF_WIDTH,
@@ -108,6 +112,30 @@ describe('reaching the regions from the camp', () => {
       };
       expect(open(inLake, 0)).toBe(false);
     }
+  });
+});
+
+describe('a save from before the world grew', () => {
+  it('leaves the hero standing on free ground', () => {
+    const edge = PLAYABLE_HALF_SIZE;
+    const bounds = { minX: -edge, maxX: edge, minZ: -edge, maxZ: edge };
+    const oldMap: CollisionMap = {
+      bounds,
+      obstacles: [
+        ...createForestObstacles(FOREST_LAYOUT, bounds),
+        ...propObstacles(PROP_PLACEMENTS),
+        ...interactableObstacles(FOREST_INTERACTABLES),
+      ],
+    };
+    let free = 0;
+    for (let x = -edge; x <= edge; x += 0.1) {
+      for (let z = -edge; z <= edge; z += 0.1) {
+        if (!isPositionFree({ x, z }, radius, oldMap)) continue;
+        free += 1;
+        if (!isPositionFree({ x, z }, radius, WORLD_COLLISION_MAP)) expect.fail(`${x}, ${z}`);
+      }
+    }
+    expect(free).toBeGreaterThan(10000);
   });
 });
 

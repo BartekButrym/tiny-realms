@@ -6,9 +6,16 @@ export type MovementKeys = {
   readonly down: boolean;
   readonly left: boolean;
   readonly right: boolean;
+  readonly sprint: boolean;
 };
 
-export const NO_MOVEMENT: MovementKeys = { up: false, down: false, left: false, right: false };
+export const NO_MOVEMENT: MovementKeys = {
+  up: false,
+  down: false,
+  left: false,
+  right: false,
+  sprint: false,
+};
 
 /** Key codes (layout independent: `KeyW` is the same physical key on AZERTY). */
 export const MOVEMENT_KEY_CODES: Readonly<Record<string, keyof MovementKeys>> = {
@@ -20,6 +27,8 @@ export const MOVEMENT_KEY_CODES: Readonly<Record<string, keyof MovementKeys>> = 
   ArrowLeft: 'left',
   KeyD: 'right',
   ArrowRight: 'right',
+  ShiftLeft: 'sprint',
+  ShiftRight: 'sprint',
 };
 
 /**

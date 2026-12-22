@@ -46,6 +46,15 @@ describe('KeyboardMovementInput', () => {
     expect(input.keys()).toEqual(keys({ right: true }));
   });
 
+  it.each(['ShiftLeft', 'ShiftRight'])('sprints while %s is held', (shift) => {
+    input = new KeyboardMovementInput();
+    press(shift);
+    press('KeyW');
+    expect(input.keys()).toEqual(keys({ up: true, sprint: true }));
+    press(shift, 'keyup');
+    expect(input.keys()).toEqual(keys({ up: true }));
+  });
+
   it('prevents arrow keys from scrolling the page', () => {
     input = new KeyboardMovementInput();
     expect(press('ArrowDown').defaultPrevented).toBe(true);

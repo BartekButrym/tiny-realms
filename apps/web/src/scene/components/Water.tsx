@@ -117,12 +117,14 @@ function createMaterial(time: { value: number }): MeshStandardMaterial {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        // Slow waves crossing each other; their crests are thin light lines.
+        // Slow waves; here and there a crest catches the light as a thin line.
         vec2 bent = vGround + 0.35 * vec2(
           sin(vGround.y * 1.3 + uTime * 0.7), cos(vGround.x * 1.1 - uTime * 0.6));
         float waves = sin(bent.x * 2.1 + bent.y * 0.8 + uTime * 0.9)
           * sin(bent.y * 2.4 - bent.x * 0.7 - uTime * 0.7);
-        float crest = smoothstep(0.82, 0.98, waves);
+        float line = sin(bent.x * 1.1 + bent.y * 3.4 + 1.4 * sin(bent.x * 0.9) - uTime * 0.8);
+        float glint = smoothstep(0.2, 0.9, sin(bent.x * 1.5 - bent.y * 0.4 + uTime * 0.25));
+        float crest = smoothstep(0.93, 1.0, line) * glint;
         vec3 water = mix(uShallow, uDeep, smoothstep(0.1, 2.2, vDepth));
         water *= 0.94 + 0.1 * waves;
         // Foam laps at the bank.

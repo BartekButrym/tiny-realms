@@ -104,6 +104,23 @@ describe('useGameStore', () => {
     expect(player.moving).toBe(true);
   });
 
+  it('sprints when asked, and stops sprinting to talk', () => {
+    game().movePlayer({ x: -1, z: 0 }, 0.05, true);
+    const { player } = game();
+    const { speed, sprintFactor } = PLAYER_MOVEMENT;
+    expect(player.position.x).toBeCloseTo(PLAYER_SPAWN.x - speed * sprintFactor * 0.05);
+    expect(player.sprinting).toBe(true);
+
+    const { position } = getInteractable('ranger');
+    useGameStore.setState({
+      started: true,
+      player: { ...player, position: { x: position.x - 1, z: position.z } },
+    });
+    game().interact();
+    expect(game().dialogue).not.toBeNull();
+    expect(game().player).toMatchObject({ moving: false, sprinting: false });
+  });
+
   it('does not notify subscribers while the hero stands still', () => {
     const listener = vi.fn();
     const unsubscribe = useGameStore.subscribe(listener);

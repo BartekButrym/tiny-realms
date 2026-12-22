@@ -36,7 +36,7 @@ const AREA_SHADE: Readonly<Record<Exclude<Area, 'forgotten_forest'>, number>> = 
   wilds: 0.68,
   birchford: 0.98,
   mirror_lake: 0.9,
-  gloomfen: 0.5,
+  gloomfen: 0.6,
   greyridge: 0.8,
 };
 

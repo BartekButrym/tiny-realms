@@ -130,7 +130,7 @@ export type GameStoreState = {
   readonly pendingRolls: readonly PendingRoll[];
   readonly rollPhase: RollPhase;
   /** Advances the hero by one frame; the engine decides where it ends up. */
-  readonly movePlayer: (direction: Vec2, deltaSeconds: number) => void;
+  readonly movePlayer: (direction: Vec2, deltaSeconds: number, sprint?: boolean) => void;
   /** E: moves an open dialogue forward, otherwise interacts with the nearest object. */
   readonly interact: () => void;
   /** Shows the next dialogue line, or closes the dialogue after the last one. */
@@ -394,7 +394,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     // Only a fresh page load offers the saved adventure; restarts do not.
     savedGame: readSave(),
 
-    movePlayer: (direction, deltaSeconds) => {
+    movePlayer: (direction, deltaSeconds, sprint = false) => {
       const state = get();
       const { player: current, dialogue, nearbyInteractableId, rules, pendingRolls } = state;
       const busy =
@@ -409,6 +409,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         deltaSeconds,
         collisionMapFor(rules),
         PLAYER_MOVEMENT,
+        sprint,
       );
       if (next === current) return;
       const nearby =
@@ -441,6 +442,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         player: {
           ...player,
           moving: false,
+          sprinting: false,
           facing: facingFromDirection({
             x: target.position.x - player.position.x,
             z: target.position.z - player.position.z,

@@ -26,7 +26,8 @@ export function PlayerController() {
   useFrame((_, delta) => {
     const keyboard = input.current;
     if (!keyboard) return;
-    useGameStore.getState().movePlayer(worldDirectionFromKeys(keyboard.keys()), delta);
+    const keys = keyboard.keys();
+    useGameStore.getState().movePlayer(worldDirectionFromKeys(keys), delta, keys.sprint);
   }, INPUT_PRIORITY);
 
   return null;

@@ -3,7 +3,7 @@ import { useGameStore } from '../store/gameStore';
 import { useAudioSettings } from './audioSettings';
 import { soundsForChange } from './soundCues';
 import { createSoundPlayer } from './soundPlayer';
-import { FOOTSTEP_INTERVAL_MS } from './sounds';
+import { FOOTSTEP_INTERVAL_MS, SPRINT_FOOTSTEP_INTERVAL_MS } from './sounds';
 
 /**
  * Connects the sounds to the game: the forest ambient and the theme (after the first key or
@@ -31,16 +31,18 @@ export function useGameAudio(): void {
     window.addEventListener('pointerdown', startLoops);
 
     let footsteps: number | undefined;
+    /** Time between the footsteps being played; 0 while the hero stands. */
+    let pace = 0;
     const stopGame = useGameStore.subscribe((state, previous) => {
       for (const sound of soundsForChange(state, previous)) player.play(sound);
-      const walking = state.player.moving;
-      if (walking && footsteps === undefined) {
-        player.play('footstep');
-        footsteps = window.setInterval(() => player.play('footstep'), FOOTSTEP_INTERVAL_MS);
-      } else if (!walking && footsteps !== undefined) {
-        window.clearInterval(footsteps);
-        footsteps = undefined;
-      }
+      const { moving, sprinting } = state.player;
+      const running = sprinting ? SPRINT_FOOTSTEP_INTERVAL_MS : FOOTSTEP_INTERVAL_MS;
+      const nextPace = moving ? running : 0;
+      if (nextPace === pace) return;
+      window.clearInterval(footsteps);
+      if (pace === 0) player.play('footstep');
+      pace = nextPace;
+      footsteps = pace ? window.setInterval(() => player.play('footstep'), pace) : undefined;
     });
 
     return () => {
