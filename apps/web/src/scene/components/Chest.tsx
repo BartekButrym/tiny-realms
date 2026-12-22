@@ -1,14 +1,14 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
 import { useEffect, useMemo, useRef } from 'react';
 import { LoopOnce, type Group } from 'three';
-import type { ForestInteractable } from '../../game/interactables';
+import type { WorldInteractable } from '../../game/interactables';
 import { useGameStore } from '../../store/gameStore';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
 import { CHEST_CLIPS, type PropModel } from '../assets/propModels';
 
 type Props = {
   readonly model: PropModel;
-  readonly object: ForestInteractable;
+  readonly object: WorldInteractable;
 };
 
 /**

@@ -49,21 +49,30 @@ const MARGIN_SIDE = 4 + VIEW_SLACK;
 const MARGIN_TOP = 3 + VIEW_SLACK;
 const MARGIN_BOTTOM = 9 + VIEW_SLACK;
 
-/** Ascending numbers of the chunks whose vegetation can show in the view. */
-export function visibleChunks({ focus, halfWidth, halfHeight }: View): number[] {
-  const result: number[] = [];
+/** Whether something at `p`, no larger than a tree, can show in the view with its shadow. */
+export function isInView({ focus, halfWidth, halfHeight }: View, p: Vec2, reach = 0): boolean {
+  const dx = p.x - focus.x;
+  const dz = p.z - focus.z;
+  const right = (dx - dz) * Math.SQRT1_2;
+  const up = (-dx - dz) * Math.SQRT1_2;
   const halfUp = halfHeight / CAMERA_SIN;
+  return (
+    Math.abs(right) <= halfWidth + MARGIN_SIDE + reach &&
+    up <= halfUp + MARGIN_TOP + reach &&
+    up >= -halfUp - MARGIN_BOTTOM - reach
+  );
+}
+
+/** Ascending numbers of the chunks whose vegetation can show in the view. */
+export function visibleChunks(view: View): number[] {
+  const result: number[] = [];
   // Half of a chunk's diagonal: its reach along both screen axes, which run diagonally.
   const reach = CHUNK_SIZE * Math.SQRT1_2;
   for (let row = 0; row < CHUNKS_PER_SIDE; row += 1) {
-    const dz = (row + 0.5) * CHUNK_SIZE - HALF_SIZE - focus.z;
+    const z = (row + 0.5) * CHUNK_SIZE - HALF_SIZE;
     for (let column = 0; column < CHUNKS_PER_SIDE; column += 1) {
-      const dx = (column + 0.5) * CHUNK_SIZE - HALF_SIZE - focus.x;
-      const right = (dx - dz) * Math.SQRT1_2;
-      const up = (-dx - dz) * Math.SQRT1_2;
-      if (Math.abs(right) > halfWidth + MARGIN_SIDE + reach) continue;
-      if (up > halfUp + MARGIN_TOP + reach || up < -halfUp - MARGIN_BOTTOM - reach) continue;
-      result.push(row * CHUNKS_PER_SIDE + column);
+      const x = (column + 0.5) * CHUNK_SIZE - HALF_SIZE;
+      if (isInView(view, { x, z }, reach)) result.push(row * CHUNKS_PER_SIDE + column);
     }
   }
   return result;

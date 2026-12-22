@@ -15,25 +15,29 @@ import { conversationFor } from './dialogue/conversations';
 import { PLAYER_SPAWN } from './forestMap';
 import { WORLD_BOUNDS } from './world/regions';
 import { WORLD_COLLISION_MAP, WORLD_VEGETATION } from './world/worldMap';
-import { FOREST_INTERACTABLES, getInteractable, type InteractableId } from './interactables';
+import { WORLD_INTERACTABLES, getInteractable, type InteractableId } from './interactables';
 
 const DT = 1 / 60;
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
 
-describe('Forgotten Forest interactables', () => {
+describe('interactable objects of the world', () => {
   it('have unique ids and the planned types', () => {
-    const ids = FOREST_INTERACTABLES.map((object) => object.id);
+    const ids = WORLD_INTERACTABLES.map((object) => object.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(Object.fromEntries(FOREST_INTERACTABLES.map((o) => [o.id, o.type]))).toEqual({
+    expect(Object.fromEntries(WORLD_INTERACTABLES.map((o) => [o.id, o.type]))).toEqual({
       ranger: 'npc',
       goblin: 'enemy',
       camp_chest: 'chest',
+      elder: 'npc',
+      innkeeper: 'npc',
+      blacksmith: 'npc',
+      fisherman: 'npc',
     });
   });
 
   it('each have a conversation with a way out', () => {
     const state = createInitialGameState();
-    for (const object of FOREST_INTERACTABLES) {
+    for (const object of WORLD_INTERACTABLES) {
       const { lines, choices } = conversationFor(object.id, state);
       expect(lines.length).toBeGreaterThan(0);
       expect(choices.some((choice) => choice.effect.type === 'close')).toBe(true);
@@ -48,7 +52,7 @@ describe('Forgotten Forest interactables', () => {
 
   it('does not place objects inside trees, rocks or each other', () => {
     const forest = createForestObstacles(WORLD_VEGETATION, WORLD_BOUNDS);
-    for (const object of FOREST_INTERACTABLES) {
+    for (const object of WORLD_INTERACTABLES) {
       expect(
         isPositionFree(object.position, object.collisionRadius, {
           ...WORLD_COLLISION_MAP,
@@ -56,7 +60,7 @@ describe('Forgotten Forest interactables', () => {
         }),
         object.id,
       ).toBe(true);
-      for (const other of FOREST_INTERACTABLES) {
+      for (const other of WORLD_INTERACTABLES) {
         if (other === object) continue;
         expect(distance(object.position, other.position)).toBeGreaterThan(
           object.interactionRange + other.collisionRadius,
@@ -66,7 +70,7 @@ describe('Forgotten Forest interactables', () => {
   });
 
   it('can be interacted with from outside their colliders', () => {
-    for (const object of FOREST_INTERACTABLES) {
+    for (const object of WORLD_INTERACTABLES) {
       expect(object.interactionRange, object.id).toBeGreaterThan(
         object.collisionRadius + PLAYER_MOVEMENT.radius + 0.5,
       );
@@ -74,7 +78,7 @@ describe('Forgotten Forest interactables', () => {
   });
 
   it('keeps the hero out of range at the spawn point', () => {
-    expect(findNearestInteractable(PLAYER_SPAWN, FOREST_INTERACTABLES)).toBeNull();
+    expect(findNearestInteractable(PLAYER_SPAWN, WORLD_INTERACTABLES)).toBeNull();
   });
 
   /** Walks the route until `id` becomes the nearest interactable object. */
@@ -82,7 +86,7 @@ describe('Forgotten Forest interactables', () => {
     let hero = createActorMovement(PLAYER_SPAWN);
     for (const target of route) {
       for (let t = 0; t < 15; t += DT) {
-        if (findNearestInteractable(hero.position, FOREST_INTERACTABLES)?.id === id) return hero;
+        if (findNearestInteractable(hero.position, WORLD_INTERACTABLES)?.id === id) return hero;
         const dx = target.x - hero.position.x;
         const dz = target.z - hero.position.z;
         if (Math.hypot(dx, dz) < 0.05) break;
@@ -98,7 +102,7 @@ describe('Forgotten Forest interactables', () => {
     ['goblin', () => [...PATH_POINTS, getInteractable('goblin').position]],
   ])('lets the hero walk from the spawn point into range of %s', (id, route) => {
     const hero = walkUntilInRange(route(), id);
-    expect(findNearestInteractable(hero.position, FOREST_INTERACTABLES)?.id).toBe(id);
+    expect(findNearestInteractable(hero.position, WORLD_INTERACTABLES)?.id).toBe(id);
     expect(isPositionFree(hero.position, PLAYER_MOVEMENT.radius, WORLD_COLLISION_MAP)).toBe(true);
   });
 

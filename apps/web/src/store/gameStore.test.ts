@@ -10,7 +10,7 @@ import { combatChoices } from '../game/combat/combatView';
 import { conversationFor } from '../game/dialogue/conversations';
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { PLAYER_SPAWN } from '../game/forestMap';
-import { getInteractable, type InteractableId } from '../game/interactables';
+import { VILLAGERS, getInteractable, type InteractableId } from '../game/interactables';
 import { isCombatShown, useGameStore } from './gameStore';
 
 const initialState = useGameStore.getState();
@@ -468,4 +468,37 @@ describe('useGameStore dice panel', () => {
       { type: 'quest_status_changed', from: 'not_started', to: 'active' },
     ]);
   });
+});
+
+describe('talking to the villagers', () => {
+  beforeEach(() => {
+    useGameStore.setState(initialState, true);
+  });
+
+  it.each(VILLAGERS.map((villager) => villager.id))(
+    'the %s says 2 to 4 short lines and lets the hero go',
+    (id) => {
+      const before = game().rules;
+      talkTo(id);
+      const lines = game().dialogue?.lines ?? [];
+      expect(game().dialogue?.objectId).toBe(id);
+      expect(lines.length).toBeGreaterThanOrEqual(2);
+      expect(lines.length).toBeLessThanOrEqual(4);
+      for (const line of lines) {
+        expect(line.speaker).toBe(id);
+        expect(line.text.length).toBeLessThan(160);
+      }
+      // No promise of a quest that does not exist yet: the only reply ends the talk.
+      expect(choiceLabels()).toEqual(['Farewell.']);
+      choose('Farewell');
+      expect(game().dialogue).toBeNull();
+      expect(game().rules).toBe(before);
+      // And it can be opened again, and left with Escape.
+      game().interact();
+      expect(game().dialogue).not.toBeNull();
+      game().closeDialogue();
+      expect(game().dialogue).toBeNull();
+      expect(game().nearbyInteractableId).toBe(id);
+    },
+  );
 });

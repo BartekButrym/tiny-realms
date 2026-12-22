@@ -1,10 +1,12 @@
 import type { GameAction } from '@tiny-realms/engine';
+import type { GameMasterSpeaker } from '@tiny-realms/shared';
+import type { VillagerId } from '../interactables';
 
 /**
- * Who says a dialogue line. Matches the `speaker` field of the planned AI Game Master
- * response (GAME_DESIGN.md, section 5.4), so static and generated lines share one format.
+ * Who says a dialogue line: the speakers of the AI Game Master (GAME_DESIGN.md, section 5.4),
+ * so static and generated lines share one format, and the villagers, who only have static lines.
  */
-export type DialogueSpeaker = 'ranger' | 'goblin' | 'narrator';
+export type DialogueSpeaker = GameMasterSpeaker | VillagerId;
 
 export type DialogueLine = {
   readonly speaker: DialogueSpeaker;

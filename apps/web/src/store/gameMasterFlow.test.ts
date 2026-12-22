@@ -3,7 +3,7 @@ import { createActorMovement, rngForRolls } from '@tiny-realms/engine';
 import type { GameMasterResponse, GameMasterTurnRequest } from '@tiny-realms/shared';
 import type { GameMasterClient } from '../api/gameMaster';
 import { conversationFor } from '../game/dialogue/conversations';
-import { getInteractable, type InteractableId } from '../game/interactables';
+import { VILLAGERS, getInteractable, type InteractableId } from '../game/interactables';
 import { GAME_MASTER_CLIENT_TIMEOUT_MS, GAME_MASTER_WAITING_TEXT, useGameStore } from './gameStore';
 
 const initialState = useGameStore.getState();
@@ -222,6 +222,19 @@ describe('conversations with the AI Game Master', () => {
     talkTo('camp_chest');
     expect(gm.calls).toHaveLength(0);
     expect(game().dialogue?.lines).toEqual(conversationFor('camp_chest', game().rules).lines);
+  });
+
+  it('leaves the villagers to their static lines', () => {
+    for (const { id } of VILLAGERS) {
+      talkTo(id);
+      expect(game().dialogue?.waiting, id).toBeUndefined();
+      expect(game().dialogue?.lines).toEqual(conversationFor(id, game().rules).lines);
+      for (let i = 0; i < 5; i += 1) game().advanceDialogue();
+      pick('Farewell');
+      expect(game().dialogue).toBeNull();
+    }
+    expect(gm.calls).toHaveLength(0);
+    expect(game().gmTranscript).toEqual([]);
   });
 
   it('keeps the Game Master after a restart', () => {

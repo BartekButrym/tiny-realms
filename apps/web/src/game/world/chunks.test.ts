@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHUNK_COUNT, VIEW_SLACK, chunkOf, groupByChunk, visibleChunks } from './chunks';
+import { CHUNK_COUNT, VIEW_SLACK, chunkOf, groupByChunk, isInView, visibleChunks } from './chunks';
 import { WORLD_VEGETATION } from './worldMap';
 
 const trees = [
@@ -24,6 +24,20 @@ describe('groupByChunk', () => {
         expect(chunkOf(item)).toBe(chunk);
       }
     }
+  });
+});
+
+describe('isInView', () => {
+  const view = { focus: { x: 10, z: 10 }, halfWidth: 11.6, halfHeight: 6.5 };
+
+  it('keeps what is on the screen or just outside it, and leaves out the rest', () => {
+    expect(isInView(view, { x: 10, z: 10 })).toBe(true);
+    // The right edge of the screen is 11.6 units along +X/-Z.
+    expect(isInView(view, { x: 19, z: 1 })).toBe(true);
+    expect(isInView(view, { x: 25, z: -5 })).toBe(false);
+    // A tall thing below the screen still reaches into it.
+    expect(isInView(view, { x: 20, z: 20 })).toBe(true);
+    expect(isInView(view, { x: 30, z: 30 })).toBe(false);
   });
 });
 

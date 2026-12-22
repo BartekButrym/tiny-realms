@@ -8,6 +8,7 @@ import {
   facingFromDirection,
   findNearestInteractable,
   isGameOver,
+  nearestFreePosition,
   stepMovement,
   type ActionResult,
   type CombatEndReason,
@@ -19,11 +20,13 @@ import {
   type Rng,
   type Vec2,
 } from '@tiny-realms/engine';
-import type {
-  DialogueLine as GameMasterLine,
-  GameMasterNpcId,
-  GameMasterResponse,
-  GameMasterTrigger,
+import {
+  GM_SPEAKERS,
+  type DialogueLine as GameMasterLine,
+  type GameMasterNpcId,
+  type GameMasterResponse,
+  type GameMasterSpeaker,
+  type GameMasterTrigger,
 } from '@tiny-realms/shared';
 import { clearSave, readSave, type LoadedGame } from '../game/save/saveGame';
 import type { ScreenId } from '../game/screens/screens';
@@ -220,9 +223,18 @@ function outcomeTexts(events: readonly GameEvent[]): string[] {
   return describeEvents(events.filter((event) => !isRollEvent(event)));
 }
 
-/** Lines as the Game Master contract has them (`player` for the hero's replies). */
+const GAME_MASTER_SPEAKERS: ReadonlySet<string> = new Set(GM_SPEAKERS);
+const isGameMasterSpeaker = (speaker: string): speaker is GameMasterSpeaker =>
+  GAME_MASTER_SPEAKERS.has(speaker);
+
+/**
+ * Lines as the Game Master contract has them (`player` for the hero's replies). The villagers
+ * are not part of it: their conversations never reach the Game Master.
+ */
 function transcriptLines(lines: readonly DialogueLine[]): GameMasterLine[] {
-  return lines.map((line) => ({ speaker: line.speaker, text: line.text }));
+  return lines.flatMap(({ speaker, text }) =>
+    isGameMasterSpeaker(speaker) ? [{ speaker, text }] : [],
+  );
 }
 
 function defaultGameMaster(): GameMasterClient | null {
@@ -610,7 +622,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       const { started, savedGame } = get();
       if (started || !savedGame) return;
       const { rules, hero, endingDismissed } = savedGame;
-      const position = { x: hero.x, z: hero.z };
+      // A building may stand by now where the hero was when the game was saved.
+      const position = nearestFreePosition(hero, PLAYER_MOVEMENT.radius, collisionMapFor(rules));
       set({
         rules,
         shownRules: rules,

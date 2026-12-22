@@ -8,7 +8,9 @@ import {
 import { createForestObstacles } from '../../scene/forest/colliders';
 import { PROP_PLACEMENTS, propObstacles } from '../../scene/forest/props';
 import { FOREST_LAYOUT, VARIANT_COUNTS } from '../forestMap';
-import { FOREST_INTERACTABLES, type ForestInteractable } from '../interactables';
+import { WORLD_INTERACTABLES, type WorldInteractable } from '../interactables';
+import { placementObstacles } from './placeModels';
+import { PLACE_PLACEMENTS } from './places';
 import { WORLD_BOUNDS } from './regions';
 import { generateWorldVegetation } from './vegetation';
 import { waterObstacles, type BridgeState } from './water';
@@ -22,12 +24,13 @@ export const WORLD_VEGETATION = generateWorldVegetation(FOREST_LAYOUT, VARIANT_C
 const SCENERY_OBSTACLES: readonly Obstacle[] = [
   ...createForestObstacles(WORLD_VEGETATION, WORLD_BOUNDS),
   ...propObstacles(PROP_PLACEMENTS),
+  ...placementObstacles(PLACE_PLACEMENTS),
 ];
 
-/** Trees, rocks, props, water and the given objects, for either state of the bridge. */
+/** Trees, rocks, buildings, props, water and the given objects, for either state of the bridge. */
 export function createWorldCollisionMap(
   bridge: BridgeState,
-  objects: readonly ForestInteractable[] = FOREST_INTERACTABLES,
+  objects: readonly WorldInteractable[] = WORLD_INTERACTABLES,
 ): CollisionMap {
   return createCollisionMap(WORLD_BOUNDS, [
     ...waterObstacles(bridge),
@@ -36,7 +39,7 @@ export function createWorldCollisionMap(
   ]);
 }
 
-const WITHOUT_GOBLIN = FOREST_INTERACTABLES.filter((object) => object.id !== 'goblin');
+const WITHOUT_GOBLIN = WORLD_INTERACTABLES.filter((object) => object.id !== 'goblin');
 
 /** The bridge is broken until the quest that repairs it exists (stage 14). */
 export const WORLD_COLLISION_MAP = createWorldCollisionMap('broken');
@@ -46,8 +49,8 @@ const COLLISION_MAP_WITHOUT_GOBLIN = createWorldCollisionMap('broken', WITHOUT_G
  * The objects that are still in the world: a defeated goblin is gone, so it can no longer
  * be talked to and stops blocking the way.
  */
-export function activeInteractables(state: GameState): readonly ForestInteractable[] {
-  return state.goblin.alive ? FOREST_INTERACTABLES : WITHOUT_GOBLIN;
+export function activeInteractables(state: GameState): readonly WorldInteractable[] {
+  return state.goblin.alive ? WORLD_INTERACTABLES : WITHOUT_GOBLIN;
 }
 
 /** The collision map for the current game state (one of two prebuilt maps, no allocation). */

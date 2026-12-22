@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createInitialGameState } from '@tiny-realms/engine';
+import { PLAYER_MOVEMENT, createInitialGameState, isPositionFree } from '@tiny-realms/engine';
+import { WORLD_COLLISION_MAP } from '../game/world/worldMap';
 import { SAVE_KEY, readSave, toSavedGame, writeSave, fromSavedGame } from '../game/save/saveGame';
 import { screenShown, useGameStore } from './gameStore';
 import { useGamePersistence } from './useGamePersistence';
@@ -66,5 +67,16 @@ describe('the title screen with a saved adventure', () => {
     expect(screenShown(game())).toBeNull();
     expect(game().rules.player.coins).toBe(0);
     expect(localStorage.getItem(SAVE_KEY)).toBeNull();
+  });
+
+  it('puts a hero saved where a building stands now on free ground beside it', () => {
+    // In the middle of the inn; before Birchford was built, this was a meadow.
+    const inside = { x: 29.6, z: 16.2, facing: 0 };
+    const old = fromSavedGame(toSavedGame(looted, inside, false));
+    useGameStore.setState({ ...initialState, started: false, savedGame: old }, true);
+    game().continueAdventure();
+    const { position } = game().player;
+    expect(isPositionFree(position, PLAYER_MOVEMENT.radius, WORLD_COLLISION_MAP)).toBe(true);
+    expect(Math.hypot(position.x - inside.x, position.z - inside.z)).toBeLessThan(5);
   });
 });

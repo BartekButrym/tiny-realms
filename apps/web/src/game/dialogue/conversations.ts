@@ -1,5 +1,5 @@
 import { actionCheck, isActionAllowed, type GameAction, type GameState } from '@tiny-realms/engine';
-import type { InteractableId } from '../interactables';
+import type { InteractableId, VillagerId } from '../interactables';
 import { ABILITY_NAMES } from '../text/labels';
 import type { DialogueChoice, DialogueLine, DialogueScript } from './dialogue';
 
@@ -136,6 +136,39 @@ function chestConversation(state: GameState): Conversation {
 }
 
 /**
+ * The people of Birchford and Mirror Lake. Their troubles become quests in a later stage; until
+ * then they only talk about them and ask for nothing.
+ */
+const VILLAGER_LINES: Readonly<Record<VillagerId, readonly [string, ...string[]]>> = {
+  elder: [
+    'Welcome to Birchford, traveller. We do not see many new faces these days.',
+    'The old stone bridge beyond the ruins has fallen into the river, and nobody has crossed to Greyridge since.',
+    'My grandmother walked over it to be married. I hope to see it whole again one day.',
+  ],
+  innkeeper: [
+    'Come in out of the wind! Well, up to the porch at least. I have just scrubbed the floors.',
+    'It is quiet without Mira, our healer. She went to pick herbs in Gloomfen and is not back yet.',
+    'I keep her room ready and a lamp in the window. She knows the fen better than anyone.',
+  ],
+  blacksmith: [
+    'Mind the sparks. And the anvil. Mostly the anvil.',
+    'All my iron came from the mine in Greyridge. Then, one night, the hammers up there went silent.',
+    'I am down to old horseshoes now. Good thing nobody here is in a hurry.',
+  ],
+  fisherman: [
+    'Shh. You will scare the fish. If there are any left to scare.',
+    'It is the crabs. Big ones. They cut my nets and steal the bait right off the hook.',
+    'Still, look at that water. There are worse places to catch nothing.',
+  ],
+};
+
+function villagerConversation(id: VillagerId): Conversation {
+  const [first, ...rest] = VILLAGER_LINES[id];
+  const line = (text: string): DialogueLine => ({ speaker: id, text });
+  return { lines: [line(first), ...rest.map(line)], choices: [close('Farewell.')] };
+}
+
+/**
  * The conversation with an object in the current state. A fight is not a conversation: the
  * combat panel takes over while it lasts, and no conversation can be opened meanwhile.
  */
@@ -147,5 +180,10 @@ export function conversationFor(objectId: InteractableId, state: GameState): Con
       return goblinConversation(state);
     case 'camp_chest':
       return chestConversation(state);
+    case 'elder':
+    case 'innkeeper':
+    case 'blacksmith':
+    case 'fisherman':
+      return villagerConversation(objectId);
   }
 }

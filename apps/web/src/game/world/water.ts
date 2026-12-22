@@ -62,6 +62,24 @@ export const BRIDGE = {
   across: { x: BRIDGE_ALONG.z, z: -BRIDGE_ALONG.x },
 } as const;
 
+/**
+ * The fisherman's pier: a strip of planks from the shore into the lake, square to the X axis.
+ * It can be walked on, but it ends in deep water, so it leads nowhere.
+ */
+export const PIER = {
+  x: LAKE.center.x,
+  halfWidth: 1,
+  /** On the shore, where the planks begin. */
+  shoreZ: LAKE.center.z + LAKE.radius + 0.6,
+  /** Out on the lake, where they end. */
+  endZ: LAKE.center.z + 3.5,
+} as const;
+
+/** Whether `p` is over the planks, where the water does not block. */
+export function isOnPier(p: Vec2): boolean {
+  return Math.abs(p.x - PIER.x) <= PIER.halfWidth && p.z >= PIER.endZ && p.z <= PIER.shoreZ;
+}
+
 /** `broken`: a gap in the path that nobody can cross. `open`: the crossing is free. */
 export type BridgeState = 'broken' | 'open';
 
@@ -82,15 +100,17 @@ function riverBlock(from: number, to: number): BoxObstacle {
 /** Length of the square-ended blocks beside the bridge, which cover the round capsule ends. */
 const ABUTMENT = 3;
 
-function reachObstacles(points: readonly Vec2[]): CapsuleObstacle[] {
+function capsulesAlong(points: readonly Vec2[], radius: number): CapsuleObstacle[] {
   const result: CapsuleObstacle[] = [];
   for (let i = 1; i < points.length; i += 1) {
     const a = points[i - 1];
     const b = points[i];
-    if (a && b) result.push({ kind: 'capsule', a, b, radius: RIVER_HALF_WIDTH });
+    if (a && b) result.push({ kind: 'capsule', a, b, radius });
   }
   return result;
 }
+
+const reachObstacles = (points: readonly Vec2[]) => capsulesAlong(points, RIVER_HALF_WIDTH);
 
 /** The west reach cut in two, leaving the crossing and the blocks beside it out. */
 function westReachAroundBridge(): CapsuleObstacle[] {
@@ -107,6 +127,46 @@ function westReachAroundBridge(): CapsuleObstacle[] {
   ];
 }
 
+/**
+ * The lake without the strip under the pier: a round middle that starts where the pier ends, a
+ * ring of capsules around it that stops short of the pier, and slices that fill the corners
+ * between the round ends of the ring and the straight sides of the pier.
+ */
+function lakeObstacles(): Obstacle[] {
+  const { center, radius } = LAKE;
+  const middle = PIER.endZ - center.z;
+  const ringWidth = (radius - middle) / 2;
+  const ringRadius = middle + ringWidth;
+  const pierAngle = Math.PI / 2;
+  const gap = Math.asin((PIER.halfWidth + ringWidth) / ringRadius);
+  const RING_PARTS = 40;
+  const ring = Array.from({ length: RING_PARTS + 1 }, (_, i): Vec2 => {
+    const angle = pierAngle + gap + ((Math.PI * 2 - 2 * gap) * i) / RING_PARTS;
+    return {
+      x: center.x + Math.cos(angle) * ringRadius,
+      z: center.z + Math.sin(angle) * ringRadius,
+    };
+  });
+  const SLICES = 5;
+  const width = ringWidth / SLICES;
+  const slices = Array.from({ length: SLICES }, (_, i) => PIER.halfWidth + (i + 0.5) * width);
+  return [
+    { x: center.x, z: center.z, radius: middle },
+    ...capsulesAlong(ring, ringWidth),
+    ...slices.flatMap((offset) => {
+      const length = Math.sqrt(radius ** 2 - offset ** 2);
+      return [-1, 1].map((side): BoxObstacle => ({
+        kind: 'box',
+        x: center.x + side * offset,
+        z: center.z + length / 2,
+        halfX: width / 2,
+        halfZ: length / 2,
+        rotation: 0,
+      }));
+    }),
+  ];
+}
+
 /** Everything that keeps the hero out of the water, for either state of the bridge. */
 export function waterObstacles(bridge: BridgeState): Obstacle[] {
   const { halfWidth } = BRIDGE;
@@ -115,7 +175,7 @@ export function waterObstacles(bridge: BridgeState): Obstacle[] {
     riverBlock(-halfWidth - ABUTMENT, -halfWidth),
     riverBlock(halfWidth, halfWidth + ABUTMENT),
     ...reachObstacles(RIVER_EAST),
-    { x: LAKE.center.x, z: LAKE.center.z, radius: LAKE.radius },
+    ...lakeObstacles(),
     ...(bridge === 'broken' ? [riverBlock(-halfWidth, halfWidth)] : []),
   ];
 }

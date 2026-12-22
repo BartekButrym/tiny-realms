@@ -11,7 +11,7 @@ import {
 import { FOREST_LAYOUT, PLAYER_SPAWN, VARIANT_COUNTS } from '../forestMap';
 import { createForestObstacles } from '../../scene/forest/colliders';
 import { PROP_PLACEMENTS, propObstacles } from '../../scene/forest/props';
-import { FOREST_INTERACTABLES } from '../interactables';
+import { WORLD_INTERACTABLES } from '../interactables';
 import { distance } from '../../scene/forest/geometry';
 import {
   PATH_HALF_WIDTH,
@@ -22,8 +22,9 @@ import {
 import { areaAt, worldShade } from './look';
 import { PATHS, newPathDistance, worldPathDistance, type PathId } from './paths';
 import { REGIONS, WORLD_BOUNDS, WORLD_HALF_SIZE, getRegion } from './regions';
+import { wallDistance } from './places';
 import { BACKDROP_HALF_SIZE, generateWorldVegetation } from './vegetation';
-import { BRIDGE, LAKE, RIVER_HALF_WIDTH, waterDistance } from './water';
+import { BRIDGE, LAKE, RIVER_HALF_WIDTH, isOnPier, waterDistance } from './water';
 import { WORLD_COLLISION_MAP, WORLD_VEGETATION, createWorldCollisionMap } from './worldMap';
 
 const { radius } = PLAYER_MOVEMENT;
@@ -103,14 +104,15 @@ describe('reaching the regions from the camp', () => {
     expect(open(shore)).toBe(true);
   });
 
-  it('never reaches the water, whatever the bridge', () => {
+  it('never reaches the water except on the pier, whatever the bridge', () => {
     for (let i = 0; i < 64; i += 1) {
       const angle = (i / 64) * Math.PI * 2;
       const inLake = {
         x: LAKE.center.x + Math.cos(angle) * (LAKE.radius - 1),
         z: LAKE.center.z + Math.sin(angle) * (LAKE.radius - 1),
       };
-      expect(open(inLake, 0)).toBe(false);
+      if (isOnPier(inLake)) continue;
+      expect(open(inLake, 0), JSON.stringify(inLake)).toBe(false);
     }
   });
 });
@@ -124,7 +126,7 @@ describe('a save from before the world grew', () => {
       obstacles: [
         ...createForestObstacles(FOREST_LAYOUT, bounds),
         ...propObstacles(PROP_PLACEMENTS),
-        ...interactableObstacles(FOREST_INTERACTABLES),
+        ...interactableObstacles(WORLD_INTERACTABLES),
       ],
     };
     let free = 0;
@@ -171,7 +173,7 @@ describe('water', () => {
       for (let z = -53; z <= 20; z += 0.5) {
         const depth = waterDistance({ x, z });
         // The blocks at the bridge are a touch larger than the curved river.
-        if (Math.abs(depth) < 0.35) continue;
+        if (Math.abs(depth) < 0.35 || isOnPier({ x, z })) continue;
         if (depth < 0) {
           wet += 1;
           expect(isPositionFree({ x, z }, 0.01, WORLD_COLLISION_MAP), `${x}, ${z}`).toBe(false);
@@ -223,11 +225,14 @@ describe('world vegetation', () => {
     expect(share('forgotten_forest', pines)).toBeGreaterThan(0.75);
   });
 
-  it('keeps the old forest except where the new paths run', () => {
+  it('keeps the old forest except where the new paths run and the stable stands', () => {
     for (const kind of ['pines', 'broadleaf', 'deadTrees', 'rocks', 'bushes'] as const) {
       const now = new Set(WORLD_VEGETATION[kind]);
       const removed = FOREST_LAYOUT[kind].filter((p) => !now.has(p));
-      for (const p of removed) expect(newPathDistance(p)).toBeLessThan(PATH_HALF_WIDTH + 1.2);
+      // The stable of Birchford reaches into the far corner of the old trees.
+      for (const p of removed) {
+        if (wallDistance(p) > 2) expect(newPathDistance(p)).toBeLessThan(PATH_HALF_WIDTH + 1.2);
+      }
     }
     const allNow = new Set(trees);
     const treesBefore = [...FOREST_LAYOUT.pines, ...FOREST_LAYOUT.broadleaf];

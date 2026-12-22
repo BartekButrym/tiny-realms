@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_MOVEMENT, isPositionFree } from '@tiny-realms/engine';
 import { PLAYER_SPAWN } from '../../game/forestMap';
 import { WORLD_COLLISION_MAP } from '../../game/world/worldMap';
-import { FOREST_INTERACTABLES } from '../../game/interactables';
+import { WORLD_INTERACTABLES } from '../../game/interactables';
 import { PATH_HALF_WIDTH, PATH_POINTS, RUINS_SITE } from './layout';
 import { CAMPFIRE_POSITION, PROP_PLACEMENTS, isUnderProp, propObstacles } from './props';
 
@@ -37,7 +37,7 @@ describe('camp and ruins props', () => {
         );
       }
       expect(distance(o, PLAYER_SPAWN) - o.radius).toBeGreaterThan(PLAYER_MOVEMENT.radius);
-      for (const object of FOREST_INTERACTABLES) {
+      for (const object of WORLD_INTERACTABLES) {
         expect(
           distance(o, object.position) - o.radius - object.collisionRadius,
           `${object.id} ${JSON.stringify(o)}`,

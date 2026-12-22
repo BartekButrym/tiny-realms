@@ -8,7 +8,10 @@ import {
 import { distance } from '../../scene/forest/geometry';
 import { createRandom, randomInt, randomRange } from '../../scene/forest/random';
 import { areaAt, worldShade, type Area } from './look';
+import { SHORE_ROCKS } from './mirrorLake';
+import { VILLAGE_BIRCHES } from './birchford';
 import { newPathDistance, worldPathDistance } from './paths';
+import { builtDistance, wallDistance } from './places';
 import { WORLD_HALF_SIZE, getRegion } from './regions';
 import { waterDistance } from './water';
 
@@ -148,6 +151,12 @@ const GRASS_PATH_GAP = PATH_HALF_WIDTH * 0.85;
 const TREE_WATER_GAP = 1.2;
 const DETAIL_WATER_GAP = 0.8;
 const GRASS_WATER_GAP = 0.25;
+/** From buildings, props, doors and the village's trodden ground (`builtDistance`). */
+const TREE_PLACE_GAP = 1;
+const TREE_WALL_GAP = 1.9;
+const ROCK_PLACE_GAP = 1.1;
+const BUSH_PLACE_GAP = 0.6;
+const GRASS_PLACE_GAP = 0.1;
 
 const isWithin = (p: Vec2, halfSize: number) =>
   Math.abs(p.x) <= halfSize && Math.abs(p.z) <= halfSize;
@@ -248,6 +257,34 @@ function clearNewPaths(forest: ForestLayout): ForestLayout {
   };
 }
 
+/** Room for the buildings and everything around them, and what is placed there by hand. */
+function dressPlaces(world: WorldVegetation, counts: WorldVariantCounts): WorldVegetation {
+  const keep = (gap: number) => (p: Placement) => builtDistance(p) >= gap;
+  const trees = (p: Placement) =>
+    builtDistance(p) >= TREE_PLACE_GAP && wallDistance(p) >= TREE_WALL_GAP;
+  const shoreRocks = SHORE_ROCKS.map((rock) => ({ ...rock, shade: worldShade(rock) }));
+  const [minScale, maxScale] = TREE_SCALE.birches;
+  const villageBirches = VILLAGE_BIRCHES.map((p, i) => ({
+    ...p,
+    variant: i % counts.birches,
+    // Any angle will do, as long as no two neighbours share it.
+    rotationY: i * 2.4,
+    scale: minScale + ((i * 0.37) % 1) * (maxScale - minScale),
+    shade: worldShade(p),
+  }));
+  return {
+    pines: world.pines.filter(trees),
+    broadleaf: world.broadleaf.filter(trees),
+    deadTrees: world.deadTrees.filter(trees),
+    birches: [...world.birches.filter(trees), ...villageBirches],
+    maples: world.maples.filter(trees),
+    rocks: [...world.rocks.filter(keep(ROCK_PLACE_GAP)), ...shoreRocks],
+    bushes: world.bushes.filter(keep(BUSH_PLACE_GAP)),
+    grass: world.grass.filter(keep(GRASS_PLACE_GAP)),
+    flowers: world.flowers.filter(keep(GRASS_PLACE_GAP)),
+  };
+}
+
 /** All vegetation: the old forest where it always was, and the rest of the world around it. */
 export function generateWorldVegetation(
   forest: ForestLayout,
@@ -256,15 +293,18 @@ export function generateWorldVegetation(
 ): WorldVegetation {
   const outside = generateOutside(counts, seed);
   const inside = clearNewPaths(forest);
-  return {
-    pines: [...inside.pines, ...outside.pines],
-    broadleaf: [...inside.broadleaf, ...outside.broadleaf],
-    deadTrees: [...inside.deadTrees, ...outside.deadTrees],
-    rocks: [...inside.rocks, ...outside.rocks],
-    bushes: [...inside.bushes, ...outside.bushes],
-    grass: [...inside.grass, ...outside.grass],
-    flowers: [...inside.flowers, ...outside.flowers],
-    birches: outside.birches,
-    maples: outside.maples,
-  };
+  return dressPlaces(
+    {
+      pines: [...inside.pines, ...outside.pines],
+      broadleaf: [...inside.broadleaf, ...outside.broadleaf],
+      deadTrees: [...inside.deadTrees, ...outside.deadTrees],
+      rocks: [...inside.rocks, ...outside.rocks],
+      bushes: [...inside.bushes, ...outside.bushes],
+      grass: [...inside.grass, ...outside.grass],
+      flowers: [...inside.flowers, ...outside.flowers],
+      birches: outside.birches,
+      maples: outside.maples,
+    },
+    counts,
+  );
 }
