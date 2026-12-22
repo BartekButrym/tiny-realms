@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { REGION_NAMES, WILDS_NAME } from '../game/text/labels';
 import { MAP_HALF_HEIGHT, MAP_HALF_WIDTH, mapHeading, mapPoint } from '../game/world/minimap';
 import { regionAt } from '../game/world/regions';
-import { useGameStore } from '../store/gameStore';
+import { bridgeShown, useGameStore } from '../store/gameStore';
 import { HERO_ARROW, MAP_VIEW_BOX, MapPicture } from './MapPicture';
 
 /** The width inside the side column of the HUD (global.css), in pixels. */
@@ -18,7 +18,7 @@ const HEIGHT = 2 * MAP_HALF_HEIGHT * SCALE;
 export function Minimap() {
   const regionId = useGameStore((state) => regionAt(state.player.position));
   const discovered = useGameStore((state) => state.discoveredRegions);
-  const bridge = useGameStore((state) => state.bridge);
+  const bridge = useGameStore(bridgeShown);
   const marker = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {

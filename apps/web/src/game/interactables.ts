@@ -1,28 +1,54 @@
-import { facingFromDirection, type Interactable, type Vec2 } from '@tiny-realms/engine';
+import {
+  facingFromDirection,
+  type Interactable,
+  type QuestId,
+  type Vec2,
+} from '@tiny-realms/engine';
 import { CAMPFIRE_POSITION } from '../scene/forest/props';
 import { FISHING_SPOT } from './world/mirrorLake';
+import { BRIDGE } from './world/water';
 
 /** The people of Birchford and Mirror Lake; they give the later quests. */
 export type VillagerId = 'elder' | 'innkeeper' | 'blacksmith' | 'fisherman';
 
-/** Every interactive object of the world has exactly one of these ids. */
-export type InteractableId = 'ranger' | 'goblin' | 'camp_chest' | 'campfire' | VillagerId;
+/** What E opens a conversation with. */
+export type ConversationId =
+  'ranger' | 'goblin' | 'camp_chest' | 'campfire' | 'broken_bridge' | VillagerId;
 
-export type WorldInteractable = Interactable<InteractableId> & {
+/** What E simply takes; the ids are those of the engine's `QuestPickup`. */
+export type PickupObjectId = 'timber_bridge' | 'timber_ruins' | 'timber_road';
+
+/** Every interactive object of the world has exactly one of these ids. */
+export type InteractableId = ConversationId | PickupObjectId;
+
+type WorldObject<Id extends InteractableId> = Interactable<Id> & {
   /** Name shown in the interaction hint and the dialogue panel. */
   readonly name: string;
   /** Verb of the interaction hint, e.g. "E — Talk". */
   readonly promptLabel: string;
   /** Default heading of the model (0 faces +Z, PI / 2 faces +X). */
   readonly facing: number;
+  /**
+   * How much room it takes on the ground: for the ring around it and the grass under it. Only needed
+   * for what does not block the way.
+   */
+  readonly footprint?: number;
 };
+
+/** Something to take from the ground for a quest. */
+export type PickupObject = WorldObject<PickupObjectId> & { readonly questId: QuestId };
+
+export type WorldInteractable = WorldObject<ConversationId> | PickupObject;
+
+export const footprintOf = ({ footprint, collisionRadius }: WorldInteractable): number =>
+  footprint ?? collisionRadius;
 
 const villager = (
   id: VillagerId,
   name: string,
   position: Vec2,
   facing: Vec2,
-): WorldInteractable & { readonly id: VillagerId } => ({
+): WorldObject<VillagerId> => ({
   id,
   type: 'npc',
   name,
@@ -45,8 +71,44 @@ export const VILLAGERS = [
   villager('fisherman', 'Fisherman', FISHING_SPOT, { x: 1, z: 0.15 }),
 ] as const;
 
+const timber = (id: PickupObjectId, position: Vec2, facing: number): PickupObject => ({
+  id,
+  type: 'item',
+  name: 'Bundle of timber',
+  promptLabel: 'Take',
+  questId: 'broken_bridge',
+  position,
+  facing,
+  interactionRange: 1.3,
+  collisionRadius: 0,
+  footprint: 0.65,
+});
+
+/** They lie beside the paths, where no tree stands between them and the camera (tested). */
+export const PICKUP_OBJECTS: readonly PickupObject[] = [
+  // On this bank of the river, a few steps from the bridge.
+  timber('timber_bridge', { x: -15, z: -20 }, 0.5),
+  // West of the ruins, on the way to the bridge.
+  timber('timber_ruins', { x: -13.5, z: -7.5 }, 1.9),
+  // By the road from the camp to Birchford.
+  timber('timber_road', { x: 16.5, z: 12 }, -0.6),
+];
+
+const PICKUP_IDS: ReadonlySet<string> = new Set(PICKUP_OBJECTS.map(({ id }) => id));
+
+export function isPickupObject(object: WorldInteractable): object is PickupObject {
+  return PICKUP_IDS.has(object.id);
+}
+
+/** The near end of the broken bridge, at the edge of the water. */
+const BRIDGE_END: Vec2 = {
+  x: BRIDGE.center.x - BRIDGE.across.x * 2,
+  z: BRIDGE.center.z - BRIDGE.across.z * 2,
+};
+
 /**
- * Interactive objects of the world. Positions are in map units: the camp is the clearing around
+ * Interactive objects of the world. Not all of them are there all the time: `activeInteractables`
+ * (world/worldMap.ts) knows which. Positions are in map units: the camp is the clearing around
  * (3, 3), the ruins site is around (-7, -7) (see scene/forest/layout.ts); Birchford and Mirror
  * Lake are in game/world. The camera looks from +X/+Z, so facing +X/+Z shows a model's front.
  */
@@ -95,6 +157,19 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     collisionRadius: 0.35,
   },
   ...VILLAGERS,
+  {
+    id: 'broken_bridge',
+    type: 'thing',
+    name: 'Broken bridge',
+    promptLabel: 'Examine',
+    position: BRIDGE_END,
+    facing: 0,
+    interactionRange: 1.7,
+    // The water blocks already.
+    collisionRadius: 0,
+    footprint: 0.6,
+  },
+  ...PICKUP_OBJECTS,
 ];
 
 const BY_ID = new Map(WORLD_INTERACTABLES.map((object) => [object.id, object]));

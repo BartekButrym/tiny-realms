@@ -3,9 +3,11 @@ import {
   applyAction,
   createInitialGameState,
   createSeededRng,
+  rngForRolls,
   gainXp,
   questState,
   raiseAbility,
+  type GameAction,
   type GameState,
 } from '@tiny-realms/engine';
 import { fightWith, withEnemy, withEnemyHp } from '../../test/enemies';
@@ -14,6 +16,7 @@ import { getRegion } from '../world/regions';
 import savesV1 from './fixtures/savesV1.json';
 import savesV2 from './fixtures/savesV2.json';
 import savesV3 from './fixtures/savesV3.json';
+import savesV4 from './fixtures/savesV4.json';
 import { SAVE_KEY, clearSave, fromSavedGame, readSave, toSavedGame, writeSave } from './saveGame';
 
 const fresh = createInitialGameState();
@@ -39,7 +42,7 @@ const midQuest: GameState = {
 const found = ['forgotten_forest', 'birchford'] as const;
 const hero = { x: -3.5, z: -4.25, facing: 1.2 };
 const save = (rules: GameState, tracked: string | null = 'lost_amulet') =>
-  toSavedGame(rules, hero, false, found, tracked);
+  toSavedGame(rules, hero, null, found, tracked);
 
 describe('saved game', () => {
   beforeEach(() => localStorage.clear());
@@ -49,7 +52,7 @@ describe('saved game', () => {
     expect(loaded).toEqual({
       rules: midQuest,
       hero,
-      endingDismissed: false,
+      dismissedEnding: null,
       discoveredRegions: found,
       trackedQuest: 'lost_amulet',
     });
@@ -115,6 +118,8 @@ describe('saved game', () => {
     expect(withQuests({ constructor: amulet })).toBeNull();
     expect(withQuests({ lost_amulet: { ...amulet, status: 'amulet_found' } })).toBeNull();
     expect(withQuests({ lost_amulet: { ...amulet, approach: 'bribe' } })).toBeNull();
+    expect(withQuests({ lost_amulet: { ...amulet, closed: ['steal_amulet'] } })).not.toBeNull();
+    expect(withQuests({ lost_amulet: { ...amulet, closed: ['bribe'] } })).toBeNull();
     expect(withQuests({ lost_amulet: { ...amulet, progress: { amulet: 2 } } })).toBeNull();
     expect(withQuests({ lost_amulet: { ...amulet, progress: { ring: 1 } } })).toBeNull();
     expect(withQuests({ lost_amulet: amulet }, ['moon_fell'])).toBeNull();
@@ -128,11 +133,28 @@ describe('saved game', () => {
       known: true,
       progress: { amulet: 1 },
       approach: null,
+      closed: [],
     });
     const emptyBag = structuredClone(good);
     emptyBag.rules.player.inventory = [];
     const loaded = fromSavedGame(emptyBag);
     expect(loaded && questState(loaded.rules, 'lost_amulet').status).toBe('active');
+  });
+
+  it('keeps what was found and what has failed, and refuses finds that cannot be', () => {
+    const questId = 'broken_bridge';
+    const act = (state: GameState, action: GameAction, roll = 1) =>
+      applyAction(state, action, rngForRolls([{ sides: 20, value: roll }])).state;
+    let state = act(fresh, { type: 'talk_to', characterId: 'elder' });
+    state = act(state, { type: 'pick_up', questId, pickupId: 'timber_ruins' });
+    state = act(state, { type: 'attempt_approach', questId, approachId: 'lift_stones' });
+    const good = JSON.parse(JSON.stringify(save(state))) as ReturnType<typeof save>;
+    expect(fromSavedGame(good)?.rules).toEqual(state);
+    expect(state).toMatchObject({
+      taken: ['timber_ruins'],
+      quests: { broken_bridge: { closed: ['lift_stones'], known: true } },
+    });
+    expect(fromSavedGame({ ...good, rules: { ...good.rules, taken: ['excalibur'] } })).toBeNull();
   });
 
   it('picks a quest to track when the saved one is none', () => {
@@ -187,8 +209,8 @@ describe('saved game', () => {
   });
 
   it('lives in localStorage and survives unreadable data', () => {
-    writeSave(toSavedGame(midQuest, hero, true, found, 'lost_amulet'));
-    expect(readSave()?.endingDismissed).toBe(true);
+    writeSave(toSavedGame(midQuest, hero, 'lost_amulet', found, 'lost_amulet'));
+    expect(readSave()?.dismissedEnding).toBe('lost_amulet');
     localStorage.setItem(SAVE_KEY, '{oops');
     expect(readSave()).toBeNull();
     clearSave();
@@ -222,6 +244,7 @@ describe('a version 1 save', () => {
       known: true,
       progress: { amulet },
       approach,
+      closed: [],
     });
   });
 
@@ -232,7 +255,7 @@ describe('a version 1 save', () => {
     const { player, goblin, chestOpened, combatRound } = old.rules;
     expect(loaded).toMatchObject({
       hero: old.hero,
-      endingDismissed: old.endingDismissed,
+      dismissedEnding: old.endingDismissed ? 'lost_amulet' : null,
       trackedQuest: 'lost_amulet',
       rules: {
         player: {
@@ -294,7 +317,7 @@ describe('a version 2 save', () => {
     });
     expect(loaded).toMatchObject({
       hero: old.hero,
-      endingDismissed: old.endingDismissed,
+      dismissedEnding: old.endingDismissed ? 'lost_amulet' : null,
       discoveredRegions: old.discoveredRegions,
       trackedQuest: old.trackedQuest,
       rules: { quests, flags, chest: { opened: chestOpened } },
@@ -328,7 +351,7 @@ describe('a version 3 save', () => {
       const loaded = fromSavedGame(old);
       expect(loaded).toMatchObject({
         hero: old.hero,
-        endingDismissed: old.endingDismissed,
+        dismissedEnding: old.endingDismissed ? 'lost_amulet' : null,
         discoveredRegions: old.discoveredRegions,
         trackedQuest: old.trackedQuest,
         rules: {
@@ -375,5 +398,58 @@ describe('a version 3 save', () => {
     const { inCombat: old } = savesV3;
     const player = { ...old.rules.player, hp: 0 };
     expect(fromSavedGame({ ...old, rules: { ...old.rules, player } })).toBeNull();
+  });
+});
+
+/** Written by the game as it was before stage 14 (commit c63cf5f). */
+describe('a version 4 save', () => {
+  it.each(Object.entries(savesV4))('"%s" keeps everything', (_, old) => {
+    const { player, enemies, quests, flags, chestOpened, combat, restPlace } = old.rules;
+    const loaded = fromSavedGame(old);
+    expect(loaded).toMatchObject({
+      hero: old.hero,
+      dismissedEnding: old.endingDismissed ? 'lost_amulet' : null,
+      discoveredRegions: old.discoveredRegions,
+      trackedQuest: old.trackedQuest,
+      rules: {
+        player: {
+          hp: { current: player.hp },
+          coins: player.coins,
+          xp: player.xp,
+          inventory: player.inventory,
+        },
+        quests: { lost_amulet: { ...quests.lost_amulet, closed: [] } },
+        flags,
+        taken: [],
+        chest: { opened: chestOpened },
+        combat,
+        restPlace,
+      },
+    });
+    for (const [id, enemy] of Object.entries(enemies)) {
+      expect(loaded?.rules.enemies[id], id).toMatchObject({ ...enemy, hp: { current: enemy.hp } });
+    }
+  });
+
+  it('is the same as the older saves it came from', () => {
+    for (const [name, old] of Object.entries(savesV3)) {
+      expect(fromSavedGame(old), name).toEqual(
+        fromSavedGame(savesV4[name as keyof typeof savesV4]),
+      );
+    }
+  });
+
+  it('opens the new quests, which nobody has told the hero about yet', () => {
+    const loaded = fromSavedGame(savesV4.stayedInTheForest);
+    expect(loaded && questState(loaded.rules, 'broken_bridge')).toMatchObject({
+      status: 'available',
+      known: false,
+    });
+  });
+
+  it('is refused when it is broken', () => {
+    const { active } = savesV4;
+    expect(fromSavedGame({ ...active, endingDismissed: 'yes' })).toBeNull();
+    expect(fromSavedGame({ ...active, rules: { ...active.rules, enemies: null } })).toBeNull();
   });
 });

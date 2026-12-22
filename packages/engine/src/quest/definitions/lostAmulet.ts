@@ -55,8 +55,9 @@ export const LOST_AMULET: QuestDefinition = {
       onFailure: [attack('theft_noticed')],
       onCriticalFailure: [attack('theft_noticed')],
     },
-    { id: 'fight_goblin', type: 'combat', enemyId: GOBLIN },
+    { id: 'fight_goblin', type: 'combat', encounterId: GOBLIN, onSuccess: [] },
   ],
+  pickups: [],
   rewards: { coins: QUEST_REWARD_COINS, xp: LOST_AMULET_XP },
   setsFlags: [],
 };

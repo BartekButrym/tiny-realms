@@ -199,10 +199,56 @@ function fromV3(raw: unknown): unknown {
   };
 }
 
+const SaveV4Schema = SaveV2Schema.extend({
+  version: z.literal(4),
+  rules: z.object({
+    player: SaveV3Schema.shape.rules.shape.player,
+    enemies: z.record(
+      z.string(),
+      z.object({
+        hp: count,
+        disposition: z.enum(['hostile', 'neutral', 'friendly']),
+        items: z.array(z.enum(['ranger_amulet', 'health_potion', 'herbs'])),
+      }),
+    ),
+    quests: SaveV2Schema.shape.rules.shape.quests,
+    flags: z.array(z.string()),
+    chestOpened: z.boolean(),
+    combat: z
+      .object({
+        encounterId: z.string(),
+        round: z.number().int().min(1).max(999),
+        turn: z.string(),
+        party: z.array(z.string()),
+        enemies: z.array(z.string()),
+      })
+      .nullable(),
+    restPlace: z.enum(['camp', 'inn']),
+  }),
+});
+
+/**
+ * Version 5 (stage 14): approaches that have failed, items taken from the ground, and which ending
+ * was closed. Until then that could only be the one of the lost amulet.
+ */
+function fromV4(raw: unknown): unknown {
+  const parsed = SaveV4Schema.safeParse(raw);
+  if (!parsed.success) return null;
+  const { rules, endingDismissed, ...rest } = parsed.data;
+  const quests = Object.entries(rules.quests).map(([id, quest]) => [id, { ...quest, closed: [] }]);
+  return {
+    ...rest,
+    version: 5,
+    rules: { ...rules, quests: Object.fromEntries(quests) as unknown, taken: [] },
+    dismissedEnding: endingDismissed ? 'lost_amulet' : null,
+  };
+}
+
 const MIGRATIONS: ReadonlyMap<number, (raw: unknown) => unknown> = new Map([
   [1, fromV1],
   [2, fromV2],
   [3, fromV3],
+  [4, fromV4],
 ]);
 
 const VersionSchema = z.object({ version: z.number().int() });

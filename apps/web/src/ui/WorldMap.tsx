@@ -2,7 +2,7 @@ import { nextStep } from '../game/quests/questView';
 import { REGION_NAMES } from '../game/text/labels';
 import { mapHeading, mapPoint } from '../game/world/minimap';
 import { REGIONS, regionAt } from '../game/world/regions';
-import { useGameStore } from '../store/gameStore';
+import { bridgeShown, useGameStore } from '../store/gameStore';
 import { HERO_ARROW, MAP_VIEW_BOX, MapPicture } from './MapPicture';
 
 /** Size of the hero's arrow, which is drawn 11 units long. */
@@ -23,7 +23,7 @@ export function WorldMap() {
 function OpenMap() {
   const player = useGameStore((state) => state.player);
   const discovered = useGameStore((state) => state.discoveredRegions);
-  const bridge = useGameStore((state) => state.bridge);
+  const bridge = useGameStore(bridgeShown);
   // Also in a region that is not discovered yet: whoever gave the quest said where to go.
   const target = useGameStore((state) =>
     state.trackedQuest === null ? null : nextStep(state.shownRules, state.trackedQuest).target,

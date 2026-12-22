@@ -1,6 +1,6 @@
 import type { QuestCatalog } from './types';
 
-/** Two small quests for the tests only; the game never sees them. */
+/** Three small quests for the tests only; the game never sees them. */
 export const TEST_QUESTS: QuestCatalog = {
   errand: {
     id: 'errand',
@@ -13,6 +13,7 @@ export const TEST_QUESTS: QuestCatalog = {
       { id: 'baker', type: 'talk_to', characterId: 'baker' },
     ],
     approaches: [],
+    pickups: [],
     rewards: { coins: 4, xp: 250 },
     setsFlags: ['mill_runs'],
   },
@@ -35,6 +36,46 @@ export const TEST_QUESTS: QuestCatalog = {
         onFailure: [],
         onCriticalFailure: [],
       },
+    ],
+    pickups: [],
+    rewards: { coins: 0, xp: 0 },
+    setsFlags: [],
+  },
+  well: {
+    id: 'well',
+    giver: 'smith',
+    knownFromStart: false,
+    prerequisites: [],
+    objectives: [{ id: 'clear', type: 'flag', flag: 'well_clear' }],
+    approaches: [
+      {
+        id: 'pay',
+        type: 'cost',
+        cost: { coins: 4, items: [{ itemId: 'herbs', quantity: 2 }] },
+        requires: [],
+        onSuccess: [{ type: 'set_flag', flag: 'well_clear' }],
+      },
+      {
+        id: 'climb',
+        type: 'check',
+        check: { ability: 'dexterity', difficultyClass: 12 },
+        cost: { items: [{ itemId: 'herbs', quantity: 1 }] },
+        requires: [],
+        onSuccess: [{ type: 'set_flag', flag: 'well_clear' }],
+        onFailure: [{ type: 'close_approach' }],
+        onCriticalFailure: [{ type: 'close_approach' }],
+      },
+      {
+        id: 'fight',
+        type: 'combat',
+        encounterId: 'lake_crabs',
+        onSuccess: [{ type: 'set_flag', flag: 'well_clear' }],
+      },
+    ],
+    pickups: [
+      { id: 'herbs_1', itemId: 'herbs' },
+      { id: 'herbs_2', itemId: 'herbs' },
+      { id: 'herbs_3', itemId: 'herbs' },
     ],
     rewards: { coins: 0, xp: 0 },
     setsFlags: [],

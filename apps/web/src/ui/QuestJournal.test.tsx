@@ -1,6 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createActorMovement, rngForRolls, type ScriptedRoll } from '@tiny-realms/engine';
+import {
+  createActorMovement,
+  questState,
+  rngForRolls,
+  type ScriptedRoll,
+} from '@tiny-realms/engine';
 import { combatChoices } from '../game/combat/combatView';
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { getInteractable, type InteractableId } from '../game/interactables';
@@ -85,6 +90,24 @@ describe('QuestJournal', () => {
     expect(book()).not.toHaveTextContent('Amulet');
   });
 
+  it('lists the ways to do a quest and marks the failed one, not only by colour', () => {
+    const { rules } = game();
+    const broken_bridge = {
+      ...questState(rules, 'broken_bridge'),
+      status: 'active',
+      known: true,
+      closed: ['lift_stones'],
+    } as const;
+    const next = { ...rules, quests: { ...rules.quests, broken_bridge } };
+    useGameStore.setState({ rules: next, shownRules: next, journalOpen: true });
+    render(<Game />);
+    const items = within(screen.getByRole('list', { name: 'Ways' })).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('(0/3)');
+    expect(items[0]).not.toHaveTextContent('Failed:');
+    expect(items[2]).toHaveTextContent('Failed: Lift the fallen stones');
+  });
+
   it('does not give away the place of a region that is not discovered', () => {
     useGameStore.setState({ journalOpen: true });
     render(<Game />);
@@ -135,9 +158,9 @@ describe('the journal through the lost amulet', () => {
   /** Closes the page and comes back: only the save is left. */
   function reload() {
     act(() => {
-      const { rules, player, endingDismissed, discoveredRegions, trackedQuest } = game();
+      const { rules, player, dismissedEnding, discoveredRegions, trackedQuest } = game();
       const hero = { ...player.position, facing: player.facing };
-      const save = toSavedGame(rules, hero, endingDismissed, discoveredRegions, trackedQuest);
+      const save = toSavedGame(rules, hero, dismissedEnding, discoveredRegions, trackedQuest);
       const savedGame = fromSavedGame(JSON.parse(JSON.stringify(save)));
       expect(savedGame).not.toBeNull();
       useGameStore.setState({ ...initialState, started: false, savedGame }, true);

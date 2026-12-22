@@ -12,6 +12,7 @@ const PICKUP_SOUNDS: Readonly<Record<ItemId, SoundId>> = {
   ranger_amulet: 'pickupAmulet',
   health_potion: 'pickupPotion',
   herbs: 'pickupHerbs',
+  timber: 'pickupHerbs',
 };
 
 /** Sounds for the events of an action, once they are on screen. */

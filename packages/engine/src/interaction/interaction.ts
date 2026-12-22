@@ -34,9 +34,11 @@ export function findNearestInteractable<T extends Interactable>(
 
 /** Interactable objects block movement like any other map obstacle. */
 export function interactableObstacles(objects: readonly Interactable[]): CircleObstacle[] {
-  return objects.map((object) => ({
-    x: object.position.x,
-    z: object.position.z,
-    radius: object.collisionRadius,
-  }));
+  return objects
+    .filter((object) => object.collisionRadius > 0)
+    .map((object) => ({
+      x: object.position.x,
+      z: object.position.z,
+      radius: object.collisionRadius,
+    }));
 }

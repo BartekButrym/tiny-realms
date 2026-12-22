@@ -231,7 +231,8 @@ describe('conversations with the AI Game Master', () => {
       expect(game().dialogue?.waiting, id).toBeUndefined();
       expect(game().dialogue?.lines).toEqual(conversationFor(id, game().rules).lines);
       for (let i = 0; i < 5; i += 1) game().advanceDialogue();
-      pick('Farewell');
+      // The elder has a quest to offer; the others only talk.
+      pick(id === 'elder' ? 'Maybe later' : 'Farewell');
       expect(game().dialogue).toBeNull();
     }
     expect(gm.calls).toHaveLength(0);

@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { DoubleSide, type Mesh, type MeshBasicMaterial } from 'three';
-import { getInteractable } from '../../game/interactables';
+import { footprintOf, getInteractable } from '../../game/interactables';
 import { isCombatShown, screenShown, useGameStore } from '../../store/gameStore';
 
 /** Gap between the object's footprint and the ring, in map units. */
@@ -41,7 +41,7 @@ export function InteractionMarker() {
 
   // The ring stays mounted while hidden, so its shader is kept.
   const object = nearbyId && !busy ? getInteractable(nearbyId) : null;
-  const inner = (object?.collisionRadius ?? 0) + RING_GAP;
+  const inner = (object ? footprintOf(object) : 0) + RING_GAP;
 
   return (
     <mesh

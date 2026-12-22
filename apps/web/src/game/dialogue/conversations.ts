@@ -1,18 +1,17 @@
 import {
+  BRIDGE_OPEN,
   REST_COST,
-  actionCheck,
   enemyState,
-  isActionAllowed,
   isEnemyStanding,
   isWounded,
   questStatus,
-  type GameAction,
   type GameState,
   type RestPlace,
 } from '@tiny-realms/engine';
-import type { InteractableId, VillagerId } from '../interactables';
-import { ABILITY_NAMES, coinsLabel } from '../text/labels';
-import type { DialogueChoice, DialogueLine, DialogueScript } from './dialogue';
+import type { ConversationId, VillagerId } from '../interactables';
+import { coinsLabel } from '../text/labels';
+import { brokenBridgeConversation, elderConversation } from './brokenBridge';
+import { close, narrator, offer, says, type Conversation } from './conversation';
 
 /**
  * Static conversations that follow the game state (Stage 3 scripts, extended with replies).
@@ -20,32 +19,10 @@ import type { DialogueChoice, DialogueLine, DialogueScript } from './dialogue';
  * the engine to apply it. Replies the rules would refuse right now are not offered.
  *
  * They are also the offline fallback for the AI Game Master: whatever the AI does later, the
- * quest can be finished with these.
+ * quests can be finished with these. Those of the later quests have a file each.
  */
-export type Conversation = {
-  readonly lines: DialogueScript;
-  readonly choices: readonly DialogueChoice[];
-};
-
-const close = (label: string): DialogueChoice => ({ label, effect: { type: 'close' } });
-
-/**
- * "Try to persuade the goblin (Charisma, DC 12)": checks show their ability and DC up front.
- * The numbers always come from the engine, also under labels written by the Game Master.
- */
-export function actionLabel(label: string, action: GameAction): string {
-  const check = actionCheck(action);
-  return check ? `${label} (${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass})` : label;
-}
-
-function offer(state: GameState, label: string, action: GameAction): DialogueChoice[] {
-  if (!isActionAllowed(state, action)) return [];
-  return [{ label: actionLabel(label, action), effect: { type: 'action', action } }];
-}
-
-const ranger = (text: string): DialogueLine => ({ speaker: 'ranger', text });
-const goblin = (text: string): DialogueLine => ({ speaker: 'goblin', text });
-const narrator = (text: string): DialogueLine => ({ speaker: 'narrator', text });
+const ranger = says('ranger');
+const goblin = says('goblin');
 
 const AMULET = { questId: 'lost_amulet' } as const;
 
@@ -89,6 +66,9 @@ function rangerConversation(state: GameState): Conversation {
           ranger(
             'Thank you once again. Take these coins, you have earned them. The forest feels brighter today.',
           ),
+          ...(isBridgeOpen(state)
+            ? [ranger('And the old bridge is mended, they say. I can patrol the far bank again.')]
+            : []),
         ],
         choices: [close('Farewell.')],
       };
@@ -156,36 +136,43 @@ function chestConversation(state: GameState): Conversation {
   };
 }
 
-/**
- * The people of Birchford and Mirror Lake. Their troubles become quests in a later stage; until
- * then they only talk about them and ask for nothing.
- */
-const VILLAGER_LINES: Readonly<Record<VillagerId, readonly [string, ...string[]]>> = {
-  elder: [
-    'Welcome to Birchford, traveller. We do not see many new faces these days.',
-    'The old stone bridge beyond the ruins has fallen into the river, and nobody has crossed to Greyridge since.',
-    'My grandmother walked over it to be married. I hope to see it whole again one day.',
-  ],
-  innkeeper: [
-    'Come in out of the wind! Well, up to the porch at least. I have just scrubbed the floors.',
-    'It is quiet without Mira, our healer. She went to pick herbs in Gloomfen and is not back yet.',
-    'I keep her room ready and a lamp in the window. She knows the fen better than anyone.',
-  ],
-  blacksmith: [
-    'Mind the sparks. And the anvil. Mostly the anvil.',
-    'All my iron came from the mine in Greyridge. Then, one night, the hammers up there went silent.',
-    'I am down to old horseshoes now. Good thing nobody here is in a hurry.',
-  ],
-  fisherman: [
-    'Shh. You will scare the fish. If there are any left to scare.',
-    'It is the crabs. Big ones. They cut my nets and steal the bait right off the hook.',
-    'Still, look at that water. There are worse places to catch nothing.',
-  ],
-};
+type Lines = readonly [string, ...string[]];
 
-function villagerConversation(id: VillagerId): Conversation {
-  const [first, ...rest] = VILLAGER_LINES[id];
-  const line = (text: string): DialogueLine => ({ speaker: id, text });
+const isBridgeOpen = (state: GameState) => state.flags.includes(BRIDGE_OPEN);
+
+/**
+ * The people of Birchford and Mirror Lake whose troubles are no quests yet: they talk about them,
+ * and about what the hero has done elsewhere, and ask for nothing.
+ */
+const VILLAGER_LINES: Readonly<Record<Exclude<VillagerId, 'elder'>, (state: GameState) => Lines>> =
+  {
+    innkeeper: (state) => [
+      'Come in out of the wind! Well, up to the porch at least. I have just scrubbed the floors.',
+      ...(isBridgeOpen(state)
+        ? ['Did you hear? The bridge stands again! The masons drank half my cellar on it.']
+        : []),
+      'It is quiet without Mira, our healer. She went to pick herbs in Gloomfen and is not back yet.',
+      'I keep her room ready and a lamp in the window. She knows the fen better than anyone.',
+    ],
+    blacksmith: (state) => [
+      'Mind the sparks. And the anvil. Mostly the anvil.',
+      'All my iron came from the mine in Greyridge. Then, one night, the hammers up there went silent.',
+      isBridgeOpen(state)
+        ? 'Now the bridge is mended, and still no cart comes down from the ridge. I do not like it.'
+        : 'I am down to old horseshoes now. Good thing nobody here is in a hurry.',
+    ],
+    fisherman: (state) => [
+      'Shh. You will scare the fish. If there are any left to scare.',
+      'It is the crabs. Big ones. They cut my nets and steal the bait right off the hook.',
+      isBridgeOpen(state)
+        ? 'They mended the bridge, I hear. All that hammering upstream. The fish heard it too.'
+        : 'Still, look at that water. There are worse places to catch nothing.',
+    ],
+  };
+
+function villagerConversation(id: keyof typeof VILLAGER_LINES, state: GameState): Conversation {
+  const [first, ...rest] = VILLAGER_LINES[id](state);
+  const line = says(id);
   return { lines: [line(first), ...rest.map(line)], choices: [close('Farewell.')] };
 }
 
@@ -194,8 +181,8 @@ const restHelps = (state: GameState, place: RestPlace) =>
   isWounded(state.player.hp) || state.restPlace !== place;
 
 function innkeeperConversation(state: GameState): Conversation {
-  const { lines, choices } = villagerConversation('innkeeper');
-  const innkeeper = (text: string): DialogueLine => ({ speaker: 'innkeeper', text });
+  const { lines, choices } = villagerConversation('innkeeper', state);
+  const innkeeper = says('innkeeper');
   const [welcome, ...news] = lines;
   if (!restHelps(state, 'inn')) {
     return {
@@ -232,7 +219,7 @@ function campfireConversation(state: GameState): Conversation {
  * The conversation with an object in the current state. A fight is not a conversation: the
  * combat panel takes over while it lasts, and no conversation can be opened meanwhile.
  */
-export function conversationFor(objectId: InteractableId, state: GameState): Conversation {
+export function conversationFor(objectId: ConversationId, state: GameState): Conversation {
   switch (objectId) {
     case 'ranger':
       return rangerConversation(state);
@@ -245,8 +232,11 @@ export function conversationFor(objectId: InteractableId, state: GameState): Con
     case 'innkeeper':
       return innkeeperConversation(state);
     case 'elder':
+      return elderConversation(state);
+    case 'broken_bridge':
+      return brokenBridgeConversation(state);
     case 'blacksmith':
     case 'fisherman':
-      return villagerConversation(objectId);
+      return villagerConversation(objectId, state);
   }
 }

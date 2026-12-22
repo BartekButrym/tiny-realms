@@ -38,6 +38,17 @@ describe('gameMasterNpc', () => {
 });
 
 describe('gameMasterContext', () => {
+  it('leaves out items the contract does not know', () => {
+    const inventory = [
+      { id: 'herbs', quantity: 2 },
+      { id: 'timber', quantity: 3 },
+    ] as const;
+    const state: GameState = { ...accepted, player: { ...accepted.player, inventory } };
+    expect(gameMasterContext(state, 'ranger').player.inventory).toEqual([
+      { itemId: 'herbs', quantity: 2 },
+    ]);
+  });
+
   it('sends a limited snapshot of the engine state', () => {
     expect(gameMasterContext(withAmulet, 'ranger')).toEqual({
       quest: { status: 'amulet_found' },

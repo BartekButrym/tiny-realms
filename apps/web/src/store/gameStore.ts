@@ -55,12 +55,12 @@ import {
 } from '../game/dialogue/dialogue';
 import { PLAYER_SPAWN, PLAYER_SPAWN_FACING } from '../game/forestMap';
 import { START_REGIONS, discoverAt, type DiscoveredRegions } from '../game/world/discovery';
-import { bridgeAtStart } from '../game/world/bridgeSwitch';
+import { bridgeSwitchAtStart } from '../game/world/bridgeSwitch';
 import type { BridgeState } from '../game/world/water';
 import { fightStances, groupNear, type Stances } from '../game/world/enemies';
 import { REST_SPOTS } from '../game/world/restSpots';
-import { activeInteractables, collisionMapFor } from '../game/world/worldMap';
-import type { InteractableId } from '../game/interactables';
+import { activeInteractables, bridgeOf, collisionMapFor } from '../game/world/worldMap';
+import { isPickupObject, type ConversationId, type InteractableId } from '../game/interactables';
 import { isTrackable, nextTracked, trackableQuests } from '../game/quests/questView';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
 import {
@@ -128,10 +128,10 @@ export type GameStoreState = {
   readonly started: boolean;
   /** The adventure saved on an earlier visit, offered on the title screen; null once left. */
   readonly savedGame: LoadedGame | null;
-  /** The ending screen was closed to keep exploring; it does not come back. */
-  readonly endingDismissed: boolean;
-  /** Whether the bridge can be crossed. Broken for players, until stage 14 lets a quest decide. */
-  readonly bridge: BridgeState;
+  /** The quest whose ending screen was closed to keep exploring; it does not come back. */
+  readonly dismissedEnding: QuestId | null;
+  /** Development only: the bridge as the switch has it. Null: as the quest has left it (`bridgeShown`). */
+  readonly bridgeSwitch: BridgeState | null;
   /** The world map is open. The hero stands still meanwhile. */
   readonly mapOpen: boolean;
   /** The quest journal is open. The hero stands still meanwhile. */
@@ -143,7 +143,7 @@ export type GameStoreState = {
   /** The quest the HUD and the world map follow. The player's choice, not part of the rules. */
   readonly trackedQuest: QuestId | null;
   /** The open conversation, or null. While it is open the hero does not move. */
-  readonly dialogue: DialogueState<InteractableId> | null;
+  readonly dialogue: DialogueState<ConversationId> | null;
   /**
    * The rules state the HUD shows. It catches up with `rules` once the dice panel is done, so
    * HP and the event log do not give the result away while the die is still rolling.
@@ -211,8 +211,8 @@ export type GameStoreState = {
   readonly spendAbilityPoint: (ability: Ability) => void;
   /** Follows another quest, if the hero knows of it and it is not finished. */
   readonly trackQuest: (id: QuestId) => void;
-  /** Development only: opens or breaks the bridge, from the browser console. */
-  readonly setBridge: (bridge: BridgeState) => void;
+  /** Development only: opens or breaks the bridge, from the browser console; null leaves it to the quest. */
+  readonly setBridge: (bridge: BridgeState | null) => void;
   /** Leaves the title screen for a new adventure (a saved one is dropped). */
   readonly startAdventure: () => void;
   /** Leaves the title screen where the saved adventure stopped. */
@@ -226,6 +226,11 @@ export type GameStoreState = {
   /** Escape on the dice panel: skip the remaining rolls (they stay in the event log). */
   readonly skipRolls: () => void;
 };
+
+/** Whether the bridge can be crossed. */
+export function bridgeShown(state: Pick<GameStoreState, 'rules' | 'bridgeSwitch'>): BridgeState {
+  return state.bridgeSwitch ?? bridgeOf(state.rules);
+}
 
 function nearestInteractableId(position: Vec2, rules: GameState): InteractableId | null {
   return findNearestInteractable(position, activeInteractables(rules))?.id ?? null;
@@ -269,12 +274,13 @@ function logEntries(log: readonly LogEntry[], texts: readonly string[]): readonl
 export function screenShown(
   state: Pick<
     GameStoreState,
-    'started' | 'endingDismissed' | 'shownRules' | 'dialogue' | 'pendingRolls'
+    'started' | 'dismissedEnding' | 'shownRules' | 'dialogue' | 'pendingRolls'
   >,
 ): ScreenId | null {
   if (!state.started) return 'title';
   const completed = questStatus(state.shownRules, FINAL_QUEST) === 'completed';
-  if (completed && !state.endingDismissed && !state.dialogue && state.pendingRolls.length === 0) {
+  const dismissed = state.dismissedEnding === FINAL_QUEST;
+  if (completed && !dismissed && !state.dialogue && state.pendingRolls.length === 0) {
     return 'ending';
   }
   return null;
@@ -349,11 +355,11 @@ function initialState() {
     stances: {} as Stances,
     started: false,
     savedGame: null as LoadedGame | null,
-    endingDismissed: false,
+    dismissedEnding: null as QuestId | null,
     mapOpen: false,
     journalOpen: false,
     characterOpen: false,
-    bridge: bridgeAtStart(globalThis.location?.search ?? '', import.meta.env.DEV),
+    bridgeSwitch: bridgeSwitchAtStart(globalThis.location?.search ?? '', import.meta.env.DEV),
     discoveredRegions: START_REGIONS,
     trackedQuest: nextTracked(rules, null),
     dialogue: null,
@@ -429,7 +435,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
    * static conversation. Whatever the answer, the engine state is not touched here.
    */
   function askGameMaster(
-    objectId: InteractableId,
+    objectId: ConversationId,
     npcId: GameMasterNpcId,
     trigger: GameMasterTrigger,
     prefix: readonly DialogueLine[],
@@ -494,8 +500,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
   /** The enemies of the fight that has just begun step up to the hero. */
   function takeStances(encounterId: EncounterId) {
-    const { rules, player, worldClock, bridge } = get();
-    const map = collisionMapFor(rules, bridge);
+    const { rules, player, worldClock } = get();
+    const map = collisionMapFor(rules, bridgeShown(get()));
     const isFree = (p: Vec2) => isPositionFree(p, PLAYER_MOVEMENT.radius, map);
     const stances = fightStances(rules, encounterId, player.position, worldClock, isFree);
     set({ stances, nearbyEncounterId: null });
@@ -581,7 +587,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         current,
         busy ? STAND_STILL : direction,
         deltaSeconds,
-        collisionMapFor(rules, state.bridge),
+        collisionMapFor(rules, bridgeShown(state)),
         PLAYER_MOVEMENT,
         sprint,
       );
@@ -656,6 +662,15 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       if (!target) {
         const group = groupNear(rules, player.position, worldClock);
         if (group) startFight(group.encounterId, false);
+        return;
+      }
+      if (isPickupObject(target)) {
+        const { questId, id: pickupId } = target;
+        const { state } = dispatch({ type: 'pick_up', questId, pickupId });
+        set({
+          player: facing(player, target.position),
+          nearbyInteractableId: nearestInteractableId(player.position, state),
+        });
         return;
       }
       set({ gmTranscript: [], player: facing(player, target.position) });
@@ -826,8 +841,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       cancelGameMasterRequest();
       // A fresh adventure, with the same Game Master connection.
       // Straight back into the forest: the title is only shown once.
-      const { gameMaster, bridge } = get();
-      set({ ...initialState(), gameMaster, bridge, started: true });
+      const { gameMaster, bridgeSwitch } = get();
+      set({ ...initialState(), gameMaster, bridgeSwitch, started: true });
     },
 
     spendAbilityPoint: (ability) => {
@@ -839,15 +854,15 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       if (isTrackable(get().shownRules, id)) set({ trackedQuest: id });
     },
 
-    setBridge: (bridge) => {
+    setBridge: (bridgeSwitch) => {
       const { player, rules } = get();
       // Whoever stands on the bridge as it breaks is put on the bank.
       const position = nearestFreePosition(
         player.position,
         PLAYER_MOVEMENT.radius,
-        collisionMapFor(rules, bridge),
+        collisionMapFor(rules, bridgeShown({ rules, bridgeSwitch })),
       );
-      set({ bridge, player: { ...player, position } });
+      set({ bridgeSwitch, player: { ...player, position } });
     },
 
     startAdventure: () => {
@@ -859,19 +874,19 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     continueAdventure: () => {
       const { started, savedGame } = get();
       if (started || !savedGame) return;
-      const { rules, hero, endingDismissed, discoveredRegions, trackedQuest } = savedGame;
+      const { rules, hero, dismissedEnding, discoveredRegions, trackedQuest } = savedGame;
       // A building may stand by now where the hero was when the game was saved.
       const position = nearestFreePosition(
         hero,
         PLAYER_MOVEMENT.radius,
-        collisionMapFor(rules, get().bridge),
+        collisionMapFor(rules, bridgeShown({ rules, bridgeSwitch: get().bridgeSwitch })),
       );
       set({
         rules,
         shownRules: rules,
         player: createActorMovement(position, hero.facing),
         nearbyInteractableId: nearestInteractableId(position, rules),
-        endingDismissed,
+        dismissedEnding,
         discoveredRegions,
         trackedQuest,
         started: true,
@@ -884,7 +899,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     dismissEnding: () => {
-      set({ endingDismissed: true });
+      set({ dismissedEnding: FINAL_QUEST });
     },
 
     settleRoll: () => {

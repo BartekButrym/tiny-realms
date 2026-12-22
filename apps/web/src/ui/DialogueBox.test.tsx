@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { questStatus } from '@tiny-realms/engine';
 import { conversationFor } from '../game/dialogue/conversations';
 import { startDialogue } from '../game/dialogue/dialogue';
-import type { InteractableId } from '../game/interactables';
+import type { ConversationId } from '../game/interactables';
 import { useGameStore } from '../store/gameStore';
 import { DialogueBox } from './DialogueBox';
 import { InteractionPrompt } from './InteractionPrompt';
 
 const initialState = useGameStore.getState();
 
-function openDialogue(id: InteractableId) {
+function openDialogue(id: ConversationId) {
   const { lines, choices } = conversationFor(id, useGameStore.getState().rules);
   act(() => useGameStore.setState({ dialogue: startDialogue(id, lines, choices) }));
   return lines;

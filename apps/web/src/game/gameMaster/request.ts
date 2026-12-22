@@ -13,6 +13,7 @@ import {
 } from '@tiny-realms/engine';
 import {
   GM_CHECK_ACTIONS,
+  GM_ITEM_IDS,
   GM_LIMITS,
   GameMasterTurnRequestSchema,
   type CheckResult,
@@ -66,6 +67,11 @@ const CHECK_ACTIONS: ReadonlySet<string> = new Set(GM_CHECK_ACTIONS);
 const isCheckAction = (purpose: string): purpose is GameMasterCheckAction =>
   CHECK_ACTIONS.has(purpose);
 
+/** The items of the contract; the Game Master knows nothing of the later quests (stage 16). */
+type ContractItem = GameMasterContext['player']['inventory'][number]['itemId'];
+const CONTRACT_ITEMS: ReadonlySet<string> = new Set(GM_ITEM_IDS);
+const isContractItem = (id: string): id is ContractItem => CONTRACT_ITEMS.has(id);
+
 /** Objects the Game Master voices; others (the chest) keep their static text. */
 export function gameMasterNpc(objectId: InteractableId): GameMasterNpcId | null {
   return objectId === 'ranger' || objectId === 'goblin' ? objectId : null;
@@ -79,7 +85,9 @@ export function gameMasterContext(state: GameState, npcId: GameMasterNpcId): Gam
     player: {
       hp: player.hp,
       stats: player.stats,
-      inventory: player.inventory.map((entry) => ({ itemId: entry.id, quantity: entry.quantity })),
+      inventory: player.inventory.flatMap(({ id, quantity }) =>
+        isContractItem(id) ? [{ itemId: id, quantity }] : [],
+      ),
       coins: player.coins,
     },
     goblin: {

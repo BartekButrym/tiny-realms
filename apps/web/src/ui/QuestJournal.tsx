@@ -89,6 +89,20 @@ function Quest({ entry, number }: { readonly entry: JournalEntry; readonly numbe
           ))}
         </ul>
       )}
+      {entry.ways.length > 0 && (
+        <>
+          <p className="journal__detail">Any of these will do:</p>
+          <ul className="journal__ways" aria-label="Ways">
+            {entry.ways.map((way) => (
+              <li key={way.id} data-failed={way.failed}>
+                {way.failed && <span className="visually-hidden">Failed: </span>}
+                <span className="journal__way">{way.text}</span>
+                {way.count !== null && ` (${way.count})`}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <p className="journal__step">
         {entry.status === 'completed' ? entry.step : `Next: ${entry.step}`}
       </p>

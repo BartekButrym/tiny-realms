@@ -91,6 +91,12 @@ describe('reaching the regions from the camp', () => {
     expect(closed(shore)).toBe(true);
   });
 
+  it('reaches everything there is to talk to, to look at and to take, without the bridge', () => {
+    for (const { id, position, interactionRange } of WORLD_INTERACTABLES) {
+      expect(closed(position, interactionRange - 0.4), id).toBe(true);
+    }
+  });
+
   it('does not reach Greyridge while the bridge is broken', () => {
     const { center, radius: size } = getRegion('greyridge');
     expect(closed(center, size)).toBe(false);

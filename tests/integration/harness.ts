@@ -9,6 +9,9 @@ import { createGameMasterClient } from '../../apps/web/src/api/gameMaster';
 import { combatChoices } from '../../apps/web/src/game/combat/combatView';
 import { isAwaitingChoice } from '../../apps/web/src/game/dialogue/dialogue';
 import { getInteractable, type InteractableId } from '../../apps/web/src/game/interactables';
+import { journal, type JournalEntry } from '../../apps/web/src/game/quests/questView';
+import { fromSavedGame, toSavedGame } from '../../apps/web/src/game/save/saveGame';
+import { activeInteractables } from '../../apps/web/src/game/world/worldMap';
 import { isCombatShown, useGameStore } from '../../apps/web/src/store/gameStore';
 
 /**
@@ -90,8 +93,14 @@ export async function readOn(): Promise<void> {
   }
 }
 
-/** Walks up to an object (skipping the walk) and opens the conversation. */
+/** Whether an object is in the world right now. */
+export function isInWorld(id: InteractableId): boolean {
+  return activeInteractables(game().rules).some((object) => object.id === id);
+}
+
+/** Walks up to an object (skipping the walk) and presses E: opens the conversation or takes it. */
 export async function talkTo(id: InteractableId): Promise<void> {
+  expect(isInWorld(id), `${id} is in the world`).toBe(true);
   game().closeDialogue();
   const object = getInteractable(id);
   useGameStore.setState({
@@ -126,6 +135,33 @@ export async function choose(prefix: string, rolls: readonly ScriptedRoll[] = []
   if (key === undefined) game().chooseOption(index);
   else game().chooseInCombat(key);
   await readOn();
+}
+
+/** Closes the page and comes back: only the save is left, as text. */
+export function reload(): void {
+  game().closeDialogue();
+  const { rules, player, dismissedEnding, discoveredRegions, trackedQuest, gameMaster } = game();
+  const hero = { ...player.position, facing: player.facing };
+  const save = toSavedGame(rules, hero, dismissedEnding, discoveredRegions, trackedQuest);
+  const savedGame = fromSavedGame(JSON.parse(JSON.stringify(save)));
+  expect(savedGame).not.toBeNull();
+  useGameStore.setState({
+    ...useGameStore.getInitialState(),
+    gameMaster,
+    started: false,
+    savedGame,
+  });
+  game().continueAdventure();
+  expect(game().rules).toEqual(rules);
+}
+
+/** The page of the journal about a quest, with the section it is in. */
+export function journalPage(id: string): (JournalEntry & { readonly section: string }) | null {
+  for (const [section, entries] of Object.entries(journal(game().shownRules))) {
+    const entry = entries.find((candidate) => candidate.id === id);
+    if (entry) return { ...entry, section };
+  }
+  return null;
 }
 
 /** Every line of the open dialogue, as the player reads them. */

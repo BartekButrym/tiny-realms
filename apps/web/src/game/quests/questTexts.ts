@@ -1,6 +1,7 @@
-import type { QuestId, Vec2 } from '@tiny-realms/engine';
+import { BRIDGE_COINS, BRIDGE_TIMBER, type QuestId, type Vec2 } from '@tiny-realms/engine';
 import { RUINS_SITE } from '../../scene/forest/layout';
 import { getInteractable } from '../interactables';
+import { coinsLabel } from '../text/labels';
 
 /** Somewhere to go for a quest: named in the journal, marked on the world map. */
 export type QuestTarget = { readonly name: string; readonly position: Vec2 };
@@ -20,10 +21,28 @@ export type QuestTexts = {
   readonly objectives: Readonly<
     Record<string, { readonly text: string; readonly target: QuestTarget }>
   >;
+  /**
+   * The ways the journal lists while the quest is active, by approach. `ready`: what to do once the
+   * hero carries all that the way needs. A quest without them leaves the ways to the player.
+   */
+  readonly ways?: Readonly<
+    Record<
+      string,
+      {
+        readonly text: string;
+        readonly ready?: { readonly text: string; readonly target: QuestTarget };
+      }
+    >
+  >;
   /** How it was done, by the approach that worked. */
   readonly approaches: Readonly<Record<string, string>>;
   /** What the ending screen says when this is the final quest. */
   readonly ending: string;
+};
+
+const ELDER: QuestTarget = {
+  name: 'The village elder',
+  position: getInteractable('elder').position,
 };
 
 const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
@@ -46,6 +65,34 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
       fight_goblin: 'The goblin fell in battle, and the amulet is back in good hands.',
     },
     ending: 'The ranger has the family heirloom back, and the Forgotten Forest is peaceful again.',
+  },
+  broken_bridge: {
+    title: 'The Broken Bridge',
+    giver: ELDER,
+    offer: 'Talk to the village elder about the bridge.',
+    started: 'Find a way to mend the bridge to Greyridge.',
+    ready: 'Tell the village elder that the bridge can be opened.',
+    completed: 'Completed: the way to Greyridge is open.',
+    objectives: {
+      mend: {
+        text: 'Find a way to mend the bridge to Greyridge.',
+        target: { name: 'The broken bridge', position: getInteractable('broken_bridge').position },
+      },
+    },
+    ways: {
+      bring_timber: {
+        text: `Bring the elder ${BRIDGE_TIMBER} bundles of timber. They lie by the road from the camp to Birchford, west of the old ruins and near the bridge.`,
+        ready: { text: 'Bring the timber to the village elder.', target: ELDER },
+      },
+      pay_masons: { text: `Give the elder ${coinsLabel(BRIDGE_COINS)} for the masons.` },
+      lift_stones: { text: 'Lift the fallen stones back into place at the bridge.' },
+    },
+    approaches: {
+      bring_timber: 'You gathered the lost timber, and the masons built a new frame from it.',
+      pay_masons: 'You paid the masons, and they did the rest.',
+      lift_stones: 'You lifted the fallen stones back into place with your own hands.',
+    },
+    ending: 'Carts and travellers cross the river to Greyridge again.',
   },
 };
 

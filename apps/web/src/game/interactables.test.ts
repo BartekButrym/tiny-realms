@@ -10,12 +10,19 @@ import {
 } from '@tiny-realms/engine';
 import { createForestObstacles } from '../scene/forest/colliders';
 import { PATH_POINTS, clearingDistance, ruinsDistance } from '../scene/forest/layout';
-import { createInitialGameState } from '@tiny-realms/engine';
+import { QUESTS, createInitialGameState } from '@tiny-realms/engine';
 import { conversationFor } from './dialogue/conversations';
 import { PLAYER_SPAWN } from './forestMap';
 import { WORLD_BOUNDS } from './world/regions';
 import { WORLD_COLLISION_MAP, WORLD_VEGETATION } from './world/worldMap';
-import { WORLD_INTERACTABLES, getInteractable, type InteractableId } from './interactables';
+import {
+  PICKUP_OBJECTS,
+  WORLD_INTERACTABLES,
+  footprintOf,
+  getInteractable,
+  isPickupObject,
+  type InteractableId,
+} from './interactables';
 
 const DT = 1 / 60;
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -33,12 +40,17 @@ describe('interactable objects of the world', () => {
       innkeeper: 'npc',
       blacksmith: 'npc',
       fisherman: 'npc',
+      broken_bridge: 'thing',
+      timber_bridge: 'item',
+      timber_ruins: 'item',
+      timber_road: 'item',
     });
   });
 
   it('each have a conversation with a way out', () => {
     const state = createInitialGameState();
     for (const object of WORLD_INTERACTABLES) {
+      if (isPickupObject(object)) continue;
       const { lines, choices } = conversationFor(object.id, state);
       expect(lines.length).toBeGreaterThan(0);
       expect(choices.some((choice) => choice.effect.type === 'close')).toBe(true);
@@ -54,6 +66,7 @@ describe('interactable objects of the world', () => {
   it('does not place objects inside trees, rocks or each other', () => {
     const forest = createForestObstacles(WORLD_VEGETATION, WORLD_BOUNDS);
     for (const object of WORLD_INTERACTABLES) {
+      if (object.collisionRadius === 0) continue;
       // The fire burns in the middle of the camp: between it and the others the hero must fit.
       const byTheFire = object.id === 'campfire';
       expect(
@@ -72,6 +85,28 @@ describe('interactable objects of the world', () => {
         expect(distance(object.position, other.position)).toBeGreaterThan(
           needed + other.collisionRadius,
         );
+      }
+    }
+  });
+
+  it('are the pickups of the engine, each lying free and in view', () => {
+    const pickups = Object.values(QUESTS).flatMap((quest) =>
+      quest.pickups.map(({ id }) => ({ id, questId: quest.id })),
+    );
+    expect(PICKUP_OBJECTS.map(({ id, questId }) => ({ id, questId }))).toEqual(pickups);
+
+    const { pines, broadleaf, deadTrees, birches, maples, rocks, bushes } = WORLD_VEGETATION;
+    const plants = [pines, broadleaf, deadTrees, birches, maples, rocks, bushes].flat();
+    for (const object of PICKUP_OBJECTS) {
+      const { x, z } = object.position;
+      const room = footprintOf(object) + PLAYER_MOVEMENT.radius;
+      expect(isPositionFree(object.position, room, WORLD_COLLISION_MAP), object.id).toBe(true);
+      for (const plant of plants) {
+        // The camera looks from +X/+Z.
+        const towardsCamera = (plant.x - x + plant.z - z) * Math.SQRT1_2;
+        const aside = Math.abs((plant.x - x - (plant.z - z)) * Math.SQRT1_2);
+        const inFront = towardsCamera > 0 && towardsCamera < 4 && aside < 0.7;
+        expect(inFront, `${object.id} behind ${plant.x}, ${plant.z}`).toBe(false);
       }
     }
   });

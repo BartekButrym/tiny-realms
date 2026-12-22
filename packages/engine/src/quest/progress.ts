@@ -1,12 +1,14 @@
 import { countItem, type Inventory } from '../inventory/inventory';
 import type {
   CheckApproach,
+  CostApproach,
   QuestCatalog,
   QuestDefinition,
   QuestEvent,
   QuestId,
   QuestLog,
   QuestObjective,
+  QuestPickup,
   QuestState,
   QuestStatus,
 } from './types';
@@ -35,12 +37,22 @@ export function questStatus(log: Pick<QuestLog, 'quests'>, id: QuestId): QuestSt
   return questState(log, id).status;
 }
 
-export function checkApproach(definition: QuestDefinition, approachId: string): CheckApproach {
+/** An approach that `attempt_approach` can take: any but a fight. */
+export function attemptableApproach(
+  definition: QuestDefinition,
+  approachId: string,
+): CheckApproach | CostApproach {
   const approach = definition.approaches.find(({ id }) => id === approachId);
-  if (approach?.type !== 'check') {
-    throw new Error(`Quest "${definition.id}" has no approach "${approachId}" with a check`);
+  if (!approach || approach.type === 'combat') {
+    throw new Error(`Quest "${definition.id}" has no approach "${approachId}" to attempt`);
   }
   return approach;
+}
+
+export function questPickup(definition: QuestDefinition, pickupId: string): QuestPickup {
+  const pickup = definition.pickups.find(({ id }) => id === pickupId);
+  if (!pickup) throw new Error(`Quest "${definition.id}" has no pickup "${pickupId}"`);
+  return pickup;
 }
 
 /** The progress at which an objective is done. */
@@ -76,9 +88,10 @@ export function createQuestLog(catalog: QuestCatalog): QuestLog {
       known: definition.knownFromStart,
       progress: Object.fromEntries(definition.objectives.map(({ id }) => [id, 0])),
       approach: null,
+      closed: [],
     },
   ]);
-  return { quests: Object.fromEntries(quests), flags: [] };
+  return { quests: Object.fromEntries(quests), flags: [], taken: [] };
 }
 
 /**

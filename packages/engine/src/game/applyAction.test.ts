@@ -84,9 +84,14 @@ describe('initial state', () => {
       disposition: 'neutral',
     });
     expect(state.restPlace).toBe('camp');
-    expect(state.quests).toEqual({
-      lost_amulet: { status: 'available', known: true, progress: { amulet: 0 }, approach: null },
+    expect(state.quests.lost_amulet).toEqual({
+      status: 'available',
+      known: true,
+      progress: { amulet: 0 },
+      approach: null,
+      closed: [],
     });
+    expect(state.taken).toEqual([]);
     expect(state.flags).toEqual([]);
     expect(state.chest).toEqual({ opened: false });
     expect(isInCombat(state)).toBe(false);

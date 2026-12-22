@@ -1,10 +1,13 @@
 import {
   QUESTS,
+  countItem,
   currentObjective,
   objectiveTarget,
   questDefinition,
   questState,
+  type ApproachCost,
   type GameState,
+  type QuestApproach,
   type QuestId,
   type QuestStatus,
 } from '@tiny-realms/engine';
@@ -23,18 +26,38 @@ export function isTrackable(state: GameState, id: QuestId): boolean {
   return known && status !== 'locked' && status !== 'completed';
 }
 
+const costOf = (approach: QuestApproach): ApproachCost =>
+  approach.type === 'combat' ? {} : (approach.cost ?? {});
+
+/** The way the hero has gathered everything for and only has to go, if any. */
+function readyWay(state: GameState, id: QuestId) {
+  const { ways = {} } = questTexts(id);
+  const { closed } = questState(state, id);
+  for (const approach of questDefinition(QUESTS, id).approaches) {
+    const ready = ways[approach.id]?.ready;
+    if (!ready || closed.includes(approach.id)) continue;
+    const { items = [], coins = 0 } = costOf(approach);
+    const { inventory, coins: purse } = state.player;
+    const held = items.every(({ itemId, quantity }) => countItem(inventory, itemId) >= quantity);
+    if (held && purse >= coins) return ready;
+  }
+  return null;
+}
+
 /** What to do next in a quest and where; nowhere once it is completed. */
 export function nextStep(
   state: GameState,
   id: QuestId,
 ): { readonly text: string; readonly target: QuestTarget | null } {
   const texts = questTexts(id);
-  const { status, progress } = questState(state, id);
+  const { status, progress, approach } = questState(state, id);
   switch (status) {
     case 'locked':
     case 'available':
       return { text: texts.offer, target: texts.giver };
     case 'active': {
+      const ready = approach === null ? readyWay(state, id) : null;
+      if (ready) return ready;
       const objective = currentObjective(questDefinition(QUESTS, id), progress);
       const step = objective && texts.objectives[objective.id];
       return step ?? { text: texts.started, target: null };
@@ -54,11 +77,23 @@ export type JournalObjective = {
   readonly count: string | null;
 };
 
+/** A way to do a quest that is still to be done. */
+export type JournalWay = {
+  readonly id: string;
+  readonly text: string;
+  /** It was tried, and failed for good. */
+  readonly failed: boolean;
+  /** "1/3" of the items or the coins it takes, or null when it takes none. */
+  readonly count: string | null;
+};
+
 export type JournalEntry = {
   readonly id: QuestId;
   readonly title: string;
   readonly status: QuestStatus;
   readonly objectives: readonly JournalObjective[];
+  /** Only while the quest is active and none of them has worked. */
+  readonly ways: readonly JournalWay[];
   readonly step: string;
   readonly target: QuestTarget | null;
   /** How it was done, or null while no approach has worked. */
@@ -70,6 +105,27 @@ export type Journal = {
   readonly available: readonly JournalEntry[];
   readonly completed: readonly JournalEntry[];
 };
+
+function wayCount(state: GameState, { items = [], coins }: ApproachCost): string | null {
+  const [item] = items;
+  const { inventory, coins: purse } = state.player;
+  if (item) {
+    return `${Math.min(countItem(inventory, item.itemId), item.quantity)}/${item.quantity}`;
+  }
+  return coins === undefined ? null : `${Math.min(purse, coins)}/${coins}`;
+}
+
+function journalWays(state: GameState, id: QuestId): readonly JournalWay[] {
+  const { status, approach, closed } = questState(state, id);
+  if (status !== 'active' || approach !== null) return [];
+  const { ways = {} } = questTexts(id);
+  return questDefinition(QUESTS, id).approaches.flatMap((way) => {
+    const text = ways[way.id]?.text;
+    if (text === undefined) return [];
+    const failed = closed.includes(way.id);
+    return [{ id: way.id, text, failed, count: failed ? null : wayCount(state, costOf(way)) }];
+  });
+}
 
 function journalEntry(state: GameState, id: QuestId): JournalEntry {
   const texts = questTexts(id);
@@ -89,6 +145,7 @@ function journalEntry(state: GameState, id: QuestId): JournalEntry {
         count: required > 1 ? `${current}/${required}` : null,
       };
     }),
+    ways: journalWays(state, id),
     step: text,
     target,
     approach: approach === null ? null : (texts.approaches[approach] ?? null),

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bridgeAtStart } from './bridgeSwitch';
+import { bridgeSwitchAtStart } from './bridgeSwitch';
 
-describe('bridgeAtStart', () => {
+describe('bridgeSwitchAtStart', () => {
   it('opens the bridge only when a development build is asked to', () => {
-    expect(bridgeAtStart('?bridge=open', true)).toBe('open');
-    expect(bridgeAtStart('?bridge=open', false)).toBe('broken');
-    expect(bridgeAtStart('', true)).toBe('broken');
-    expect(bridgeAtStart('?bridge=1', true)).toBe('broken');
+    expect(bridgeSwitchAtStart('?bridge=open', true)).toBe('open');
+    expect(bridgeSwitchAtStart('?bridge=open', false)).toBeNull();
+    expect(bridgeSwitchAtStart('', true)).toBeNull();
+    expect(bridgeSwitchAtStart('?bridge=1', true)).toBeNull();
   });
 });

@@ -1215,6 +1215,21 @@ kbd {
   color: #a9c88a;
 }
 
+.journal__ways {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.journal__ways [data-failed='true'] {
+  color: #a5907c;
+}
+
+.journal__ways [data-failed='true'] .journal__way {
+  text-decoration: line-through;
+}
+
 .journal__step,
 .journal__detail,
 .journal__empty {

@@ -100,6 +100,12 @@ export const PERSUADE_GOBLIN_DC = DIFFICULTY.medium;
 /** Dexterity check to take the amulet without the goblin noticing. */
 export const STEAL_AMULET_DC = 13;
 
+/** The broken bridge: timber or coins for the masons, or a Strength check without either. */
+export const BRIDGE_TIMBER = 3;
+export const BRIDGE_COINS = 15;
+export const LIFT_STONES_DC = 15;
+export const BROKEN_BRIDGE_XP = 100;
+
 /** A health potion restores d6 + 2 HP. */
 export const HEALTH_POTION_HEALING = { dice: 1, modifier: 2 } as const;
 

@@ -8,7 +8,7 @@ import { ARENA_LIGHT, GREYRIDGE_PLACEMENTS } from '../game/world/greyridge';
 import { MIRROR_LAKE_PLACEMENTS, REEDS } from '../game/world/mirrorLake';
 import type { PlacePlacement } from '../game/world/placeModels';
 import type { PlaceId } from '../game/world/places';
-import { useGameStore } from '../store/gameStore';
+import { bridgeShown, useGameStore } from '../store/gameStore';
 import {
   BLACKSMITH_MODEL,
   ELDER_MODEL,
@@ -77,7 +77,7 @@ const RIDGE_CHARACTERS = enemyModelsOf('greyridge');
 
 /** Every place of the expansion; where things stand comes from game/world. */
 export function Places() {
-  const bridge = useGameStore((state) => state.bridge);
+  const bridge = useGameStore(bridgeShown);
   return (
     <>
       <Place id="birchford" placements={BIRCHFORD_PLACEMENTS} characters={VILLAGE_CHARACTERS}>

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { PLAYER_MOVEMENT, createActorMovement, isPositionFree } from '@tiny-realms/engine';
 import { BRIDGE } from '../game/world/water';
 import { WORLD_COLLISION_MAP } from '../game/world/worldMap';
-import { useGameStore } from './gameStore';
+import { bridgeShown, useGameStore } from './gameStore';
 
 const initialState = useGameStore.getState();
 const game = () => useGameStore.getState();
@@ -35,7 +35,7 @@ describe('the development switch of the bridge', () => {
   it('stays open in a new adventure', () => {
     game().setBridge('open');
     game().restart();
-    expect(game().bridge).toBe('open');
+    expect(bridgeShown(game())).toBe('open');
   });
 
   it('does not leave the hero in the river when it is closed again', () => {

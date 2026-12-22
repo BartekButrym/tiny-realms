@@ -204,9 +204,9 @@ describe('the reward for the amulet', () => {
     press('Escape');
 
     act(() => {
-      const { rules, player, endingDismissed, discoveredRegions, trackedQuest } = game();
+      const { rules, player, dismissedEnding, discoveredRegions, trackedQuest } = game();
       const hero = { ...player.position, facing: player.facing };
-      const save = toSavedGame(rules, hero, endingDismissed, discoveredRegions, trackedQuest);
+      const save = toSavedGame(rules, hero, dismissedEnding, discoveredRegions, trackedQuest);
       const savedGame = fromSavedGame(JSON.parse(JSON.stringify(save)));
       useGameStore.setState({ ...initialState, started: false, savedGame }, true);
       game().continueAdventure();

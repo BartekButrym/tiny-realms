@@ -1,6 +1,6 @@
 import { actionCheck, isActionAllowed, type GameState } from '@tiny-realms/engine';
 import type { GameMasterResponse } from '@tiny-realms/shared';
-import { actionLabel } from '../dialogue/conversations';
+import { actionLabel } from '../dialogue/conversation';
 import type { DialogueChoice, DialogueLine } from '../dialogue/dialogue';
 import { ABILITY_NAMES } from '../text/labels';
 import { engineAction } from './request';

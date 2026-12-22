@@ -7,6 +7,7 @@ import {
   isEnemyStanding,
   rngForRolls,
   type ScriptedRoll,
+  questState,
   questStatus,
 } from '@tiny-realms/engine';
 import { combatChoices } from '../game/combat/combatView';
@@ -502,11 +503,21 @@ describe('talking to the villagers', () => {
         expect(line.speaker).toBe(id);
         expect(line.text.length).toBeLessThan(160);
       }
-      // No promise of a quest that does not exist yet: the only reply ends the talk.
-      expect(choiceLabels()).toEqual(['Farewell.']);
-      choose('Farewell');
+      if (id === 'elder') {
+        expect(choiceLabels()).toEqual(['I will help you mend the bridge.', 'Maybe later.']);
+        choose('Maybe later');
+        // The talk alone only tells the hero about the quest.
+        expect(questState(game().rules, 'broken_bridge')).toMatchObject({
+          status: 'available',
+          known: true,
+        });
+      } else {
+        // No promise of a quest that does not exist yet: the only reply ends the talk.
+        expect(choiceLabels()).toEqual(['Farewell.']);
+        choose('Farewell');
+        expect(game().rules).toBe(before);
+      }
       expect(game().dialogue).toBeNull();
-      expect(game().rules).toBe(before);
       // And it can be opened again, and left with Escape.
       game().interact();
       expect(game().dialogue).not.toBeNull();

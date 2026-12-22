@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checkApproach,
+  attemptableApproach,
   createQuestLog,
   currentObjective,
   questDefinition,
@@ -37,15 +37,25 @@ describe('createQuestLog', () => {
           known: false,
           progress: { herbs: 0, mill: 0, baker: 0 },
           approach: null,
+          closed: [],
         },
         gate: {
           status: 'locked',
           known: false,
           progress: { goblin: 0, open: 0 },
           approach: null,
+          closed: [],
+        },
+        well: {
+          status: 'available',
+          known: false,
+          progress: { clear: 0 },
+          approach: null,
+          closed: [],
         },
       },
       flags: [],
+      taken: [],
     });
   });
 });
@@ -142,6 +152,8 @@ describe('lookups', () => {
   it('throws on ids that do not exist', () => {
     expect(() => questDefinition(TEST_QUESTS, 'dragon')).toThrow('Unknown quest');
     expect(() => questState(start, 'dragon')).toThrow('dragon');
-    expect(() => checkApproach(questDefinition(TEST_QUESTS, 'gate'), 'bribe')).toThrow('bribe');
+    expect(() => attemptableApproach(questDefinition(TEST_QUESTS, 'gate'), 'bribe')).toThrow(
+      'bribe',
+    );
   });
 });

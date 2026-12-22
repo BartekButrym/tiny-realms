@@ -379,7 +379,7 @@ on the fly, so there is no separate package build step.
 63. **World data in `apps/web/src/game/world/`.** `regions`, `paths` and `water` are plain typed data
     and distance functions. The ground colours, the vegetation, the water surface and the collisions
     all read them. `waterObstacles('broken' | 'open')` leaves a square-ended gap in the river at the
-    bridge; the broken bridge is one more box in that gap. The game always uses `broken`.
+    bridge; the broken bridge is one more box in that gap. Which one holds: decision 110.
 64. **The old forest is filtered, not regenerated.** `generateForestLayout` runs unchanged and
     `world/vegetation.ts` only removes what stands on the new paths. Everything outside comes from a
     second generator with its own seed and a look per region (`LOOKS`). No tree or rock is added
@@ -441,8 +441,8 @@ on the fly, so there is no separate package build step.
 77. **One drawing for both maps.** `ui/MapPicture.tsx` draws the world data as SVG. A region that is
     not discovered is left out with its name and landmarks; paths, river and bridge always show. An
     open map counts as busy in the store: the hero stands still and nothing else can be opened.
-78. **Bridge state in the store.** `bridge` selects the collision map, the model and the drawing. Until
-    stage 14 only a development build can open it.
+78. **Bridge state.** `bridgeShown` selects the collision map, the model and the drawing. Since stage 14 it
+    follows the quest (decision 110); a development build can override it with `bridgeSwitch`.
 79. **Mood.** `world/mood.ts` gives fog, sky and sun per region and `moodShares` for a point; the
     shares always add up to 1. `SceneLighting` blends them every frame at the middle of the view. The
     mine is a mood of its own inside Greyridge.
@@ -545,6 +545,28 @@ on the fly, so there is no separate package build step.
     impossible fight refuses the save; an enemy the save does not know starts unhurt.
 106. **Monster materials.** The pack is unlit; `prepareModel` makes it lit like everything else, with a little
     light of its own, as dark monsters got lost in the fog.
+
+## New quests (expansion, stage 14)
+
+107. **Approaches with a price.** A `cost` approach (coins, items or both) has no roll: whoever can pay gets it
+    done. A price can also belong to a check; it is gone whatever the roll. A `combat` approach means the
+    whole encounter, in one fight or in several, and has effects like the others.
+108. **Failed ways are closed by the data.** The effect `close_approach` puts the approach into
+    `QuestState.closed`, and it is refused from then on. A test demands that every quest has an approach
+    without a check. The new quests have one `flag` objective, "the problem is solved", as an objective for the
+    timber would shut out the other ways; the journal lists the ways instead (`questTexts.ts`, `ways`).
+109. **Pickups.** `QuestDefinition.pickups` says what lies in the world for a quest, `PICKUP_OBJECTS`
+    (`game/interactables.ts`) where. `pick_up` works before the quest is accepted too; `GameState.taken` holds
+    what was taken. Once the quest is solved the rest is gone from the ground, and on completion from the
+    bag. They do not block the way, so taking one needs no new collision map.
+110. **The world follows the rules.** `activeInteractables(state)` says what is there now, and `bridgeOf(state)`
+    reads the flag `bridge_open` that the quest sets on completion. Nothing about it is stored twice. The
+    collision maps are kept by what blocks in them.
+111. **Save version 5** has the closed approaches, the pickups taken and `dismissedEnding`: the quest whose
+    ending screen was closed, not only that one was. So whoever closed the ending of the amulet still sees
+    the one of the later finale.
+112. **Static conversations of the new quests have a file each** (`game/dialogue/brokenBridge.ts`); the shared
+    parts are in `conversation.ts`. The Game Master is not told about items its contract does not know.
 
 ## Tools
 

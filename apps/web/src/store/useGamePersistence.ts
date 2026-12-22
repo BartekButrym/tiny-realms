@@ -9,7 +9,7 @@ function save(state: GameStoreState): void {
     toSavedGame(
       state.rules,
       { ...position, facing },
-      state.endingDismissed,
+      state.dismissedEnding,
       state.discoveredRegions,
       state.trackedQuest,
     ),
@@ -27,7 +27,7 @@ export function useGamePersistence(): void {
       if (
         state.rules !== previous.rules ||
         state.started !== previous.started ||
-        state.endingDismissed !== previous.endingDismissed ||
+        state.dismissedEnding !== previous.dismissedEnding ||
         state.discoveredRegions !== previous.discoveredRegions ||
         state.trackedQuest !== previous.trackedQuest
       ) {

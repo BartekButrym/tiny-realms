@@ -9,19 +9,21 @@ import { rollDice } from '../dice/dice';
 import { enemyCombatant, enemyState, isEnemyStanding, standingEnemies } from '../enemy/enemies';
 import type { EncounterId, EnemyDisposition, EnemyId, EnemyState } from '../enemy/types';
 import { createHitPoints, heal, isDefeated, type HitPoints } from '../hp/hp';
-import { addItem, removeItem } from '../inventory/inventory';
+import { addItem, countItem, removeItem } from '../inventory/inventory';
 import type { ItemId } from '../inventory/items';
 import { CAMP_CHEST_LOOT, openChest } from '../loot/loot';
 import { gainXp, raiseAbility } from '../progression/progression';
 import { QUESTS } from '../quest/definitions';
 import {
   acceptedStatus,
-  checkApproach,
+  attemptableApproach,
   questDefinition,
+  questPickup,
   questState,
   settleQuests,
 } from '../quest/progress';
 import type {
+  ApproachCost,
   ApproachEffect,
   QuestCatalog,
   QuestDefinition,
@@ -42,6 +44,7 @@ import { HERO_ID, playerCombatant } from './state';
 import type {
   ActionResult,
   CombatStartReason,
+  CombatState,
   GameAction,
   GameEvent,
   GameState,
@@ -155,6 +158,12 @@ function acceptQuest(state: GameState, definition: QuestDefinition): ActionResul
   return step;
 }
 
+function pickUp(state: GameState, definition: QuestDefinition, pickupId: string): ActionResult {
+  const step: Step = { state: { ...state, taken: [...state.taken, pickupId] }, events: [] };
+  giveItem(step, questPickup(definition, pickupId).itemId, 1);
+  return step;
+}
+
 function openCampChest(state: GameState, action: GameAction, rng: Rng): ActionResult {
   const opened = openChest(state.chest, CAMP_CHEST_LOOT, rng);
   if (!opened.ok) return reject(state, action, 'chest_already_opened');
@@ -170,7 +179,13 @@ function openCampChest(state: GameState, action: GameAction, rng: Rng): ActionRe
   return step;
 }
 
-function applyEffect(step: Step, effect: ApproachEffect): void {
+/** `questId` and `approachId` say whose effect it is. */
+function applyEffect(
+  step: Step,
+  effect: ApproachEffect,
+  questId: QuestId,
+  approachId: string,
+): void {
   switch (effect.type) {
     case 'enemy_disposition':
       setDisposition(step, effect.enemyId, effect.to);
@@ -184,27 +199,50 @@ function applyEffect(step: Step, effect: ApproachEffect): void {
     case 'set_flag':
       setFlag(step, effect.flag);
       break;
+    case 'close_approach': {
+      const { closed } = questState(step.state, questId);
+      if (!closed.includes(approachId)) {
+        changeQuest(step, questId, { closed: [...closed, approachId] });
+      }
+      break;
+    }
   }
 }
 
-/** One ability check; the definition of the approach says what each result leads to. */
+function payCost(step: Step, { coins = 0, items = [] }: ApproachCost): void {
+  for (const { itemId, quantity } of items) takeItem(step, itemId, quantity);
+  takeCoins(step, coins);
+}
+
+/**
+ * One ability check, or a price that is simply paid; the definition of the approach says what each
+ * result leads to.
+ */
 function attemptApproach(
   state: GameState,
   definition: QuestDefinition,
   approachId: string,
   rng: Rng,
 ): ActionResult {
-  const approach = checkApproach(definition, approachId);
+  const approach = attemptableApproach(definition, approachId);
+  if (approach.type === 'cost') {
+    const paid: Step = { state, events: [] };
+    payCost(paid, approach.cost);
+    changeQuest(paid, definition.id, { approach: approachId });
+    for (const effect of approach.onSuccess) applyEffect(paid, effect, definition.id, approachId);
+    return paid;
+  }
   const { ability, difficultyClass } = approach.check;
   const check = rollAbilityCheck(rng, state.player.stats, ability, difficultyClass);
   const step: Step = { state, events: [{ type: 'ability_check', purpose: approachId, check }] };
+  if (approach.cost) payCost(step, approach.cost);
   if (check.success) changeQuest(step, definition.id, { approach: approachId });
   const effects = check.success
     ? approach.onSuccess
     : check.outcome === 'critical_failure'
       ? approach.onCriticalFailure
       : approach.onFailure;
-  for (const effect of effects) applyEffect(step, effect);
+  for (const effect of effects) applyEffect(step, effect, definition.id, approachId);
   return step;
 }
 
@@ -217,15 +255,21 @@ function startCombatAction(
   return step;
 }
 
-/** Beating an enemy is the approach of its quests, unless another one has worked before. */
-function recordCombatApproach(step: Step, enemyId: EnemyId, quests: QuestCatalog): void {
+/**
+ * Beating the whole encounter, in one fight or in several, is the approach of its quests, unless
+ * another one has worked before.
+ */
+function recordCombatApproach(step: Step, encounterId: EncounterId, quests: QuestCatalog): void {
+  if (standingEnemies(step.state, encounterId).length > 0) return;
   for (const definition of Object.values(quests)) {
     const { status, approach } = questState(step.state, definition.id);
     if (status === 'completed' || approach !== null) continue;
     const way = definition.approaches.find(
-      (candidate) => candidate.type === 'combat' && candidate.enemyId === enemyId,
+      (candidate) => candidate.type === 'combat' && candidate.encounterId === encounterId,
     );
-    if (way) changeQuest(step, definition.id, { approach: way.id });
+    if (way?.type !== 'combat') continue;
+    changeQuest(step, definition.id, { approach: way.id });
+    for (const effect of way.onSuccess) applyEffect(step, effect, definition.id, way.id);
   }
 }
 
@@ -237,7 +281,7 @@ function recordCombatApproach(step: Step, enemyId: EnemyId, quests: QuestCatalog
 function endCombat(
   step: Step,
   outcome: Exclude<CombatOutcome, 'ongoing'>,
-  enemies: readonly EnemyId[],
+  { encounterId, enemies }: CombatState,
   quests: QuestCatalog,
 ): void {
   if (outcome === 'defeat') {
@@ -251,9 +295,9 @@ function endCombat(
   step.state = { ...step.state, combat: null };
   step.events.push({ type: 'combat_ended', outcome, enemies, defeated });
   for (const id of defeated) {
-    recordCombatApproach(step, id, quests);
     for (const itemId of enemyState(step.state, id).items) takeFromEnemy(step, id, itemId);
   }
+  recordCombatApproach(step, encounterId, quests);
   const xp = defeated.reduce((sum, id) => sum + enemyState(step.state, id).xp, 0);
   if (xp > 0) giveXp(step, xp);
 }
@@ -305,7 +349,7 @@ function combatTurn(
       step.events.push({ type: 'enemy_fallen', enemyId: attack.targetId });
     }
   }
-  if (outcome !== 'ongoing') endCombat(step, outcome, combat.enemies, quests);
+  if (outcome !== 'ongoing') endCombat(step, outcome, combat, quests);
   return step;
 }
 
@@ -365,6 +409,11 @@ function turnInQuest(state: GameState, definition: QuestDefinition): ActionResul
   for (const objective of definition.objectives) {
     if (objective.type === 'have_item') takeItem(step, objective.itemId, objective.quantity);
   }
+  // What was found for the quest and not needed after all.
+  for (const itemId of new Set(definition.pickups.map((pickup) => pickup.itemId))) {
+    const left = countItem(step.state.player.inventory, itemId);
+    if (left > 0) takeItem(step, itemId, left);
+  }
   changeQuest(step, definition.id, { status: 'completed' });
   if (definition.rewards.coins > 0) giveCoins(step, definition.rewards.coins);
   if (definition.rewards.xp > 0) giveXp(step, definition.rewards.xp);
@@ -403,6 +452,8 @@ function perform(
       return { state, events: [{ type: 'talked_to', characterId: action.characterId }] };
     case 'reach_place':
       return { state, events: [{ type: 'place_reached', placeId: action.placeId }] };
+    case 'pick_up':
+      return pickUp(state, questDefinition(quests, action.questId), action.pickupId);
     case 'open_chest':
       return openCampChest(state, action, rng);
     case 'start_combat':

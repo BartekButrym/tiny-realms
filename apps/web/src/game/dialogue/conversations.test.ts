@@ -9,7 +9,7 @@ import {
 } from '@tiny-realms/engine';
 import { conversationFor } from './conversations';
 import type { DialogueChoice } from './dialogue';
-import type { InteractableId } from '../interactables';
+import type { ConversationId } from '../interactables';
 import { withEnemy } from '../../test/enemies';
 import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 
@@ -33,7 +33,7 @@ function actions(choices: readonly DialogueChoice[]): string[] {
   });
 }
 
-const talk = (id: InteractableId, state: GameState) => actions(conversationFor(id, state).choices);
+const talk = (id: ConversationId, state: GameState) => actions(conversationFor(id, state).choices);
 
 describe('conversationFor', () => {
   it('lets the ranger give the quest, then take the amulet back', () => {

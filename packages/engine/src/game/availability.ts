@@ -1,9 +1,9 @@
-import { hasItem } from '../inventory/inventory';
+import { addItem, hasItem } from '../inventory/inventory';
 import { enemyState, isEnemyStanding, standingEnemies } from '../enemy/enemies';
 import { isWounded } from '../hp/hp';
 import { QUESTS } from '../quest/definitions';
-import { checkApproach, questDefinition, questState } from '../quest/progress';
-import type { ActionCheck, ApproachRequirement, QuestCatalog } from '../quest/types';
+import { attemptableApproach, questDefinition, questPickup, questState } from '../quest/progress';
+import type { ActionCheck, ApproachCost, ApproachRequirement, QuestCatalog } from '../quest/types';
 import { ABILITY_CAP, REST_COST } from './config';
 import { isHeroFallen } from './state';
 import type { GameAction, GameActionType, GameState, RejectionReason } from './types';
@@ -14,7 +14,9 @@ export const COMBAT_ACTIONS: ReadonlySet<GameActionType> = new Set(['attack', 'f
 /** The check `action` is resolved by, or null when it needs no ability check. */
 export function actionCheck(action: GameAction, quests: QuestCatalog = QUESTS): ActionCheck | null {
   if (action.type !== 'attempt_approach') return null;
-  return checkApproach(questDefinition(quests, action.questId), action.approachId).check;
+  const definition = questDefinition(quests, action.questId);
+  const approach = attemptableApproach(definition, action.approachId);
+  return approach.type === 'check' ? approach.check : null;
 }
 
 function requirementRejection(
@@ -34,12 +36,21 @@ function requirementRejection(
   }
 }
 
+function costRejection(
+  { player }: GameState,
+  { coins = 0, items = [] }: ApproachCost,
+): RejectionReason | null {
+  if (player.coins < coins) return 'not_enough_coins';
+  const held = items.every(({ itemId, quantity }) => hasItem(player.inventory, itemId, quantity));
+  return held ? null : 'missing_item';
+}
+
 function approachRejection(
   state: GameState,
   action: Extract<GameAction, { type: 'attempt_approach' }>,
   quests: QuestCatalog,
 ): RejectionReason | null {
-  const approach = checkApproach(questDefinition(quests, action.questId), action.approachId);
+  const approach = attemptableApproach(questDefinition(quests, action.questId), action.approachId);
   const quest = questState(state, action.questId);
   if (quest.status === 'locked') return 'quest_locked';
   for (const requirement of approach.requires) {
@@ -47,7 +58,23 @@ function approachRejection(
     if (reason !== null) return reason;
   }
   if (quest.status === 'completed') return 'quest_already_completed';
-  return quest.approach === null ? null : 'approach_already_used';
+  if (quest.approach !== null) return 'approach_already_used';
+  if (quest.closed.includes(approach.id)) return 'approach_closed';
+  return approach.cost ? costRejection(state, approach.cost) : null;
+}
+
+/** A pickup is of no use any more once its quest has been solved, so it is gone from the world. */
+function pickUpRejection(
+  state: GameState,
+  { questId, pickupId }: Extract<GameAction, { type: 'pick_up' }>,
+  quests: QuestCatalog,
+): RejectionReason | null {
+  const { itemId } = questPickup(questDefinition(quests, questId), pickupId);
+  const { status, approach } = questState(state, questId);
+  if (state.taken.includes(pickupId)) return 'already_taken';
+  if (status === 'completed') return 'quest_already_completed';
+  if (approach !== null) return 'approach_already_used';
+  return addItem(state.player.inventory, itemId).ok ? null : 'inventory_full';
 }
 
 function turnInRejection(
@@ -106,6 +133,8 @@ export function actionRejection(
     case 'talk_to':
     case 'reach_place':
       return null;
+    case 'pick_up':
+      return pickUpRejection(state, action, quests);
     case 'open_chest':
       return state.chest.opened ? 'chest_already_opened' : null;
     case 'start_combat':

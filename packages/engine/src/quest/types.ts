@@ -33,6 +33,12 @@ export type QuestObjective = { readonly id: string } & (
 /** The ability check an action is resolved by, as the UI and the Game Master show it. */
 export type ActionCheck = { readonly ability: Ability; readonly difficultyClass: number };
 
+/** What the hero gives up for an approach, all at once. */
+export type ApproachCost = {
+  readonly coins?: number;
+  readonly items?: readonly { readonly itemId: ItemId; readonly quantity: number }[];
+};
+
 /** What has to be true to try an approach. */
 export type ApproachRequirement =
   | {
@@ -56,27 +62,49 @@ export type ApproachEffect =
       readonly encounterId: EncounterId;
       readonly reason: CombatStartReason;
     }
-  | { readonly type: 'set_flag'; readonly flag: WorldFlag };
+  | { readonly type: 'set_flag'; readonly flag: WorldFlag }
+  /** The approach itself cannot be tried again. */
+  | { readonly type: 'close_approach' };
 
 /** A way to get a quest done by one ability check. */
 export type CheckApproach = {
   readonly id: string;
   readonly type: 'check';
   readonly check: ActionCheck;
+  /** Used up by trying, whatever the roll. */
+  readonly cost?: ApproachCost;
   readonly requires: readonly ApproachRequirement[];
   readonly onSuccess: readonly ApproachEffect[];
   readonly onFailure: readonly ApproachEffect[];
   readonly onCriticalFailure: readonly ApproachEffect[];
 };
 
-/** Beating the enemy; the fight itself is started by `start_combat`. */
+/** A way without dice: whoever can pay for it gets it done. */
+export type CostApproach = {
+  readonly id: string;
+  readonly type: 'cost';
+  readonly cost: ApproachCost;
+  readonly requires: readonly ApproachRequirement[];
+  readonly onSuccess: readonly ApproachEffect[];
+};
+
+/** Beating everybody of an encounter; the fight itself is started by `start_combat`. */
 export type CombatApproach = {
   readonly id: string;
   readonly type: 'combat';
-  readonly enemyId: EnemyId;
+  readonly encounterId: EncounterId;
+  readonly onSuccess: readonly ApproachEffect[];
 };
 
-export type QuestApproach = CheckApproach | CombatApproach;
+export type QuestApproach = CheckApproach | CostApproach | CombatApproach;
+
+export type PickupId = string;
+
+/**
+ * A quest item lying in the world, one of its kind. It is there until it is taken or the quest has
+ * been solved. Where it lies belongs to the web app.
+ */
+export type QuestPickup = { readonly id: PickupId; readonly itemId: ItemId };
 
 export type QuestDefinition = {
   readonly id: QuestId;
@@ -89,6 +117,8 @@ export type QuestDefinition = {
   /** In the order they are shown and done; at least one. */
   readonly objectives: readonly [QuestObjective, ...QuestObjective[]];
   readonly approaches: readonly QuestApproach[];
+  /** What the hero can find for it. What is left of these items in the bag goes on completion. */
+  readonly pickups: readonly QuestPickup[];
   readonly rewards: { readonly coins: number; readonly xp: number };
   /** World flags set on completion. */
   readonly setsFlags: readonly WorldFlag[];
@@ -105,12 +135,16 @@ export type QuestState = {
   readonly progress: Readonly<Record<string, number>>;
   /** The approach that worked, or null so far. Kept from before the quest was accepted. */
   readonly approach: string | null;
+  /** The approaches that have failed for good. */
+  readonly closed: readonly string[];
 };
 
 /** The part of the game state that belongs to the quests. */
 export type QuestLog = {
   readonly quests: Readonly<Record<QuestId, QuestState>>;
   readonly flags: readonly WorldFlag[];
+  /** The pickups the hero has taken from the ground. */
+  readonly taken: readonly PickupId[];
 };
 
 /** What quests report; part of `GameEvent`. */

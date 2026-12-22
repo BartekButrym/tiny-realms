@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { WORLD_VEGETATION as layout } from '../game/world/worldMap';
-import { WORLD_INTERACTABLES } from '../game/interactables';
+import { WORLD_INTERACTABLES, footprintOf } from '../game/interactables';
 import { InstancedModel } from './components/InstancedModel';
 import { Ground } from './components/Ground';
 import { NATURE_MODELS, NATURE_MODEL_URLS } from './assets/natureModels';
@@ -16,14 +16,14 @@ for (const url of NATURE_MODEL_URLS) {
   useGLTF.preload(url);
 }
 
-/** Grass and flowers would poke through the NPCs' feet and the chest: leave a bare patch. */
+/** Grass and flowers would poke through the NPCs' feet, the chest and the items: leave a bare patch. */
 const BARE_PATCH_MARGIN = 0.15;
 
 function isUnderInteractable(p: Placement): boolean {
   return WORLD_INTERACTABLES.some(
     (object) =>
       Math.hypot(p.x - object.position.x, p.z - object.position.z) <
-      object.collisionRadius + BARE_PATCH_MARGIN,
+      footprintOf(object) + BARE_PATCH_MARGIN,
   );
 }
 

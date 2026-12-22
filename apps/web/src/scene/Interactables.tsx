@@ -5,6 +5,7 @@ import { CHEST_MODEL } from './assets/propModels';
 import { Chest } from './components/Chest';
 import { InteractionMarker } from './components/InteractionMarker';
 import { Npc } from './components/Npc';
+import { Pickups } from './components/Pickups';
 
 for (const url of [RANGER_MODEL.url, GOBLIN_MODEL.url, CHEST_MODEL.url]) {
   useGLTF.preload(url);
@@ -21,6 +22,7 @@ export function Interactables() {
       <Npc model={RANGER_MODEL} object={getInteractable('ranger')} />
       <Npc model={GOBLIN_MODEL} object={getInteractable('goblin')} enemyId="goblin" />
       <Chest model={CHEST_MODEL} object={getInteractable('camp_chest')} />
+      <Pickups />
       <InteractionMarker />
     </>
   );

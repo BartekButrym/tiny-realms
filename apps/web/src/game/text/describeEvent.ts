@@ -36,6 +36,8 @@ const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
   quest_already_completed: 'That is already done.',
   quest_not_finished: 'You are not done with that yet.',
   approach_already_used: 'You have already found a way.',
+  approach_closed: 'You have tried that. There must be another way.',
+  already_taken: 'You have already taken that.',
   chest_already_opened: 'The chest is already empty.',
   inventory_full: 'That will not fit in your pack.',
   enemy_defeated: 'There is nobody left to face there.',

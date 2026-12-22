@@ -5,7 +5,7 @@ import type { HitPoints } from '../hp/hp';
 import type { Inventory } from '../inventory/inventory';
 import type { ItemId } from '../inventory/items';
 import type { ChestState, Loot } from '../loot/loot';
-import type { QuestEvent, QuestId, QuestLog, WorldFlag } from '../quest/types';
+import type { PickupId, QuestEvent, QuestId, QuestLog, WorldFlag } from '../quest/types';
 import type { Ability, Stats } from '../stats/stats';
 
 export type PlayerState = {
@@ -60,7 +60,7 @@ export type GameState = QuestLog & {
 export type GameAction =
   /** Agree to help the giver of a quest. */
   | { readonly type: 'accept_quest'; readonly questId: QuestId }
-  /** Try to get a quest done by an ability check, also before it was accepted. */
+  /** Try to get a quest done by an ability check or by paying for it, also before it was accepted. */
   | {
       readonly type: 'attempt_approach';
       readonly questId: QuestId;
@@ -71,6 +71,8 @@ export type GameAction =
   /** The hero starts a talk, or arrives somewhere. The map belongs to the web app. */
   | { readonly type: 'talk_to'; readonly characterId: string }
   | { readonly type: 'reach_place'; readonly placeId: string }
+  /** Take something a quest needs from the ground, also before the quest was accepted. */
+  | { readonly type: 'pick_up'; readonly questId: QuestId; readonly pickupId: PickupId }
   | { readonly type: 'open_chest' }
   /** `ambush`: the enemies noticed the hero and attack; otherwise the hero does. */
   | {
@@ -102,6 +104,8 @@ export type RejectionReason =
   | 'quest_already_completed'
   | 'quest_not_finished'
   | 'approach_already_used'
+  | 'approach_closed'
+  | 'already_taken'
   | 'chest_already_opened'
   | 'inventory_full'
   | 'enemy_defeated'

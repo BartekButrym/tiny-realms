@@ -36,7 +36,7 @@ import { migrateSave } from './migrations';
  * where the free-roaming enemies are on their routes.
  */
 export const SAVE_KEY = 'tiny-realms.save';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const ITEM_IDS = Object.keys(ITEMS) as [ItemId, ...ItemId[]];
 const count = z.number().int().min(0).max(9999);
@@ -47,6 +47,7 @@ const SavedQuestSchema = z.object({
   known: z.boolean(),
   progress: z.record(z.string(), count),
   approach: z.string().nullable(),
+  closed: z.array(z.string()),
 });
 
 const SavedEnemySchema = z.object({
@@ -86,13 +87,16 @@ const SavedGameSchema = z.object({
     /** By quest id. A quest that is not there yet starts from the beginning. */
     quests: z.record(z.string(), SavedQuestSchema),
     flags: z.array(z.string()),
+    /** The quest items picked up from the ground, by pickup id. */
+    taken: z.array(z.string()),
     chestOpened: z.boolean(),
     /** Also the lost fight of a fallen hero, who wakes up when the game is loaded. */
     combat: SavedCombatSchema.nullable(),
     restPlace: z.enum(['camp', 'inn']),
   }),
   hero: z.object({ x: finite, z: finite, facing: finite }),
-  endingDismissed: z.boolean(),
+  /** The final quest may change with the story, so an ending is closed by its quest. */
+  dismissedEnding: z.string().nullable(),
   discoveredRegions: z.array(z.enum(REGION_IDS)).max(REGION_IDS.length),
   trackedQuest: z.string().nullable(),
 });
@@ -103,7 +107,7 @@ export type SavedGame = z.infer<typeof SavedGameSchema>;
 export type LoadedGame = {
   readonly rules: GameState;
   readonly hero: Vec2 & { readonly facing: number };
-  readonly endingDismissed: boolean;
+  readonly dismissedEnding: QuestId | null;
   readonly discoveredRegions: DiscoveredRegions;
   readonly trackedQuest: QuestId | null;
 };
@@ -111,7 +115,7 @@ export type LoadedGame = {
 export function toSavedGame(
   rules: GameState,
   hero: Vec2 & { readonly facing: number },
-  endingDismissed: boolean,
+  dismissedEnding: QuestId | null,
   discoveredRegions: DiscoveredRegions,
   trackedQuest: QuestId | null,
 ): SavedGame {
@@ -134,10 +138,11 @@ export function toSavedGame(
       quests: Object.fromEntries(
         Object.entries(rules.quests).map(([id, quest]) => [
           id,
-          { ...quest, progress: { ...quest.progress } },
+          { ...quest, progress: { ...quest.progress }, closed: [...quest.closed] },
         ]),
       ),
       flags: [...rules.flags],
+      taken: [...rules.taken],
       chestOpened: rules.chest.opened,
       combat: rules.combat && {
         ...rules.combat,
@@ -147,7 +152,7 @@ export function toSavedGame(
       restPlace: rules.restPlace,
     },
     hero: { x: hero.x, z: hero.z, facing: hero.facing },
-    endingDismissed,
+    dismissedEnding,
     discoveredRegions: [...discoveredRegions],
     trackedQuest,
   };
@@ -158,21 +163,28 @@ const WORLD_FLAGS: ReadonlySet<string> = new Set(
   Object.values(QUESTS).flatMap((quest) => [
     ...quest.setsFlags,
     ...quest.approaches.flatMap((approach) =>
-      approach.type === 'check'
-        ? [...approach.onSuccess, ...approach.onFailure, ...approach.onCriticalFailure].flatMap(
-            (effect) => (effect.type === 'set_flag' ? [effect.flag] : []),
-          )
-        : [],
+      [
+        ...approach.onSuccess,
+        ...(approach.type === 'check'
+          ? [...approach.onFailure, ...approach.onCriticalFailure]
+          : []),
+      ].flatMap((effect) => (effect.type === 'set_flag' ? [effect.flag] : [])),
     ),
   ]),
 );
 
-/** Whether the saved state is possible for this quest: known objectives, targets and approach. */
+const PICKUP_IDS: ReadonlySet<string> = new Set(
+  Object.values(QUESTS).flatMap((quest) => quest.pickups.map(({ id }) => id)),
+);
+
+/** Whether the saved state is possible for this quest: known objectives, targets and approaches. */
 function questFits(definition: QuestDefinition, saved: QuestState): boolean {
   const targets = new Map(definition.objectives.map((o) => [o.id, objectiveTarget(o)]));
   return (
     Object.entries(saved.progress).every(([id, value]) => value <= (targets.get(id) ?? -1)) &&
-    (saved.approach === null || definition.approaches.some(({ id }) => id === saved.approach))
+    [...saved.closed, ...(saved.approach === null ? [] : [saved.approach])].every((way) =>
+      definition.approaches.some(({ id }) => id === way),
+    )
   );
 }
 
@@ -213,7 +225,7 @@ function combatFits(combat: CombatState | null, enemies: EnemyStates, heroHp: nu
 export function fromSavedGame(raw: unknown): LoadedGame | null {
   const parsed = SavedGameSchema.safeParse(migrateSave(raw));
   if (!parsed.success) return null;
-  const { rules: saved, hero, endingDismissed } = parsed.data;
+  const { rules: saved, hero, dismissedEnding } = parsed.data;
   const fresh = createInitialGameState();
   const progress = restoreProgress(saved.player.xp, saved.player.spentPoints);
   if (progress === null) return null;
@@ -230,7 +242,9 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
   const questsFit =
     Object.entries(saved.quests).every(
       ([id, quest]) => Object.hasOwn(QUESTS, id) && questFits(questDefinition(QUESTS, id), quest),
-    ) && saved.flags.every((flag) => WORLD_FLAGS.has(flag));
+    ) &&
+    saved.flags.every((flag) => WORLD_FLAGS.has(flag)) &&
+    saved.taken.every((id) => PICKUP_IDS.has(id));
   if (!inventoryFits || !questsFit) return null;
 
   const rules = restoreGameState({
@@ -243,6 +257,7 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
     enemies,
     quests: { ...fresh.quests, ...saved.quests },
     flags: [...new Set(saved.flags)],
+    taken: [...new Set(saved.taken)],
     chest: { ...fresh.chest, opened: saved.chestOpened },
     restPlace: saved.restPlace,
     combat: saved.combat,
@@ -255,7 +270,7 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
     tracked !== null && Object.hasOwn(QUESTS, tracked) && questState(rules, tracked).known
       ? tracked
       : nextTracked(rules, null);
-  return { rules, hero, endingDismissed, discoveredRegions, trackedQuest };
+  return { rules, hero, dismissedEnding, discoveredRegions, trackedQuest };
 }
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
