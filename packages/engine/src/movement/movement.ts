@@ -53,6 +53,29 @@ export function isPositionFree(position: Vec2, radius: number, map: CollisionMap
   return true;
 }
 
+/** Step and reach of the search below, in map units; a building is about 10 units long. */
+const FREE_SEARCH_STEP = 0.1;
+const FREE_SEARCH_REACH = 12;
+
+/**
+ * `position` itself when an actor can stand there, otherwise the closest place where it can, to
+ * within `FREE_SEARCH_STEP`. For actors that did not walk there: a hero from an older save.
+ * Returns `position` clamped to the bounds when everything around it is blocked.
+ */
+export function nearestFreePosition(position: Vec2, radius: number, map: CollisionMap): Vec2 {
+  const start = clampToBounds(position, map.bounds, radius);
+  if (isPositionFree(start, radius, map)) return start;
+  for (let reach = FREE_SEARCH_STEP; reach <= FREE_SEARCH_REACH; reach += FREE_SEARCH_STEP) {
+    const steps = Math.ceil((Math.PI * 2 * reach) / FREE_SEARCH_STEP);
+    for (let i = 0; i < steps; i += 1) {
+      const angle = (i / steps) * Math.PI * 2;
+      const p = { x: start.x + Math.cos(angle) * reach, z: start.z + Math.sin(angle) * reach };
+      if (isPositionFree(p, radius, map)) return p;
+    }
+  }
+  return start;
+}
+
 /** Position in `nearby` (null: all obstacles) of the first obstacle after `index`. */
 function firstAfter(nearby: readonly number[] | null, index: number): number {
   if (!nearby) return index + 1;

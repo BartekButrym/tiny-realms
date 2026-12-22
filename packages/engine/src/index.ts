@@ -11,6 +11,7 @@ export {
   createActorMovement,
   facingFromDirection,
   isPositionFree,
+  nearestFreePosition,
   stepMovement,
 } from './movement/movement';
 export { createCollisionMap } from './movement/grid';

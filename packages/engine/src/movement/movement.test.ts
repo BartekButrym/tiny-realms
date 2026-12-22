@@ -4,6 +4,7 @@ import {
   createActorMovement,
   facingFromDirection,
   isPositionFree,
+  nearestFreePosition,
   stepMovement,
 } from './movement';
 import type { CollisionMap, MovementConfig, Vec2 } from './types';
@@ -202,5 +203,27 @@ describe('facingFromDirection', () => {
   it('uses 0 for +Z and PI/2 for +X', () => {
     expect(facingFromDirection({ x: 0, z: 1 })).toBe(0);
     expect(facingFromDirection({ x: 1, z: 0 })).toBeCloseTo(Math.PI / 2);
+  });
+});
+
+describe('nearestFreePosition', () => {
+  const house: CollisionMap = {
+    bounds: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 },
+    obstacles: [{ kind: 'box', x: 0, z: 0, halfX: 3, halfZ: 2, rotation: 0 }],
+  };
+
+  it('keeps a free position', () => {
+    expect(nearestFreePosition({ x: 5, z: 5 }, 0.3, house)).toEqual({ x: 5, z: 5 });
+  });
+
+  it('moves an actor out of a building through the nearest side', () => {
+    const p = nearestFreePosition({ x: 0.5, z: 1.5 }, 0.3, house);
+    expect(isPositionFree(p, 0.3, house)).toBe(true);
+    expect(p.z).toBeGreaterThan(2);
+    expect(Math.hypot(p.x - 0.5, p.z - 1.5)).toBeLessThan(1);
+  });
+
+  it('brings a position from outside the bounds back in', () => {
+    expect(nearestFreePosition({ x: 50, z: 0 }, 0.3, house)).toEqual({ x: 9.7, z: 0 });
   });
 });
