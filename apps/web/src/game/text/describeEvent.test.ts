@@ -57,7 +57,12 @@ describe('describeEvent', () => {
       describeEvents([
         { type: 'item_added', itemId: 'herbs', quantity: 2 },
         { type: 'coins_added', amount: 10 },
-        { type: 'quest_status_changed', from: 'active', to: 'amulet_found' },
+        {
+          type: 'quest_status_changed',
+          questId: 'lost_amulet',
+          from: 'active',
+          to: 'ready_to_turn_in',
+        },
         { type: 'action_rejected', action: 'open_chest', reason: 'chest_already_opened' },
       ]),
     ).toEqual([

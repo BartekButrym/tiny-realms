@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@tiny-realms/engine';
-import { amuletWay, endingSummary } from './screens';
+import { withAmuletQuest } from '../../test/quests';
+import { endingSummary } from './screens';
 
 const base = createInitialGameState();
-const withGoblin = (goblin: Partial<GameState['goblin']>): GameState => ({
-  ...base,
-  goblin: { ...base.goblin, ...goblin },
-});
 
 describe('ending summary', () => {
-  it('tells how the amulet came back from what happened to the goblin', () => {
-    expect(amuletWay(withGoblin({ alive: false }))).toBe('combat');
-    expect(amuletWay(withGoblin({ disposition: 'friendly', hasAmulet: false }))).toBe('persuasion');
-    expect(amuletWay(withGoblin({ hasAmulet: false }))).toBe('theft');
+  it.each([
+    ['persuade_goblin', /handed the amulet back willingly/],
+    ['steal_amulet', /before it noticed/],
+    ['fight_goblin', /fell in battle/],
+  ])('tells how the amulet came back: %s', (approach, text) => {
+    expect(endingSummary(withAmuletQuest(base, { approach })).lines[0]).toMatch(text);
   });
 
   it('ends with the hero health and coins from the engine', () => {

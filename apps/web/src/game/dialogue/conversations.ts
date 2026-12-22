@@ -1,4 +1,10 @@
-import { actionCheck, isActionAllowed, type GameAction, type GameState } from '@tiny-realms/engine';
+import {
+  actionCheck,
+  isActionAllowed,
+  questStatus,
+  type GameAction,
+  type GameState,
+} from '@tiny-realms/engine';
 import type { InteractableId, VillagerId } from '../interactables';
 import { ABILITY_NAMES } from '../text/labels';
 import type { DialogueChoice, DialogueLine, DialogueScript } from './dialogue';
@@ -36,9 +42,12 @@ const ranger = (text: string): DialogueLine => ({ speaker: 'ranger', text });
 const goblin = (text: string): DialogueLine => ({ speaker: 'goblin', text });
 const narrator = (text: string): DialogueLine => ({ speaker: 'narrator', text });
 
+const AMULET = { questId: 'lost_amulet' } as const;
+
 function rangerConversation(state: GameState): Conversation {
-  switch (state.quest.status) {
-    case 'not_started':
+  switch (questStatus(state, AMULET.questId)) {
+    case 'locked':
+    case 'available':
       return {
         lines: [
           ranger('Greetings, traveller. Few wander this deep into the forest.'),
@@ -48,7 +57,7 @@ function rangerConversation(state: GameState): Conversation {
           ranger('If you go that way, be careful. A goblin has been prowling there for days.'),
         ],
         choices: [
-          ...offer(state, 'I will help you find the amulet.', { type: 'accept_quest' }),
+          ...offer(state, 'I will help you find the amulet.', { type: 'accept_quest', ...AMULET }),
           close('Maybe later.'),
         ],
       };
@@ -61,11 +70,11 @@ function rangerConversation(state: GameState): Conversation {
         ],
         choices: [close('I am on my way.')],
       };
-    case 'amulet_found':
+    case 'ready_to_turn_in':
       return {
         lines: [ranger('Is that… my amulet? I cannot believe you found it!')],
         choices: [
-          ...offer(state, 'Here is your amulet.', { type: 'return_amulet' }),
+          ...offer(state, 'Here is your amulet.', { type: 'turn_in_quest', ...AMULET }),
           close('Not just yet.'),
         ],
       };
@@ -91,9 +100,15 @@ function goblinConversation(state: GameState): Conversation {
   }
   const confront = [
     ...offer(state, 'Try to persuade the goblin to give the amulet back.', {
-      type: 'persuade_goblin',
+      type: 'attempt_approach',
+      approachId: 'persuade_goblin',
+      ...AMULET,
     }),
-    ...offer(state, 'Try to take the amulet unseen.', { type: 'steal_amulet' }),
+    ...offer(state, 'Try to take the amulet unseen.', {
+      type: 'attempt_approach',
+      approachId: 'steal_amulet',
+      ...AMULET,
+    }),
     ...offer(state, 'Attack the goblin.', { type: 'start_combat' }),
   ];
   if (!g.hasAmulet) {

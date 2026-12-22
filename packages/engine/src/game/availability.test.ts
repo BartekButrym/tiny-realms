@@ -1,27 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import { createScriptedRng, createSeededRng } from '../rng/rng';
 import { applyAction } from './applyAction';
-import { ACTION_CHECKS, actionCheck, actionRejection, isActionAllowed } from './availability';
+import { actionCheck, actionRejection, isActionAllowed } from './availability';
 import { PERSUADE_GOBLIN_DC, STEAL_AMULET_DC } from './config';
 import { createInitialGameState } from './state';
 import type { GameAction, GameState } from './types';
 
+const ACCEPT = { type: 'accept_quest', questId: 'lost_amulet' } as const;
+const PERSUADE = {
+  type: 'attempt_approach',
+  questId: 'lost_amulet',
+  approachId: 'persuade_goblin',
+} as const;
+const STEAL = {
+  type: 'attempt_approach',
+  questId: 'lost_amulet',
+  approachId: 'steal_amulet',
+} as const;
+const TURN_IN = { type: 'turn_in_quest', questId: 'lost_amulet' } as const;
+
 const ALL_ACTIONS: readonly GameAction[] = [
-  { type: 'accept_quest' },
+  ACCEPT,
   { type: 'open_chest' },
-  { type: 'persuade_goblin' },
-  { type: 'steal_amulet' },
+  PERSUADE,
+  STEAL,
   { type: 'start_combat' },
   { type: 'attack' },
   { type: 'flee' },
   { type: 'use_item', itemId: 'health_potion' },
   { type: 'use_item', itemId: 'herbs' },
   { type: 'use_item', itemId: 'ranger_amulet' },
-  { type: 'return_amulet' },
+  TURN_IN,
+  { type: 'talk_to', characterId: 'ranger' },
+  { type: 'reach_place', placeId: 'ruins' },
 ];
 
 const start = createInitialGameState();
-const accepted = applyAction(start, { type: 'accept_quest' }, createScriptedRng([])).state;
+const accepted = applyAction(start, ACCEPT, createScriptedRng([])).state;
 const fighting = applyAction(accepted, { type: 'start_combat' }, createScriptedRng([])).state;
 const wounded: GameState = {
   ...accepted,
@@ -52,9 +67,11 @@ describe('actionRejection', () => {
     expect(allowed).toEqual([
       'accept_quest',
       'open_chest',
-      'persuade_goblin',
-      'steal_amulet',
+      'attempt_approach',
+      'attempt_approach',
       'start_combat',
+      'talk_to',
+      'reach_place',
     ]);
   });
 
@@ -63,7 +80,7 @@ describe('actionRejection', () => {
       (a) => a.type,
     );
     expect(allowed).toEqual(['attack', 'flee']);
-    expect(actionRejection(fighting, { type: 'return_amulet' })).toBe('in_combat');
+    expect(actionRejection(fighting, TURN_IN)).toBe('in_combat');
   });
 
   it('refuses everything once the game is over', () => {
@@ -71,9 +88,9 @@ describe('actionRejection', () => {
   });
 
   it('explains goblin refusals', () => {
-    expect(actionRejection(hostile, { type: 'persuade_goblin' })).toBe('goblin_hostile');
-    expect(actionRejection(hostile, { type: 'steal_amulet' })).toBeNull();
-    expect(actionRejection(goblinDead, { type: 'persuade_goblin' })).toBe('goblin_defeated');
+    expect(actionRejection(hostile, PERSUADE)).toBe('goblin_hostile');
+    expect(actionRejection(hostile, STEAL)).toBeNull();
+    expect(actionRejection(goblinDead, PERSUADE)).toBe('goblin_defeated');
     expect(actionRejection(goblinDead, { type: 'start_combat' })).toBe('goblin_defeated');
   });
 
@@ -84,9 +101,9 @@ describe('actionRejection', () => {
   });
 
   it('explains quest refusals', () => {
-    expect(actionRejection(start, { type: 'return_amulet' })).toBe('quest_not_started');
-    expect(actionRejection(accepted, { type: 'return_amulet' })).toBe('missing_amulet');
-    expect(actionRejection(accepted, { type: 'accept_quest' })).toBe('quest_already_started');
+    expect(actionRejection(start, TURN_IN)).toBe('quest_not_started');
+    expect(actionRejection(accepted, TURN_IN)).toBe('quest_not_finished');
+    expect(actionRejection(accepted, ACCEPT)).toBe('quest_already_started');
   });
 
   it('agrees with applyAction on every action in many states', () => {
@@ -104,18 +121,20 @@ describe('actionRejection', () => {
   });
 });
 
-describe('ACTION_CHECKS', () => {
-  it('lists the ability and DC the rules roll against', () => {
-    expect(ACTION_CHECKS).toEqual({
-      persuade_goblin: { ability: 'charisma', difficultyClass: PERSUADE_GOBLIN_DC },
-      steal_amulet: { ability: 'dexterity', difficultyClass: STEAL_AMULET_DC },
+describe('actionCheck', () => {
+  it('gives the ability and DC the rules roll against', () => {
+    expect(actionCheck(PERSUADE)).toEqual({
+      ability: 'charisma',
+      difficultyClass: PERSUADE_GOBLIN_DC,
+    });
+    expect(actionCheck(STEAL)).toEqual({
+      ability: 'dexterity',
+      difficultyClass: STEAL_AMULET_DC,
     });
   });
-});
 
-describe('actionCheck', () => {
-  it('returns the check of check actions only', () => {
-    expect(actionCheck({ type: 'steal_amulet' })).toEqual(ACTION_CHECKS.steal_amulet);
+  it('is null for actions without a check', () => {
     expect(actionCheck({ type: 'start_combat' })).toBeNull();
+    expect(actionCheck(ACCEPT)).toBeNull();
   });
 });

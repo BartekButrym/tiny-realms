@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  FINAL_QUEST,
   PLAYER_MOVEMENT,
   applyAction,
   createActorMovement,
@@ -9,6 +10,7 @@ import {
   findNearestInteractable,
   isGameOver,
   nearestFreePosition,
+  questStatus,
   stepMovement,
   type ActionResult,
   type CombatEndReason,
@@ -17,6 +19,7 @@ import {
   type GameEvent,
   type GameState,
   type ItemId,
+  type QuestId,
   type Rng,
   type Vec2,
 } from '@tiny-realms/engine';
@@ -48,6 +51,7 @@ import { bridgeAtStart } from '../game/world/bridgeSwitch';
 import type { BridgeState } from '../game/world/water';
 import { activeInteractables, collisionMapFor } from '../game/world/worldMap';
 import type { InteractableId } from '../game/interactables';
+import { isTrackable, nextTracked } from '../game/quests/questView';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
 import {
   checkResultFrom,
@@ -103,7 +107,7 @@ export type GameStoreState = {
   readonly started: boolean;
   /** The adventure saved on an earlier visit, offered on the title screen; null once left. */
   readonly savedGame: LoadedGame | null;
-  /** The quest-complete screen was closed to keep exploring; it does not come back. */
+  /** The ending screen was closed to keep exploring; it does not come back. */
   readonly endingDismissed: boolean;
   /** Whether the bridge can be crossed. Broken for players, until stage 14 lets a quest decide. */
   readonly bridge: BridgeState;
@@ -111,6 +115,8 @@ export type GameStoreState = {
   readonly mapOpen: boolean;
   /** The regions the hero has been to, in the order they were found; the maps show only these. */
   readonly discoveredRegions: DiscoveredRegions;
+  /** The quest the HUD and the world map follow. The player's choice, not part of the rules. */
+  readonly trackedQuest: QuestId | null;
   /** The open conversation, or null. While it is open the hero does not move. */
   readonly dialogue: DialogueState<InteractableId> | null;
   /**
@@ -163,13 +169,15 @@ export type GameStoreState = {
   readonly restart: () => void;
   /** M: opens the world map, unless something else is going on, or closes it. */
   readonly toggleMap: () => void;
+  /** Follows another quest, if the hero knows of it and it is not finished. */
+  readonly trackQuest: (id: QuestId) => void;
   /** Development only: opens or breaks the bridge, from the browser console. */
   readonly setBridge: (bridge: BridgeState) => void;
   /** Leaves the title screen for a new adventure (a saved one is dropped). */
   readonly startAdventure: () => void;
   /** Leaves the title screen where the saved adventure stopped. */
   readonly continueAdventure: () => void;
-  /** Leaves the quest-complete screen to keep walking the forest. */
+  /** Leaves the ending screen to keep walking the forest. */
   readonly dismissEnding: () => void;
   /** The die animation finished: show the face and the result. */
   readonly settleRoll: () => void;
@@ -215,7 +223,7 @@ function logEntries(log: readonly LogEntry[], texts: readonly string[]): readonl
 
 /**
  * The full screen on top of the game, if any: the title before the adventure starts, and the
- * summary once the quest is completed, its last words have been read (no dialogue, no rolls)
+ * summary once the final quest is completed, its last words have been read (no dialogue, no rolls)
  * and the player has not chosen to stay in the forest.
  */
 export function screenShown(
@@ -225,7 +233,7 @@ export function screenShown(
   >,
 ): ScreenId | null {
   if (!state.started) return 'title';
-  const completed = state.shownRules.quest.status === 'completed';
+  const completed = questStatus(state.shownRules, FINAL_QUEST) === 'completed';
   if (completed && !state.endingDismissed && !state.dialogue && state.pendingRolls.length === 0) {
     return 'ending';
   }
@@ -287,6 +295,7 @@ function initialState() {
     mapOpen: false,
     bridge: bridgeAtStart(globalThis.location?.search ?? '', import.meta.env.DEV),
     discoveredRegions: START_REGIONS,
+    trackedQuest: nextTracked(rules, null),
     dialogue: null,
     shownRules: rules,
     combatResult: null,
@@ -317,6 +326,9 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     const result = applyAction(rules, action, rng);
     const rolls = rollsFromEvents(result.events).map((roll) => ({ ...roll, id: nextRollId++ }));
     const texts = describeEvents(result.events);
+    if (result.events.some((event) => event.type === 'quest_status_changed')) {
+      set({ trackedQuest: nextTracked(result.state, get().trackedQuest) });
+    }
     if (rolls.length === 0) {
       set({
         rules: result.state,
@@ -485,7 +497,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         get().advanceDialogue();
         return;
       }
-      const { dialogue, player, rules, pendingRolls } = get();
+      const { dialogue, player, pendingRolls } = get();
       if (pendingRolls.length > 0) {
         get().advanceRoll();
         return;
@@ -495,7 +507,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         return;
       }
       // Checked against the current position, not the cached hint.
-      const target = findNearestInteractable(player.position, activeInteractables(rules));
+      const target = findNearestInteractable(player.position, activeInteractables(get().rules));
       if (!target) return;
       set({
         gmTranscript: [],
@@ -510,10 +522,12 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
           }),
         },
       });
+      // Quests may wait for this talk; what is said next already knows of it.
+      if (target.type !== 'chest') dispatch({ type: 'talk_to', characterId: target.id });
       // The ranger and the goblin are voiced by the Game Master when there is one.
       const npc = gameMasterNpc(target.id);
       if (npc && askGameMaster(target.id, npc, { type: 'talk' }, [])) return;
-      const { lines, choices } = conversationFor(target.id, rules);
+      const { lines, choices } = conversationFor(target.id, get().rules);
       set({ dialogue: startDialogue(target.id, lines, choices) });
     },
 
@@ -668,6 +682,10 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       set({ ...initialState(), gameMaster, bridge, started: true });
     },
 
+    trackQuest: (id) => {
+      if (isTrackable(get().shownRules, id)) set({ trackedQuest: id });
+    },
+
     setBridge: (bridge) => {
       const { player, rules } = get();
       // Whoever stands on the bridge as it breaks is put on the bank.
@@ -688,7 +706,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     continueAdventure: () => {
       const { started, savedGame } = get();
       if (started || !savedGame) return;
-      const { rules, hero, endingDismissed, discoveredRegions } = savedGame;
+      const { rules, hero, endingDismissed, discoveredRegions, trackedQuest } = savedGame;
       // A building may stand by now where the hero was when the game was saved.
       const position = nearestFreePosition(
         hero,
@@ -702,6 +720,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         nearbyInteractableId: nearestInteractableId(position, rules),
         endingDismissed,
         discoveredRegions,
+        trackedQuest,
         started: true,
         savedGame: null,
       });

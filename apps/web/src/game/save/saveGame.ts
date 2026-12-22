@@ -1,13 +1,23 @@
 import { z } from 'zod';
 import {
   ITEMS,
+  QUESTS,
   createInitialGameState,
+  objectiveTarget,
+  questDefinition,
+  questState,
+  restoreGameState,
   type GameState,
   type ItemId,
+  type QuestDefinition,
+  type QuestId,
+  type QuestState,
   type Vec2,
 } from '@tiny-realms/engine';
-import { START_REGIONS, discoverAt, type DiscoveredRegions } from '../world/discovery';
+import { nextTracked } from '../quests/questView';
+import { discoverAt, type DiscoveredRegions } from '../world/discovery';
 import { REGION_IDS } from '../world/regions';
+import { migrateSave } from './migrations';
 
 /**
  * The adventure kept between visits (GDD stage 6: session saved in localStorage).
@@ -19,11 +29,18 @@ import { REGION_IDS } from '../world/regions';
  * A dialogue or a roll in progress is not saved: a loaded game resumes in the forest.
  */
 export const SAVE_KEY = 'tiny-realms.save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 const ITEM_IDS = Object.keys(ITEMS) as [ItemId, ...ItemId[]];
 const count = z.number().int().min(0).max(9999);
 const finite = z.number().finite();
+
+const SavedQuestSchema = z.object({
+  status: z.enum(['locked', 'available', 'active', 'ready_to_turn_in', 'completed']),
+  known: z.boolean(),
+  progress: z.record(z.string(), count),
+  approach: z.string().nullable(),
+});
 
 const SavedGameSchema = z.object({
   version: z.literal(SAVE_VERSION),
@@ -41,17 +58,16 @@ const SavedGameSchema = z.object({
       hasAmulet: z.boolean(),
       disposition: z.enum(['hostile', 'neutral', 'friendly']),
     }),
-    quest: z.enum(['not_started', 'active', 'amulet_found', 'completed']),
+    /** By quest id. A quest that is not there yet starts from the beginning. */
+    quests: z.record(z.string(), SavedQuestSchema),
+    flags: z.array(z.string()),
     chestOpened: z.boolean(),
     combatRound: z.number().int().min(1).max(999).nullable(),
   }),
   hero: z.object({ x: finite, z: finite, facing: finite }),
   endingDismissed: z.boolean(),
-  /** Optional: saves from before the world map have none (docs/ARCHITECTURE.md, decision 76). */
-  discoveredRegions: z
-    .array(z.enum(REGION_IDS))
-    .max(REGION_IDS.length)
-    .default([...START_REGIONS]),
+  discoveredRegions: z.array(z.enum(REGION_IDS)).max(REGION_IDS.length),
+  trackedQuest: z.string().nullable(),
 });
 
 export type SavedGame = z.infer<typeof SavedGameSchema>;
@@ -62,6 +78,7 @@ export type LoadedGame = {
   readonly hero: Vec2 & { readonly facing: number };
   readonly endingDismissed: boolean;
   readonly discoveredRegions: DiscoveredRegions;
+  readonly trackedQuest: QuestId | null;
 };
 
 export function toSavedGame(
@@ -69,6 +86,7 @@ export function toSavedGame(
   hero: Vec2 & { readonly facing: number },
   endingDismissed: boolean,
   discoveredRegions: DiscoveredRegions,
+  trackedQuest: QuestId | null,
 ): SavedGame {
   return {
     version: SAVE_VERSION,
@@ -84,19 +102,49 @@ export function toSavedGame(
         hasAmulet: rules.goblin.hasAmulet,
         disposition: rules.goblin.disposition,
       },
-      quest: rules.quest.status,
+      quests: Object.fromEntries(
+        Object.entries(rules.quests).map(([id, quest]) => [
+          id,
+          { ...quest, progress: { ...quest.progress } },
+        ]),
+      ),
+      flags: [...rules.flags],
       chestOpened: rules.chest.opened,
       combatRound: rules.combat?.round ?? null,
     },
     hero: { x: hero.x, z: hero.z, facing: hero.facing },
     endingDismissed,
     discoveredRegions: [...discoveredRegions],
+    trackedQuest,
   };
 }
 
-/** Rebuilds the game from a save, or null when it is missing, broken or out of bounds. */
+/** The world flags the quests can set. */
+const WORLD_FLAGS: ReadonlySet<string> = new Set(
+  Object.values(QUESTS).flatMap((quest) => [
+    ...quest.setsFlags,
+    ...quest.approaches.flatMap((approach) =>
+      approach.type === 'check'
+        ? [...approach.onSuccess, ...approach.onFailure, ...approach.onCriticalFailure].flatMap(
+            (effect) => (effect.type === 'set_flag' ? [effect.flag] : []),
+          )
+        : [],
+    ),
+  ]),
+);
+
+/** Whether the saved state is possible for this quest: known objectives, targets and approach. */
+function questFits(definition: QuestDefinition, saved: QuestState): boolean {
+  const targets = new Map(definition.objectives.map((o) => [o.id, objectiveTarget(o)]));
+  return (
+    Object.entries(saved.progress).every(([id, value]) => value <= (targets.get(id) ?? -1)) &&
+    (saved.approach === null || definition.approaches.some(({ id }) => id === saved.approach))
+  );
+}
+
+/** Rebuilds the game from a save of any version, or null when it is missing, broken or out of bounds. */
 export function fromSavedGame(raw: unknown): LoadedGame | null {
-  const parsed = SavedGameSchema.safeParse(raw);
+  const parsed = SavedGameSchema.safeParse(migrateSave(raw));
   if (!parsed.success) return null;
   const { rules: saved, hero, endingDismissed } = parsed.data;
   const fresh = createInitialGameState();
@@ -111,9 +159,13 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
     saved.goblin.hp <= fresh.goblin.hp.max &&
     // A save is never written for a fallen hero (see `shouldKeepSave`).
     saved.player.hp > 0;
-  if (!inventoryFits || !hpFits) return null;
+  const questsFit =
+    Object.entries(saved.quests).every(
+      ([id, quest]) => Object.hasOwn(QUESTS, id) && questFits(questDefinition(QUESTS, id), quest),
+    ) && saved.flags.every((flag) => WORLD_FLAGS.has(flag));
+  if (!inventoryFits || !hpFits || !questsFit) return null;
 
-  const rules: GameState = {
+  const rules = restoreGameState({
     player: {
       ...fresh.player,
       hp: { ...fresh.player.hp, current: saved.player.hp },
@@ -127,13 +179,20 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
       hasAmulet: saved.goblin.hasAmulet,
       disposition: saved.goblin.disposition,
     },
-    quest: { ...fresh.quest, status: saved.quest },
+    quests: { ...fresh.quests, ...saved.quests },
+    flags: [...new Set(saved.flags)],
     chest: { ...fresh.chest, opened: saved.chestOpened },
     combat: saved.combatRound === null ? null : { round: saved.combatRound },
-  };
+  });
   // Whoever saved in a region has been there, even if the save does not say so.
   const discoveredRegions = discoverAt([...new Set(parsed.data.discoveredRegions)], hero);
-  return { rules, hero, endingDismissed, discoveredRegions };
+  const { trackedQuest: tracked } = parsed.data;
+  // Only a choice of the player, so a wrong one is not worth losing the save.
+  const trackedQuest =
+    tracked !== null && Object.hasOwn(QUESTS, tracked) && questState(rules, tracked).known
+      ? tracked
+      : nextTracked(rules, null);
+  return { rules, hero, endingDismissed, discoveredRegions, trackedQuest };
 }
 
 /** A fallen hero leaves no save: a reload must not undo the defeat. */

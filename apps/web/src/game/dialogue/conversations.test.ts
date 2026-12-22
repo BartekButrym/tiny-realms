@@ -10,23 +10,26 @@ import {
 import { conversationFor } from './conversations';
 import type { DialogueChoice } from './dialogue';
 import type { InteractableId } from '../interactables';
+import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 
 const start = createInitialGameState();
 const apply = (state: GameState, action: GameAction) =>
   applyAction(state, action, createScriptedRng([])).state;
-const accepted = apply(start, { type: 'accept_quest' });
+const accepted = apply(start, { type: 'accept_quest', questId: 'lost_amulet' });
 const withAmulet: GameState = {
-  ...accepted,
-  quest: { ...accepted.quest, status: 'amulet_found' },
+  ...withAmuletQuest(accepted, AMULET_FOUND),
   player: { ...accepted.player, inventory: [{ id: 'ranger_amulet', quantity: 1 }] },
   goblin: { ...accepted.goblin, hasAmulet: false, disposition: 'friendly' },
 };
 const hostile: GameState = { ...accepted, goblin: { ...accepted.goblin, disposition: 'hostile' } };
 
 function actions(choices: readonly DialogueChoice[]): string[] {
-  return choices.map((choice) =>
-    choice.effect.type === 'action' ? choice.effect.action.type : choice.effect.type,
-  );
+  return choices.map(({ effect }) => {
+    if (effect.type !== 'action') return effect.type;
+    return effect.action.type === 'attempt_approach'
+      ? effect.action.approachId
+      : effect.action.type;
+  });
 }
 
 const talk = (id: InteractableId, state: GameState) => actions(conversationFor(id, state).choices);
@@ -35,7 +38,7 @@ describe('conversationFor', () => {
   it('lets the ranger give the quest, then take the amulet back', () => {
     expect(talk('ranger', start)).toEqual(['accept_quest', 'close']);
     expect(talk('ranger', accepted)).toEqual(['close']);
-    expect(talk('ranger', withAmulet)).toEqual(['return_amulet', 'close']);
+    expect(talk('ranger', withAmulet)).toEqual(['turn_in_quest', 'close']);
   });
 
   it('offers all three ways to get the amulet from the goblin', () => {

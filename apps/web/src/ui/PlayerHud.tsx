@@ -1,17 +1,20 @@
-import { isActionAllowed } from '@tiny-realms/engine';
-import { ITEM_NAMES, QUEST_STATUS_TEXT, QUEST_TITLE, coinsLabel } from '../game/text/labels';
+import { isActionAllowed, questStatus } from '@tiny-realms/engine';
+import { questTexts } from '../game/quests/questTexts';
+import { nextStep } from '../game/quests/questView';
+import { ITEM_NAMES, coinsLabel } from '../game/text/labels';
 import { useGameStore } from '../store/gameStore';
 
 /**
- * The hero's state as the engine holds it: hit points, coins, inventory and the quest log.
+ * The hero's state as the engine holds it: hit points, coins, inventory and the tracked quest.
  * Read-only, except the "Use" button, which asks the engine to use the potion.
  */
 export function PlayerHud() {
   // The HUD shows the state as of the last roll seen, so it does not spoil the dice panel.
   const rules = useGameStore((state) => state.shownRules);
+  const tracked = useGameStore((state) => state.trackedQuest);
   const rolling = useGameStore((state) => state.pendingRolls.length > 0);
   const applyItem = useGameStore((state) => state.applyItem);
-  const { player, quest } = rules;
+  const { player } = rules;
   const { current, max } = player.hp;
   const percent = Math.round((current / max) * 100);
 
@@ -70,12 +73,14 @@ export function PlayerHud() {
           </ul>
         )}
       </div>
-      <div>
-        <h2 className="player-hud__heading">Quest: {QUEST_TITLE}</h2>
-        <p className="player-hud__quest" data-status={quest.status}>
-          {QUEST_STATUS_TEXT[quest.status]}
-        </p>
-      </div>
+      {tracked !== null && (
+        <div>
+          <h2 className="player-hud__heading">Quest: {questTexts(tracked).title}</h2>
+          <p className="player-hud__quest" data-status={questStatus(rules, tracked)}>
+            {nextStep(rules, tracked).text}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

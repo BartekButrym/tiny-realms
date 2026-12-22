@@ -19,7 +19,7 @@ export { distanceToObstacle } from './movement/obstacles';
 export * from './interaction/types';
 export { findNearestInteractable, interactableObstacles } from './interaction/interaction';
 
-// RPG rules (dice, checks, HP, combat, inventory, loot, quest).
+// RPG rules (dice, checks, HP, combat, inventory, loot, quests).
 export * from './rng/rng';
 export * from './dice/dice';
 export * from './stats/stats';
@@ -29,9 +29,11 @@ export * from './combat/combat';
 export * from './inventory/items';
 export * from './inventory/inventory';
 export * from './loot/loot';
-export * from './quest/quest';
+export * from './quest/types';
+export * from './quest/progress';
+export * from './quest/definitions';
 export * from './game/config';
 export * from './game/types';
 export * from './game/state';
 export * from './game/availability';
-export { applyAction } from './game/applyAction';
+export { applyAction, restoreGameState } from './game/applyAction';

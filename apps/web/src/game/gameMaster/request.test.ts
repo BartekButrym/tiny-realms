@@ -14,12 +14,16 @@ import {
   gameMasterRequest,
   recentLines,
 } from './request';
+import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 
 const start = createInitialGameState();
-const accepted = applyAction(start, { type: 'accept_quest' }, createScriptedRng([])).state;
+const accepted = applyAction(
+  start,
+  { type: 'accept_quest', questId: 'lost_amulet' },
+  createScriptedRng([]),
+).state;
 const withAmulet: GameState = {
-  ...accepted,
-  quest: { ...accepted.quest, status: 'amulet_found' },
+  ...withAmuletQuest(accepted, AMULET_FOUND),
   player: { ...accepted.player, inventory: [{ id: 'ranger_amulet', quantity: 1 }] },
   goblin: { ...accepted.goblin, hasAmulet: false, disposition: 'friendly' },
 };

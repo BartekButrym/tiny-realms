@@ -1,8 +1,9 @@
-import type { GameState } from '@tiny-realms/engine';
+import { FINAL_QUEST, questState, type GameState } from '@tiny-realms/engine';
+import { questTexts } from '../quests/questTexts';
 
 /**
  * The full-screen moments of the adventure (GDD 12, stage 6): the title before it starts and
- * the summary once the quest is completed. Pure: what they say is read from the engine state.
+ * the summary once the final quest is completed. Pure: what they say is read from the engine state.
  */
 export type ScreenId = 'title' | 'ending';
 
@@ -24,36 +25,20 @@ export const TITLE_TEXT = {
   ],
 } as const;
 
-/** How the amulet came back, told from the goblin's fate. */
-export type AmuletWay = 'persuasion' | 'theft' | 'combat';
-
-export function amuletWay(state: GameState): AmuletWay {
-  if (!state.goblin.alive) return 'combat';
-  if (state.goblin.disposition === 'friendly') return 'persuasion';
-  return 'theft';
-}
-
-const AMULET_WAY_TEXT: Readonly<Record<AmuletWay, string>> = {
-  persuasion: 'Your words won the goblin over: it handed the amulet back willingly.',
-  theft: "The amulet vanished from the goblin's hideout before it noticed.",
-  combat: 'The goblin fell in battle, and the amulet is back in good hands.',
-};
-
 export type EndingSummary = {
   readonly title: string;
   readonly lines: readonly string[];
 };
 
-/** The quest-complete summary: how the amulet was won back, and what the hero ends with. */
+/** The summary of the final quest: how it was done, and what the hero ends with. */
 export function endingSummary(state: GameState): EndingSummary {
   const { hp, coins } = state.player;
+  const { title, approaches, ending } = questTexts(FINAL_QUEST);
+  const { approach } = questState(state, FINAL_QUEST);
+  const way = approach === null ? undefined : approaches[approach];
   return {
-    title: 'Quest completed: The Lost Amulet',
-    lines: [
-      AMULET_WAY_TEXT[amuletWay(state)],
-      'The ranger has the family heirloom back, and the Forgotten Forest is peaceful again.',
-      `Health: ${hp.current}/${hp.max} · Coins: ${coins}`,
-    ],
+    title: `Quest completed: ${title}`,
+    lines: [...(way ? [way] : []), ending, `Health: ${hp.current}/${hp.max} · Coins: ${coins}`],
   };
 }
 

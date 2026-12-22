@@ -15,14 +15,15 @@ function save(state: GameStoreState): void {
       { ...position, facing },
       state.endingDismissed,
       state.discoveredRegions,
+      state.trackedQuest,
     ),
   );
 }
 
 /**
  * Keeps the adventure in localStorage: after every change of the rules state (each action),
- * when the adventure starts or its ending is left, when a new region is found, and when the page is hidden or closed (for
- * the hero's latest position). It only reads the store; loading happens on the title screen.
+ * when the adventure starts or its ending is left, when a new region is found or another quest is
+ * tracked, and when the page is hidden or closed (for the hero's latest position). It only reads the store; loading happens on the title screen.
  */
 export function useGamePersistence(): void {
   useEffect(() => {
@@ -31,7 +32,8 @@ export function useGamePersistence(): void {
         state.rules !== previous.rules ||
         state.started !== previous.started ||
         state.endingDismissed !== previous.endingDismissed ||
-        state.discoveredRegions !== previous.discoveredRegions
+        state.discoveredRegions !== previous.discoveredRegions ||
+        state.trackedQuest !== previous.trackedQuest
       ) {
         save(state);
       }

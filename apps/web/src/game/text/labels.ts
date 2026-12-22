@@ -1,4 +1,4 @@
-import type { Ability, CheckOutcome, ItemId, QuestStatus } from '@tiny-realms/engine';
+import type { Ability, CheckOutcome, CheckPurpose, ItemId } from '@tiny-realms/engine';
 import type { RegionId } from '../world/regions';
 
 /** English names of game terms shown in the HUD, the dialogue and the event log. */
@@ -27,15 +27,16 @@ export const REGION_NAMES: Readonly<Record<RegionId, string>> = {
 /** The woods between the regions. */
 export const WILDS_NAME = 'The wilds';
 
-export const QUEST_TITLE = 'The Lost Amulet';
-
-/** What the quest log says to do next in each quest status. */
-export const QUEST_STATUS_TEXT: Readonly<Record<QuestStatus, string>> = {
-  not_started: 'Talk to the ranger at the camp.',
-  active: "Find the ranger's amulet in the old ruins.",
-  amulet_found: 'Bring the amulet back to the ranger.',
-  completed: 'Completed: the ranger has the amulet back.',
+const CHECK_NAMES: Readonly<Record<string, string>> = {
+  persuade_goblin: 'Persuasion',
+  steal_amulet: 'Theft',
+  flee: 'Escape',
 };
+
+/** The name of an ability check by its purpose: a quest approach or an escape. */
+export function checkName(purpose: CheckPurpose): string {
+  return CHECK_NAMES[purpose] ?? 'Check';
+}
 
 export const OUTCOME_NAMES: Readonly<Record<CheckOutcome, string>> = {
   critical_success: 'critical success!',

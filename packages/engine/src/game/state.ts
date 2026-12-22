@@ -1,13 +1,18 @@
 import type { Combatant } from '../combat/combat';
 import { playerAttackModifiers } from '../combat/combat';
 import { createHitPoints, isDefeated } from '../hp/hp';
-import { createQuest } from '../quest/quest';
+import { QUESTS } from '../quest/definitions';
+import { createQuestLog } from '../quest/progress';
+import type { QuestCatalog } from '../quest/types';
 import { armorClass, maxHitPoints, type Stats } from '../stats/stats';
 import { GOBLIN_PROFILE, PLAYER_START_STATS } from './config';
 import type { GameState } from './types';
 
 /** A fresh adventure: full HP, empty bag, closed chest, the goblin holding the amulet. */
-export function createInitialGameState(stats: Stats = PLAYER_START_STATS): GameState {
+export function createInitialGameState(
+  stats: Stats = PLAYER_START_STATS,
+  quests: QuestCatalog = QUESTS,
+): GameState {
   return {
     player: { hp: createHitPoints(maxHitPoints(stats)), stats, inventory: [], coins: 0 },
     goblin: {
@@ -16,7 +21,7 @@ export function createInitialGameState(stats: Stats = PLAYER_START_STATS): GameS
       hasAmulet: true,
       disposition: 'neutral',
     },
-    quest: createQuest(),
+    ...createQuestLog(quests),
     chest: { opened: false },
     combat: null,
   };

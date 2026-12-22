@@ -4,7 +4,7 @@ import type { HitPoints } from '../hp/hp';
 import type { Inventory } from '../inventory/inventory';
 import type { ItemId } from '../inventory/items';
 import type { ChestState, Loot } from '../loot/loot';
-import type { QuestState, QuestStatus } from '../quest/quest';
+import type { QuestEvent, QuestId, QuestLog, WorldFlag } from '../quest/types';
 import type { Stats } from '../stats/stats';
 
 export type GoblinDisposition = 'hostile' | 'neutral' | 'friendly';
@@ -31,33 +31,37 @@ export type CombatState = { readonly round: number };
  * UI state (open dialogue, hints, animations) lives elsewhere.
  * The game is over when the player has 0 HP; the fight is on while `combat` is not null.
  */
-export type GameState = {
+export type GameState = QuestLog & {
   readonly player: PlayerState;
   readonly goblin: GoblinState;
-  readonly quest: QuestState;
   readonly chest: ChestState;
   readonly combat: CombatState | null;
 };
 
 /**
- * Everything the player can do that the rules care about. Goblin action names match the
- * Game Master's allowlist (GDD 5.4), so a GM option maps 1:1 to an engine action.
+ * Everything the player can do that the rules care about. Quests are named by id; the ids of the
+ * goblin approaches match the Game Master's allowlist (GDD 5.4).
  */
 export type GameAction =
-  /** Agree to help the ranger. */
-  | { readonly type: 'accept_quest' }
+  /** Agree to help the giver of a quest. */
+  | { readonly type: 'accept_quest'; readonly questId: QuestId }
+  /** Try to get a quest done by an ability check, also before it was accepted. */
+  | {
+      readonly type: 'attempt_approach';
+      readonly questId: QuestId;
+      readonly approachId: string;
+    }
+  /** Back at the giver with everything done: hands the items over and brings the reward. */
+  | { readonly type: 'turn_in_quest'; readonly questId: QuestId }
+  /** The hero starts a talk, or arrives somewhere. The map belongs to the web app. */
+  | { readonly type: 'talk_to'; readonly characterId: string }
+  | { readonly type: 'reach_place'; readonly placeId: string }
   | { readonly type: 'open_chest' }
-  /** Charisma check: the goblin hands the amulet over. */
-  | { readonly type: 'persuade_goblin' }
-  /** Dexterity check: take the amulet unnoticed. */
-  | { readonly type: 'steal_amulet' }
   | { readonly type: 'start_combat' }
   /** Combat round actions. */
   | { readonly type: 'attack' }
   | { readonly type: 'flee' }
-  | { readonly type: 'use_item'; readonly itemId: ItemId }
-  /** Hand the amulet to the ranger; completes the quest. */
-  | { readonly type: 'return_amulet' };
+  | { readonly type: 'use_item'; readonly itemId: ItemId };
 
 export type GameActionType = GameAction['type'];
 
@@ -65,10 +69,12 @@ export type RejectionReason =
   | 'game_over'
   | 'in_combat'
   | 'not_in_combat'
+  | 'quest_locked'
   | 'quest_already_started'
   | 'quest_not_started'
   | 'quest_already_completed'
-  | 'missing_amulet'
+  | 'quest_not_finished'
+  | 'approach_already_used'
   | 'chest_already_opened'
   | 'inventory_full'
   | 'goblin_defeated'
@@ -78,7 +84,8 @@ export type RejectionReason =
   | 'item_not_usable'
   | 'full_health';
 
-export type CheckPurpose = 'persuade_goblin' | 'steal_amulet' | 'flee';
+/** What a check is for: the id of a quest approach, or an escape. */
+export type CheckPurpose = string;
 export type CombatStartReason = 'player_attack' | 'persuasion_backfired' | 'theft_noticed';
 export type CombatEndReason = 'victory' | 'defeat' | 'fled';
 
@@ -110,7 +117,10 @@ export type GameEvent =
   | { readonly type: 'coins_added'; readonly amount: number }
   | { readonly type: 'chest_opened'; readonly loot: Loot }
   | { readonly type: 'healed'; readonly roll: DamageResult; readonly hp: HitPoints }
-  | { readonly type: 'quest_status_changed'; readonly from: QuestStatus; readonly to: QuestStatus }
+  | { readonly type: 'talked_to'; readonly characterId: string }
+  | { readonly type: 'place_reached'; readonly placeId: string }
+  | { readonly type: 'flag_set'; readonly flag: WorldFlag }
+  | QuestEvent
   | { readonly type: 'player_defeated' };
 
 export type ActionResult = { readonly state: GameState; readonly events: readonly GameEvent[] };

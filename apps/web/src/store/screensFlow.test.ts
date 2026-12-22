@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createActorMovement, rngForRolls } from '@tiny-realms/engine';
+import { createActorMovement, rngForRolls, questStatus } from '@tiny-realms/engine';
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { getInteractable, type InteractableId } from '../game/interactables';
 import { screenShown, useGameStore } from './gameStore';
@@ -78,7 +78,7 @@ describe('quest-complete screen', () => {
 
   it('shows once the ranger has the amulet and the talk is over', () => {
     completeQuest();
-    expect(game().rules.quest.status).toBe('completed');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('completed');
     expect(screenShown(game())).toBe('ending');
     const before = game().player.position;
     game().movePlayer({ x: 1, z: 0 }, 0.5);
@@ -109,7 +109,7 @@ describe('quest-complete screen', () => {
   it('starts a new adventure straight in the forest', () => {
     completeQuest();
     game().chooseOption(1);
-    expect(game().rules.quest.status).toBe('not_started');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('available');
     expect(screenShown(game())).toBeNull();
   });
 });

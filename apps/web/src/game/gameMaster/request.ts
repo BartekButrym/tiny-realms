@@ -1,15 +1,20 @@
 import {
   actionCheck,
   isActionAllowed,
+  questStatus,
   type AbilityCheckResult,
+  type GameAction,
   type GameEvent,
   type GameState,
+  type QuestStatus,
 } from '@tiny-realms/engine';
 import {
+  GM_CHECK_ACTIONS,
   GM_LIMITS,
   GameMasterTurnRequestSchema,
   type CheckResult,
   type DialogueLine as GameMasterLine,
+  type GameMasterCheckAction,
   type GameMasterContext,
   type GameMasterEngineAction,
   type GameMasterNpcId,
@@ -31,6 +36,33 @@ const NPC_ACTIONS: Readonly<Record<GameMasterNpcId, readonly GameMasterEngineAct
   goblin: ['persuade_goblin', 'steal_amulet', 'start_combat'],
 };
 
+const AMULET = 'lost_amulet';
+
+/** What the contract's actions are in the engine; the contract knows only the lost amulet. */
+const ENGINE_ACTIONS: Readonly<Record<GameMasterEngineAction, GameAction>> = {
+  accept_quest: { type: 'accept_quest', questId: AMULET },
+  return_amulet: { type: 'turn_in_quest', questId: AMULET },
+  persuade_goblin: { type: 'attempt_approach', questId: AMULET, approachId: 'persuade_goblin' },
+  steal_amulet: { type: 'attempt_approach', questId: AMULET, approachId: 'steal_amulet' },
+  start_combat: { type: 'start_combat' },
+};
+
+export function engineAction(action: GameMasterEngineAction): GameAction {
+  return ENGINE_ACTIONS[action];
+}
+
+const CONTRACT_STATUS: Readonly<Record<QuestStatus, GameMasterContext['quest']['status']>> = {
+  locked: 'not_started',
+  available: 'not_started',
+  active: 'active',
+  ready_to_turn_in: 'amulet_found',
+  completed: 'completed',
+};
+
+const CHECK_ACTIONS: ReadonlySet<string> = new Set(GM_CHECK_ACTIONS);
+const isCheckAction = (purpose: string): purpose is GameMasterCheckAction =>
+  CHECK_ACTIONS.has(purpose);
+
 /** Objects the Game Master voices; others (the chest) keep their static text. */
 export function gameMasterNpc(objectId: InteractableId): GameMasterNpcId | null {
   return objectId === 'ranger' || objectId === 'goblin' ? objectId : null;
@@ -39,7 +71,7 @@ export function gameMasterNpc(objectId: InteractableId): GameMasterNpcId | null 
 export function gameMasterContext(state: GameState, npcId: GameMasterNpcId): GameMasterContext {
   const { player, goblin } = state;
   return {
-    quest: { status: state.quest.status },
+    quest: { status: CONTRACT_STATUS[questStatus(state, AMULET)] },
     player: {
       hp: player.hp,
       stats: player.stats,
@@ -54,9 +86,9 @@ export function gameMasterContext(state: GameState, npcId: GameMasterNpcId): Gam
     },
     inCombat: state.combat !== null,
     availableActions: NPC_ACTIONS[npcId]
-      .filter((action) => isActionAllowed(state, { type: action }))
+      .filter((action) => isActionAllowed(state, engineAction(action)))
       .map((action) => {
-        const check = actionCheck({ type: action });
+        const check = actionCheck(engineAction(action));
         return check ? { action, check } : { action };
       }),
   };
@@ -65,7 +97,7 @@ export function gameMasterContext(state: GameState, npcId: GameMasterNpcId): Gam
 /** The check the engine rolled for the last action, if it was a persuasion or a theft. */
 export function checkResultFrom(events: readonly GameEvent[]): CheckResult | null {
   for (const event of events) {
-    if (event.type !== 'ability_check' || event.purpose === 'flee') continue;
+    if (event.type !== 'ability_check' || !isCheckAction(event.purpose)) continue;
     const check: AbilityCheckResult = event.check;
     return {
       action: event.purpose,

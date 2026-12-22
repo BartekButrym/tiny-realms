@@ -4,7 +4,11 @@ import type { GameMasterResponse } from '@tiny-realms/shared';
 import { gameMasterTurn } from './response';
 
 const start = createInitialGameState();
-const accepted = applyAction(start, { type: 'accept_quest' }, createScriptedRng([])).state;
+const accepted = applyAction(
+  start,
+  { type: 'accept_quest', questId: 'lost_amulet' },
+  createScriptedRng([]),
+).state;
 
 function answer(patch: Partial<GameMasterResponse>): GameMasterResponse {
   return {
@@ -41,7 +45,14 @@ describe('gameMasterTurn', () => {
       {
         // The ability and DC come from the engine, not from the model.
         label: 'Give me the amulet, please. (Charisma, DC 12)',
-        effect: { type: 'action', action: { type: 'persuade_goblin' } },
+        effect: {
+          type: 'action',
+          action: {
+            type: 'attempt_approach',
+            questId: 'lost_amulet',
+            approachId: 'persuade_goblin',
+          },
+        },
       },
       { label: 'I am going.', effect: { type: 'close' } },
     ]);

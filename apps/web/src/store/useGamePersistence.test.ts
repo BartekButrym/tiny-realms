@@ -44,7 +44,7 @@ describe('saving the adventure', () => {
   });
 
   it('drops the save when the hero falls', () => {
-    writeSave(toSavedGame(looted, { x: 0, z: 0, facing: 0 }, false, START_REGIONS));
+    writeSave(toSavedGame(looted, { x: 0, z: 0, facing: 0 }, false, START_REGIONS, 'lost_amulet'));
     renderHook(() => useGamePersistence());
     const fallen = {
       ...looted,
@@ -64,12 +64,14 @@ describe('saving the adventure', () => {
 
 describe('the title screen with a saved adventure', () => {
   const saved = fromSavedGame(
-    toSavedGame(looted, { x: -2, z: -3, facing: 0.5 }, false, START_REGIONS),
+    toSavedGame(looted, { x: -2, z: -3, facing: 0.5 }, false, START_REGIONS, 'lost_amulet'),
   );
 
   beforeEach(() => {
     localStorage.clear();
-    writeSave(toSavedGame(looted, { x: -2, z: -3, facing: 0.5 }, false, START_REGIONS));
+    writeSave(
+      toSavedGame(looted, { x: -2, z: -3, facing: 0.5 }, false, START_REGIONS, 'lost_amulet'),
+    );
     useGameStore.setState({ ...initialState, started: false, savedGame: saved }, true);
   });
 
@@ -93,7 +95,7 @@ describe('the title screen with a saved adventure', () => {
   it('puts a hero saved where a building stands now on free ground beside it', () => {
     // In the middle of the inn; before Birchford was built, this was a meadow.
     const inside = { x: 29.6, z: 16.2, facing: 0 };
-    const old = fromSavedGame(toSavedGame(looted, inside, false, START_REGIONS));
+    const old = fromSavedGame(toSavedGame(looted, inside, false, START_REGIONS, 'lost_amulet'));
     useGameStore.setState({ ...initialState, started: false, savedGame: old }, true);
     game().continueAdventure();
     const { position } = game().player;

@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest';
+import { QUESTS } from '../quest/definitions';
+import { questState, questStatus } from '../quest/progress';
+import { TEST_QUESTS } from '../quest/testQuests';
+import { createScriptedRng, rngForRolls, type ScriptedRoll } from '../rng/rng';
+import { applyAction, restoreGameState } from './applyAction';
+import { actionRejection } from './availability';
+import { createInitialGameState } from './state';
+import type { GameAction, GameState } from './types';
+
+const d20 = (value: number): ScriptedRoll => ({ sides: 20, value });
+const d6 = (value: number): ScriptedRoll => ({ sides: 6, value });
+
+describe('quests from data', () => {
+  const fresh = createInitialGameState(undefined, TEST_QUESTS);
+  const act = (state: GameState, action: GameAction, rolls: readonly ScriptedRoll[] = []) =>
+    applyAction(state, action, rngForRolls(rolls), TEST_QUESTS);
+  const accept = (questId: string): GameAction => ({ type: 'accept_quest', questId });
+  const turnIn = (questId: string): GameAction => ({ type: 'turn_in_quest', questId });
+  const talk = (characterId: string): GameAction => ({ type: 'talk_to', characterId });
+  const force: GameAction = { type: 'attempt_approach', questId: 'gate', approachId: 'force' };
+  const refusal = (state: GameState, action: GameAction) =>
+    actionRejection(state, action, TEST_QUESTS);
+  const withHerbs = (state: GameState, quantity: number): GameState =>
+    restoreGameState(
+      { ...state, player: { ...state.player, inventory: [{ id: 'herbs', quantity }] } },
+      TEST_QUESTS,
+    );
+
+  /** The errand from the first talk to the reward. */
+  function finishErrand(from: GameState): GameState {
+    let state = act(from, accept('errand')).state;
+    state = withHerbs(state, 5);
+    state = act(state, { type: 'reach_place', placeId: 'mill' }).state;
+    state = act(state, talk('baker')).state;
+    return act(state, turnIn('errand')).state;
+  }
+
+  it('learns of a quest from its giver', () => {
+    expect(questState(fresh, 'errand').known).toBe(false);
+    const heard = act(fresh, talk('miller'));
+    expect(questState(heard.state, 'errand').known).toBe(true);
+    expect(heard.events).toEqual([{ type: 'talked_to', characterId: 'miller' }]);
+    // Hearing it again changes nothing at all.
+    expect(act(heard.state, talk('miller')).state).toBe(heard.state);
+  });
+
+  it('goes through the objectives in order and pays at the end', () => {
+    const accepted = act(fresh, accept('errand'));
+    expect(accepted.events).toEqual([
+      { type: 'quest_status_changed', questId: 'errand', from: 'available', to: 'active' },
+    ]);
+    expect(refusal(accepted.state, turnIn('errand'))).toBe('quest_not_finished');
+
+    const gathered = withHerbs(accepted.state, 5);
+    // The baker comes after the mill.
+    const early = act(gathered, talk('baker')).state;
+    expect(questState(early, 'errand').progress).toEqual({ herbs: 3, mill: 0, baker: 0 });
+    const there = act(early, { type: 'reach_place', placeId: 'mill' });
+    expect(there.events.at(-1)).toMatchObject({
+      type: 'quest_objective_progressed',
+      objectiveId: 'mill',
+      current: 1,
+      required: 1,
+    });
+    const ready = act(there.state, talk('baker')).state;
+    expect(questStatus(ready, 'errand')).toBe('ready_to_turn_in');
+
+    const done = act(ready, turnIn('errand'));
+    expect(done.events).toEqual([
+      { type: 'item_removed', itemId: 'herbs', quantity: 3 },
+      {
+        type: 'quest_status_changed',
+        questId: 'errand',
+        from: 'ready_to_turn_in',
+        to: 'completed',
+      },
+      { type: 'coins_added', amount: 4 },
+      { type: 'flag_set', flag: 'mill_runs' },
+      { type: 'quest_status_changed', questId: 'gate', from: 'locked', to: 'available' },
+    ]);
+    expect(done.state.player).toMatchObject({
+      coins: 4,
+      inventory: [{ id: 'herbs', quantity: 2 }],
+    });
+    expect(done.state.flags).toEqual(['mill_runs']);
+    expect(questState(done.state, 'errand').progress).toEqual({ herbs: 3, mill: 1, baker: 1 });
+    expect(refusal(done.state, turnIn('errand'))).toBe('quest_already_completed');
+    expect(refusal(done.state, accept('errand'))).toBe('quest_already_started');
+  });
+
+  it('keeps a locked quest closed until its prerequisite is completed', () => {
+    expect(refusal(fresh, accept('gate'))).toBe('quest_locked');
+    expect(refusal(fresh, force)).toBe('quest_locked');
+    expect(refusal(fresh, turnIn('gate'))).toBe('quest_not_started');
+    expect(refusal(finishErrand(fresh), accept('gate'))).toBeNull();
+  });
+
+  it('records the approach that worked, and only that one', () => {
+    const open = act(finishErrand(fresh), accept('gate')).state;
+    const failed = act(open, force, [d20(3)]).state;
+    expect(questState(failed, 'gate').approach).toBeNull();
+    const forced = act(failed, force, [d20(12)]);
+    expect(forced.events.map((event) => event.type)).toEqual([
+      'ability_check',
+      'flag_set',
+      'quest_objective_progressed',
+    ]);
+    expect(questState(forced.state, 'gate')).toMatchObject({
+      approach: 'force',
+      progress: { goblin: 0, open: 1 },
+    });
+    expect(refusal(forced.state, force)).toBe('approach_already_used');
+  });
+
+  it('counts an enemy defeated before the quest was given', () => {
+    let state = act(fresh, { type: 'start_combat' }).state;
+    state = act(state, { type: 'attack' }, [d20(20), d6(6), d6(6)]).state;
+    state = act(finishErrand(state), accept('gate')).state;
+    expect(questState(state, 'gate').progress.goblin).toBe(1);
+    expect(questStatus(act(state, force, [d20(15)]).state, 'gate')).toBe('ready_to_turn_in');
+  });
+
+  it('refuses a quest whose items are gone, whatever its status says', () => {
+    const broken: GameState = {
+      ...fresh,
+      quests: {
+        ...fresh.quests,
+        errand: { ...questState(fresh, 'errand'), status: 'ready_to_turn_in' },
+      },
+    };
+    expect(refusal(broken, turnIn('errand'))).toBe('quest_not_finished');
+    // Loading puts such a state right.
+    expect(questStatus(restoreGameState(broken, TEST_QUESTS), 'errand')).toBe('active');
+  });
+});
+
+describe('the approach to the lost amulet', () => {
+  const start = createInitialGameState();
+  const act = (state: GameState, action: GameAction, rolls: readonly ScriptedRoll[] = []) =>
+    applyAction(state, action, rngForRolls(rolls)).state;
+  const attempt = (approachId: string): GameAction => ({
+    type: 'attempt_approach',
+    questId: 'lost_amulet',
+    approachId,
+  });
+  const approach = (state: GameState) => questState(state, 'lost_amulet').approach;
+  const beatGoblin = (state: GameState) =>
+    act(act(state, { type: 'start_combat' }), { type: 'attack' }, [d20(20), d6(6), d6(6)]);
+
+  it('is the one that brought the amulet, also before the quest is accepted', () => {
+    expect(approach(act(start, attempt('persuade_goblin'), [d20(15)]))).toBe('persuade_goblin');
+    expect(approach(act(start, attempt('steal_amulet'), [d20(15)]))).toBe('steal_amulet');
+    expect(approach(beatGoblin(start))).toBe('fight_goblin');
+  });
+
+  it('stays the same when the goblin falls after a theft', () => {
+    const state = beatGoblin(act(start, attempt('steal_amulet'), [d20(15)]));
+    expect(state.goblin.alive).toBe(false);
+    expect(approach(state)).toBe('steal_amulet');
+  });
+});
+
+describe('QUESTS', () => {
+  it('is consistent: ids, prerequisites, objectives and approaches', () => {
+    for (const [id, quest] of Object.entries(QUESTS)) {
+      expect(quest.id).toBe(id);
+      for (const needed of quest.prerequisites) expect(QUESTS[needed], needed).toBeDefined();
+      for (const list of [quest.objectives, quest.approaches]) {
+        expect(new Set(list.map((entry) => entry.id)).size).toBe(list.length);
+      }
+    }
+  });
+
+  it('rolls nothing for the actions without dice', () => {
+    const { state } = applyAction(
+      createInitialGameState(),
+      { type: 'accept_quest', questId: 'lost_amulet' },
+      createScriptedRng([]),
+    );
+    expect(questStatus(state, 'lost_amulet')).toBe('active');
+  });
+});

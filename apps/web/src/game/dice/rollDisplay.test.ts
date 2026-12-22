@@ -102,7 +102,7 @@ describe('rollsFromEvents', () => {
   it('skips events without dice', () => {
     const events: GameEvent[] = [
       { type: 'coins_added', amount: 5 },
-      { type: 'quest_status_changed', from: 'not_started', to: 'active' },
+      { type: 'quest_status_changed', questId: 'lost_amulet', from: 'available', to: 'active' },
     ];
     expect(rollsFromEvents(events)).toEqual([]);
     expect(events.some(isRollEvent)).toBe(false);

@@ -3,6 +3,7 @@ import type { GameMasterResponse } from '@tiny-realms/shared';
 import { actionLabel } from '../dialogue/conversations';
 import type { DialogueChoice, DialogueLine } from '../dialogue/dialogue';
 import { ABILITY_NAMES } from '../text/labels';
+import { engineAction } from './request';
 
 /** What one Game Master answer becomes in the dialogue. */
 export type GameMasterTurn = {
@@ -24,8 +25,8 @@ export function gameMasterTurn(response: GameMasterResponse, state: GameState): 
   ];
 
   const proposed = response.proposedCheck;
-  if (proposed && isActionAllowed(state, { type: proposed.action })) {
-    const check = actionCheck({ type: proposed.action });
+  if (proposed && isActionAllowed(state, engineAction(proposed.action))) {
+    const check = actionCheck(engineAction(proposed.action));
     if (check) {
       lines.push({
         speaker: 'narrator',
@@ -45,7 +46,7 @@ export function gameMasterTurn(response: GameMasterResponse, state: GameState): 
         choices.push({ label: option.label, effect: { type: 'talk', message: option.label } });
         break;
       default: {
-        const action = { type: option.action };
+        const action = engineAction(option.action);
         if (isActionAllowed(state, action)) {
           choices.push({
             label: actionLabel(option.label, action),

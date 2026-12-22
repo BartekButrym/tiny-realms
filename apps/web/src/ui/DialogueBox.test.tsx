@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { questStatus } from '@tiny-realms/engine';
 import { conversationFor } from '../game/dialogue/conversations';
 import { startDialogue } from '../game/dialogue/dialogue';
 import type { InteractableId } from '../game/interactables';
@@ -82,7 +83,7 @@ describe('DialogueBox', () => {
       fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     }
     fireEvent.click(screen.getByRole('button', { name: /I will help you/ }));
-    expect(useGameStore.getState().rules.quest.status).toBe('active');
+    expect(questStatus(useGameStore.getState().rules, 'lost_amulet')).toBe('active');
     expect(screen.getByRole('dialog')).toHaveTextContent('Quest "The Lost Amulet"');
   });
 

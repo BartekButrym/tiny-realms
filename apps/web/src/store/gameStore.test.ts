@@ -5,6 +5,7 @@ import {
   facingFromDirection,
   rngForRolls,
   type ScriptedRoll,
+  questStatus,
 } from '@tiny-realms/engine';
 import { combatChoices } from '../game/combat/combatView';
 import { conversationFor } from '../game/dialogue/conversations';
@@ -93,7 +94,7 @@ describe('useGameStore', () => {
     expect(player.position).toEqual(PLAYER_SPAWN);
     expect(player.moving).toBe(false);
     expect(rules.player.hp).toEqual({ current: 20, max: 20 });
-    expect(rules.quest.status).toBe('not_started');
+    expect(questStatus(rules, 'lost_amulet')).toBe('available');
   });
 
   it('moves the hero through the engine at the configured speed', () => {
@@ -183,7 +184,7 @@ describe('useGameStore interactions', () => {
     expect(game().dialogue?.lineIndex).toBe(lineCount - 1);
     choose('Maybe later');
     expect(game().dialogue).toBeNull();
-    expect(game().rules.quest.status).toBe('not_started');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('available');
   });
 
   it('closes the dialogue at any line', () => {
@@ -238,7 +239,7 @@ describe('useGameStore with the engine', () => {
   it('path 1: persuasion, then the ranger takes the amulet back', () => {
     talkTo('ranger');
     choose('I will help you');
-    expect(game().rules.quest.status).toBe('active');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('active');
     game().closeDialogue();
 
     talkTo('goblin');
@@ -257,13 +258,13 @@ describe('useGameStore with the engine', () => {
     expect(game().eventLog.map((entry) => entry.text)).toContain(
       'Persuasion (Charisma): d20 15 +1 = 16 against DC 12 — success',
     );
-    expect(game().rules.quest.status).toBe('amulet_found');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('ready_to_turn_in');
     expect(game().rules.goblin.alive).toBe(true);
     game().closeDialogue();
 
     talkTo('ranger');
     choose('Here is your amulet');
-    expect(game().rules.quest.status).toBe('completed');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('completed');
     expect(game().rules.player.coins).toBe(10);
     expect(game().eventLog.map((entry) => entry.text)).toContain(
       `Quest "The Lost Amulet": Completed: the ranger has the amulet back.`,
@@ -465,7 +466,7 @@ describe('useGameStore dice panel', () => {
     choose('I will help you');
     expect(game().pendingRolls).toEqual([]);
     expect(game().shownEvents?.events).toEqual([
-      { type: 'quest_status_changed', from: 'not_started', to: 'active' },
+      { type: 'quest_status_changed', questId: 'lost_amulet', from: 'available', to: 'active' },
     ]);
   });
 });

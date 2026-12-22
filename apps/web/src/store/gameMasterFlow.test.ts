@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createActorMovement, rngForRolls } from '@tiny-realms/engine';
+import { createActorMovement, rngForRolls, questStatus } from '@tiny-realms/engine';
 import type { GameMasterResponse, GameMasterTurnRequest } from '@tiny-realms/shared';
 import type { GameMasterClient } from '../api/gameMaster';
 import { conversationFor } from '../game/dialogue/conversations';
 import { VILLAGERS, getInteractable, type InteractableId } from '../game/interactables';
 import { GAME_MASTER_CLIENT_TIMEOUT_MS, GAME_MASTER_WAITING_TEXT, useGameStore } from './gameStore';
+import { withAmuletQuest } from '../test/quests';
 
 const initialState = useGameStore.getState();
 const game = () => useGameStore.getState();
@@ -112,7 +113,7 @@ describe('conversations with the AI Game Master', () => {
     talkTo('ranger');
     await gm.calls[0]?.answer(aiAnswer());
     pick('I will find');
-    expect(game().rules.quest.status).toBe('active');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('active');
     // The outcome is read out while the Game Master answers the reply.
     expect(text()).toEqual([
       `Quest "The Lost Amulet": Find the ranger's amulet in the old ruins.`,
@@ -139,7 +140,7 @@ describe('conversations with the AI Game Master', () => {
     talkTo('ranger');
     await gm.calls[0]?.answer(aiAnswer());
     pick('How can');
-    expect(game().rules.quest.status).toBe('not_started');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('available');
     expect(gm.calls[1]?.request.trigger).toEqual({
       type: 'talk',
       playerMessage: 'How can I help?',
@@ -148,7 +149,7 @@ describe('conversations with the AI Game Master', () => {
 
   it('passes the rolled check to the Game Master for the consequences', async () => {
     useGameStore.setState({
-      rules: { ...game().rules, quest: { ...game().rules.quest, status: 'active' } },
+      rules: withAmuletQuest(game().rules, { status: 'active' }),
     });
     talkTo('goblin');
     await gm.calls[0]?.answer(
@@ -164,7 +165,7 @@ describe('conversations with the AI Game Master', () => {
     expect(labels()[0]).toBe('Let us talk. (Charisma, DC 12)');
     useGameStore.setState({ rng: rngForRolls([{ sides: 20, value: 15 }]) });
     pick('Let us talk');
-    expect(game().rules.quest.status).toBe('amulet_found');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('ready_to_turn_in');
     expect(gm.calls[1]?.request.trigger).toEqual({
       type: 'check_result',
       check: {

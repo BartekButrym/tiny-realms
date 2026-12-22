@@ -34,7 +34,12 @@ describe('eventSounds', () => {
         { type: 'chest_opened', loot: { kind: 'coins', amount: 5 } },
         { type: 'coins_added', amount: 5 },
         { type: 'item_added', itemId: 'ranger_amulet', quantity: 1 },
-        { type: 'quest_status_changed', from: 'active', to: 'amulet_found' },
+        {
+          type: 'quest_status_changed',
+          questId: 'lost_amulet',
+          from: 'active',
+          to: 'ready_to_turn_in',
+        },
         { type: 'combat_started', reason: 'player_attack' },
       ]),
     ).toEqual(['chestOpen', 'coins', 'pickupAmulet', 'questUpdate', 'drawWeapon']);
@@ -43,7 +48,12 @@ describe('eventSounds', () => {
   it('celebrates the end of the quest and the fallen goblin', () => {
     expect(
       eventSounds([
-        { type: 'quest_status_changed', from: 'amulet_found', to: 'completed' },
+        {
+          type: 'quest_status_changed',
+          questId: 'lost_amulet',
+          from: 'ready_to_turn_in',
+          to: 'completed',
+        },
         { type: 'combat_ended', outcome: 'victory' },
       ]),
     ).toEqual(['questComplete', 'goblinDie']);

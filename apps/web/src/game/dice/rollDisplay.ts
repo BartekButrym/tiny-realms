@@ -5,7 +5,7 @@ import type {
   GameEvent,
   Modifier,
 } from '@tiny-realms/engine';
-import { ABILITY_NAMES } from '../text/labels';
+import { ABILITY_NAMES, checkName } from '../text/labels';
 
 /**
  * What the dice panel shows for one roll (GDD 11.1): what is rolled and against what, the dice,
@@ -60,12 +60,6 @@ const ATTACK_VERDICT: Readonly<
   miss: { verdict: 'Miss', tone: 'failure' },
   critical_miss: { verdict: 'Critical miss!', tone: 'critical-failure' },
 };
-
-const CHECK_TITLES = {
-  persuade_goblin: 'Persuasion',
-  steal_amulet: 'Theft',
-  flee: 'Escape',
-} as const;
 
 function damageRoll(title: string, damage: DamageResult, verdict: string): RollDisplay {
   return {
@@ -140,7 +134,7 @@ export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
         const { check } = event;
         return [
           {
-            title: CHECK_TITLES[event.purpose],
+            title: checkName(event.purpose),
             stake: `${ABILITY_NAMES[check.ability]}, DC ${check.target}`,
             die: 'd20',
             dice: [check.natural],

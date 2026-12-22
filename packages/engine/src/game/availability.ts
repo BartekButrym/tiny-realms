@@ -1,38 +1,72 @@
 import { hasItem } from '../inventory/inventory';
 import { isWounded } from '../hp/hp';
-import { questCompletionBlockers } from '../quest/quest';
-import type { Ability } from '../stats/stats';
-import { PERSUADE_GOBLIN_DC, STEAL_AMULET_DC } from './config';
+import { QUESTS } from '../quest/definitions';
+import { checkApproach, questDefinition, questState } from '../quest/progress';
+import type { ActionCheck, ApproachRequirement, QuestCatalog } from '../quest/types';
 import { isGameOver } from './state';
 import type { GameAction, GameActionType, GameState, RejectionReason } from './types';
 
 /** Actions allowed while fighting; everything else waits until the fight is over. */
 export const COMBAT_ACTIONS: ReadonlySet<GameActionType> = new Set(['attack', 'flee']);
 
-/** The ability check an action is resolved by, as the UI and the Game Master show it. */
-export type ActionCheck = { readonly ability: Ability; readonly difficultyClass: number };
-
-/** Actions decided by a d20 ability check, with the ability and the DC the rules use. */
-export const ACTION_CHECKS = {
-  persuade_goblin: { ability: 'charisma', difficultyClass: PERSUADE_GOBLIN_DC },
-  steal_amulet: { ability: 'dexterity', difficultyClass: STEAL_AMULET_DC },
-} as const satisfies Partial<Record<GameActionType, ActionCheck>>;
-
 /** The check `action` is resolved by, or null when it needs no ability check. */
-export function actionCheck(action: GameAction): ActionCheck | null {
-  switch (action.type) {
-    case 'persuade_goblin':
-    case 'steal_amulet':
-      return ACTION_CHECKS[action.type];
-    default:
-      return null;
+export function actionCheck(action: GameAction, quests: QuestCatalog = QUESTS): ActionCheck | null {
+  if (action.type !== 'attempt_approach') return null;
+  return checkApproach(questDefinition(quests, action.questId), action.approachId).check;
+}
+
+function requirementRejection(
+  state: GameState,
+  requirement: ApproachRequirement,
+): RejectionReason | null {
+  switch (requirement) {
+    case 'goblin_holds_amulet':
+      if (!state.goblin.alive) return 'goblin_defeated';
+      return state.goblin.hasAmulet ? null : 'goblin_has_no_amulet';
+    case 'goblin_not_hostile':
+      return state.goblin.disposition === 'hostile' ? 'goblin_hostile' : null;
   }
 }
 
-function goblinRejection(state: GameState): RejectionReason | null {
-  if (!state.goblin.alive) return 'goblin_defeated';
-  if (!state.goblin.hasAmulet) return 'goblin_has_no_amulet';
-  return null;
+function approachRejection(
+  state: GameState,
+  action: Extract<GameAction, { type: 'attempt_approach' }>,
+  quests: QuestCatalog,
+): RejectionReason | null {
+  const approach = checkApproach(questDefinition(quests, action.questId), action.approachId);
+  const quest = questState(state, action.questId);
+  if (quest.status === 'locked') return 'quest_locked';
+  for (const requirement of approach.requires) {
+    const reason = requirementRejection(state, requirement);
+    if (reason !== null) return reason;
+  }
+  if (quest.status === 'completed') return 'quest_already_completed';
+  return quest.approach === null ? null : 'approach_already_used';
+}
+
+function turnInRejection(
+  state: GameState,
+  questId: string,
+  quests: QuestCatalog,
+): RejectionReason | null {
+  switch (questState(state, questId).status) {
+    case 'locked':
+    case 'available':
+      return 'quest_not_started';
+    case 'completed':
+      return 'quest_already_completed';
+    case 'active':
+      return 'quest_not_finished';
+    case 'ready_to_turn_in': {
+      // The status follows the inventory, but the items are what is handed over.
+      const held = questDefinition(quests, questId).objectives.every(
+        (objective) =>
+          objective.type !== 'have_item' ||
+          hasItem(state.player.inventory, objective.itemId, objective.quantity),
+      );
+      return held ? null : 'quest_not_finished';
+    }
+  }
 }
 
 /**
@@ -41,21 +75,33 @@ function goblinRejection(state: GameState): RejectionReason | null {
  * same checks; the only refusal it can add later is `inventory_full` for chest loot, which
  * depends on the roll.
  */
-export function actionRejection(state: GameState, action: GameAction): RejectionReason | null {
+export function actionRejection(
+  state: GameState,
+  action: GameAction,
+  quests: QuestCatalog = QUESTS,
+): RejectionReason | null {
   if (isGameOver(state)) return 'game_over';
   if (state.combat !== null && !COMBAT_ACTIONS.has(action.type)) return 'in_combat';
 
   switch (action.type) {
     case 'accept_quest':
-      return state.quest.status === 'not_started' ? null : 'quest_already_started';
+      switch (questState(state, action.questId).status) {
+        case 'locked':
+          return 'quest_locked';
+        case 'available':
+          return null;
+        default:
+          return 'quest_already_started';
+      }
+    case 'attempt_approach':
+      return approachRejection(state, action, quests);
+    case 'turn_in_quest':
+      return turnInRejection(state, action.questId, quests);
+    case 'talk_to':
+    case 'reach_place':
+      return null;
     case 'open_chest':
       return state.chest.opened ? 'chest_already_opened' : null;
-    case 'persuade_goblin':
-      return (
-        goblinRejection(state) ?? (state.goblin.disposition === 'hostile' ? 'goblin_hostile' : null)
-      );
-    case 'steal_amulet':
-      return goblinRejection(state);
     case 'start_combat':
       return state.goblin.alive ? null : 'goblin_defeated';
     case 'attack':
@@ -65,21 +111,14 @@ export function actionRejection(state: GameState, action: GameAction): Rejection
       if (!hasItem(state.player.inventory, action.itemId)) return 'missing_item';
       if (action.itemId !== 'health_potion') return 'item_not_usable';
       return isWounded(state.player.hp) ? null : 'full_health';
-    case 'return_amulet': {
-      const [blocker] = questCompletionBlockers({
-        status: state.quest.status,
-        hasAmulet: hasItem(state.player.inventory, 'ranger_amulet'),
-        // This action is only offered in the conversation with the ranger.
-        talkingToRanger: true,
-      });
-      if (blocker === undefined) return null;
-      if (blocker === 'quest_not_started' || blocker === 'quest_already_completed') return blocker;
-      return 'missing_amulet';
-    }
   }
 }
 
 /** Whether the rules allow `action` now (chest loot may still not fit, see `actionRejection`). */
-export function isActionAllowed(state: GameState, action: GameAction): boolean {
-  return actionRejection(state, action) === null;
+export function isActionAllowed(
+  state: GameState,
+  action: GameAction,
+  quests: QuestCatalog = QUESTS,
+): boolean {
+  return actionRejection(state, action, quests) === null;
 }

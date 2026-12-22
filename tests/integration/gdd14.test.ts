@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { questStatus } from '@tiny-realms/engine';
 import { createGameMasterClient } from '../../apps/web/src/api/gameMaster';
 import { screenShown, useGameStore } from '../../apps/web/src/store/gameStore';
 import {
@@ -70,7 +71,7 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
     await talkTo('ranger');
     expect(dialogueText()).toContain('A goblin from the ruins took my family amulet.');
     await choose('I will help you');
-    expect(game().rules.quest.status).toBe('active');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('active');
 
     await talkTo('goblin');
     // The proposal is the model's; the ability and the DC are the engine's.
@@ -100,7 +101,7 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
     expect(dialogueText()).toContain('Fine, fine! Take the trinket and go away!');
     expect(game().rules.goblin.disposition).toBe('friendly');
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
-    expect(game().rules.quest.status).toBe('amulet_found');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('ready_to_turn_in');
     expect(backend.modelCalls()).toBe(4);
   });
 });
@@ -141,7 +142,7 @@ describe('GDD 14: goblin → fight → amulet → back to the ranger', () => {
     expect(asked?.context.quest.status).toBe('amulet_found');
     expect(asked?.context.availableActions.map((a) => a.action)).toContain('return_amulet');
     await choose('Here is your amulet');
-    expect(game().rules.quest.status).toBe('completed');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('completed');
     expect(game().rules.player.inventory).toEqual([]);
     expect(game().rules.player.coins).toBeGreaterThan(0);
     expect(dialogueText()).toContain('I do not know how to thank you.');
@@ -170,7 +171,7 @@ describe('GDD 14: model failure → fallback → the adventure goes on', () => {
     expect(dialogueText()).toContain('Greetings, traveller');
     expect(choiceLabels()).toContain('I will help you find the amulet.');
     await choose('I will help you');
-    expect(game().rules.quest.status).toBe('active');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('active');
     expect(game().rules.player.coins).toBe(0);
     expect(game().dialogue?.lines.some((line) => line.ai)).toBe(false);
 
@@ -180,7 +181,7 @@ describe('GDD 14: model failure → fallback → the adventure goes on', () => {
 
     await talkTo('ranger');
     await choose('Here is your amulet');
-    expect(game().rules.quest.status).toBe('completed');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('completed');
     // The server asked the model each time and answered with the fallback.
     expect(backend.modelCalls()).toBe(backend.requests.length);
     expect(backend.requests.length).toBeGreaterThanOrEqual(5);
@@ -198,6 +199,6 @@ describe('GDD 14: model failure → fallback → the adventure goes on', () => {
     await choose('Try to persuade', [d20(20)]);
     await talkTo('ranger');
     await choose('Here is your amulet');
-    expect(game().rules.quest.status).toBe('completed');
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('completed');
   });
 });

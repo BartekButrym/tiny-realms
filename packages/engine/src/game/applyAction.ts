@@ -2,17 +2,27 @@ import { rollAbilityCheck } from '../checks/checks';
 import { resolveCombatRound, resolveDamage, type CombatOutcome } from '../combat/combat';
 import { rollDice } from '../dice/dice';
 import { heal } from '../hp/hp';
-import { addItem, hasItem, removeItem } from '../inventory/inventory';
+import { addItem, removeItem } from '../inventory/inventory';
 import type { ItemId } from '../inventory/items';
 import { CAMP_CHEST_LOOT, openChest } from '../loot/loot';
-import { nextQuestStatus, type QuestEvent } from '../quest/quest';
-import type { Rng } from '../rng/rng';
+import { QUESTS } from '../quest/definitions';
 import {
-  HEALTH_POTION_HEALING,
-  PERSUADE_GOBLIN_DC,
-  QUEST_REWARD_COINS,
-  STEAL_AMULET_DC,
-} from './config';
+  acceptedStatus,
+  checkApproach,
+  questDefinition,
+  questState,
+  settleQuests,
+} from '../quest/progress';
+import type {
+  ApproachEffect,
+  QuestCatalog,
+  QuestDefinition,
+  QuestId,
+  QuestState,
+  WorldFlag,
+} from '../quest/types';
+import type { Rng } from '../rng/rng';
+import { HEALTH_POTION_HEALING } from './config';
 import { actionRejection } from './availability';
 import { goblinCombatant, playerCombatant } from './state';
 import type {
@@ -38,13 +48,23 @@ function setDisposition(step: Step, to: GoblinDisposition): void {
   step.events.push({ type: 'goblin_disposition_changed', from, to });
 }
 
-function advanceQuest(step: Step, event: QuestEvent): void {
-  const from = step.state.quest.status;
-  const to = nextQuestStatus(from, event);
-  if (to === null) throw new Error(`Quest event ${event.type} is not allowed in status ${from}`);
-  if (to === from) return;
-  step.state = { ...step.state, quest: { ...step.state.quest, status: to } };
-  step.events.push({ type: 'quest_status_changed', from, to });
+function changeQuest(step: Step, questId: QuestId, patch: Partial<QuestState>): void {
+  const before = questState(step.state, questId);
+  const after = { ...before, ...patch };
+  step.state = { ...step.state, quests: { ...step.state.quests, [questId]: after } };
+  if (after.status === before.status) return;
+  step.events.push({
+    type: 'quest_status_changed',
+    questId,
+    from: before.status,
+    to: after.status,
+  });
+}
+
+function setFlag(step: Step, flag: WorldFlag): void {
+  if (step.state.flags.includes(flag)) return;
+  step.state = { ...step.state, flags: [...step.state.flags, flag] };
+  step.events.push({ type: 'flag_set', flag });
 }
 
 /** Adds an item that must fit (callers check capacity first). */
@@ -70,11 +90,10 @@ function giveCoins(step: Step, amount: number): void {
   step.events.push({ type: 'coins_added', amount });
 }
 
-/** The goblin no longer holds the amulet and the player does: moves the quest forward. */
-function transferAmuletToPlayer(step: Step): void {
+/** The amulet goes from the goblin to the hero. */
+function takeGoblinAmulet(step: Step): void {
   step.state = { ...step.state, goblin: { ...step.state.goblin, hasAmulet: false } };
   giveItem(step, 'ranger_amulet', 1);
-  advanceQuest(step, { type: 'amulet_obtained' });
 }
 
 function startCombat(step: Step, reason: CombatStartReason): void {
@@ -85,12 +104,12 @@ function startCombat(step: Step, reason: CombatStartReason): void {
 
 // The handlers below run only after `actionRejection` allowed the action.
 
-function acceptQuest(state: GameState): ActionResult {
+function acceptQuest(state: GameState, definition: QuestDefinition): ActionResult {
   const step: Step = { state, events: [] };
-  advanceQuest(step, {
-    type: 'accepted',
-    hasAmulet: hasItem(state.player.inventory, 'ranger_amulet'),
-  });
+  const { progress } = questState(state, definition.id);
+  // What was done before the hero agreed counts, so the quest may be ready at once.
+  const status = acceptedStatus(definition, progress);
+  changeQuest(step, definition.id, { status, known: true });
   return step;
 }
 
@@ -109,36 +128,41 @@ function openCampChest(state: GameState, action: GameAction, rng: Rng): ActionRe
   return step;
 }
 
-/**
- * Persuasion (CHA vs DC 12). Success: the goblin hands the amulet over and turns friendly.
- * Failure: it turns hostile and will not listen again. Critical failure: it also attacks.
- */
-function persuadeGoblin(state: GameState, rng: Rng): ActionResult {
-  const check = rollAbilityCheck(rng, state.player.stats, 'charisma', PERSUADE_GOBLIN_DC);
-  const step: Step = {
-    state,
-    events: [{ type: 'ability_check', purpose: 'persuade_goblin', check }],
-  };
-  if (check.success) {
-    setDisposition(step, 'friendly');
-    transferAmuletToPlayer(step);
-  } else if (check.outcome === 'critical_failure') {
-    startCombat(step, 'persuasion_backfired');
-  } else {
-    setDisposition(step, 'hostile');
+function applyEffect(step: Step, effect: ApproachEffect): void {
+  switch (effect.type) {
+    case 'goblin_disposition':
+      setDisposition(step, effect.to);
+      break;
+    case 'goblin_loses_amulet':
+      takeGoblinAmulet(step);
+      break;
+    case 'start_combat':
+      startCombat(step, effect.reason);
+      break;
+    case 'set_flag':
+      setFlag(step, effect.flag);
+      break;
   }
-  return step;
 }
 
-/**
- * Stealing (DEX vs DC 13). Success: the amulet changes hands unnoticed, the goblin's mood
- * stays as it was. Any failure: the goblin notices and attacks.
- */
-function stealAmulet(state: GameState, rng: Rng): ActionResult {
-  const check = rollAbilityCheck(rng, state.player.stats, 'dexterity', STEAL_AMULET_DC);
-  const step: Step = { state, events: [{ type: 'ability_check', purpose: 'steal_amulet', check }] };
-  if (check.success) transferAmuletToPlayer(step);
-  else startCombat(step, 'theft_noticed');
+/** One ability check; the definition of the approach says what each result leads to. */
+function attemptApproach(
+  state: GameState,
+  definition: QuestDefinition,
+  approachId: string,
+  rng: Rng,
+): ActionResult {
+  const approach = checkApproach(definition, approachId);
+  const { ability, difficultyClass } = approach.check;
+  const check = rollAbilityCheck(rng, state.player.stats, ability, difficultyClass);
+  const step: Step = { state, events: [{ type: 'ability_check', purpose: approachId, check }] };
+  if (check.success) changeQuest(step, definition.id, { approach: approachId });
+  const effects = check.success
+    ? approach.onSuccess
+    : check.outcome === 'critical_failure'
+      ? approach.onCriticalFailure
+      : approach.onFailure;
+  for (const effect of effects) applyEffect(step, effect);
   return step;
 }
 
@@ -148,13 +172,30 @@ function startCombatAction(state: GameState): ActionResult {
   return step;
 }
 
-function endCombat(step: Step, outcome: Exclude<CombatOutcome, 'ongoing'>): void {
+/** Beating an enemy is the approach of its quests, unless another one has worked before. */
+function recordCombatApproach(step: Step, enemyId: string, quests: QuestCatalog): void {
+  for (const definition of Object.values(quests)) {
+    const { status, approach } = questState(step.state, definition.id);
+    if (status === 'completed' || approach !== null) continue;
+    const way = definition.approaches.find(
+      (candidate) => candidate.type === 'combat' && candidate.enemyId === enemyId,
+    );
+    if (way) changeQuest(step, definition.id, { approach: way.id });
+  }
+}
+
+function endCombat(
+  step: Step,
+  outcome: Exclude<CombatOutcome, 'ongoing'>,
+  quests: QuestCatalog,
+): void {
   step.state = { ...step.state, combat: null };
   step.events.push({ type: 'combat_ended', outcome });
   if (outcome === 'victory') {
     step.state = { ...step.state, goblin: { ...step.state.goblin, alive: false } };
+    recordCombatApproach(step, 'goblin', quests);
     // The amulet drops from the defeated goblin straight into the player's bag.
-    if (step.state.goblin.hasAmulet) transferAmuletToPlayer(step);
+    if (step.state.goblin.hasAmulet) takeGoblinAmulet(step);
   } else if (outcome === 'defeat') {
     step.events.push({ type: 'player_defeated' });
   }
@@ -164,6 +205,7 @@ function combatRound(
   state: GameState,
   action: Extract<GameAction, { type: 'attack' | 'flee' }>,
   rng: Rng,
+  quests: QuestCatalog,
 ): ActionResult {
   const combat = state.combat;
   if (combat === null) throw new Error('A combat round needs a fight');
@@ -188,7 +230,7 @@ function combatRound(
         : { type: 'ability_check', purpose: 'flee', check: roundStep.check },
     ),
   };
-  if (round.outcome !== 'ongoing') endCombat(step, round.outcome);
+  if (round.outcome !== 'ongoing') endCombat(step, round.outcome, quests);
   return step;
 }
 
@@ -211,13 +253,68 @@ function useItem(
   return step;
 }
 
-/** Hand the amulet to the ranger: completes the quest and pays the reward (GDD 3.3). */
-function returnAmulet(state: GameState): ActionResult {
+/** Hands over what the quest asked for, completes it and pays the reward (GDD 3.3). */
+function turnInQuest(state: GameState, definition: QuestDefinition): ActionResult {
   const step: Step = { state, events: [] };
-  takeItem(step, 'ranger_amulet', 1);
-  advanceQuest(step, { type: 'amulet_returned' });
-  giveCoins(step, QUEST_REWARD_COINS);
+  for (const objective of definition.objectives) {
+    if (objective.type === 'have_item') takeItem(step, objective.itemId, objective.quantity);
+  }
+  changeQuest(step, definition.id, { status: 'completed' });
+  if (definition.rewards.coins > 0) giveCoins(step, definition.rewards.coins);
+  for (const flag of definition.setsFlags) setFlag(step, flag);
   return step;
+}
+
+function perform(
+  state: GameState,
+  action: GameAction,
+  rng: Rng,
+  quests: QuestCatalog,
+): ActionResult {
+  switch (action.type) {
+    case 'accept_quest':
+      return acceptQuest(state, questDefinition(quests, action.questId));
+    case 'attempt_approach':
+      return attemptApproach(
+        state,
+        questDefinition(quests, action.questId),
+        action.approachId,
+        rng,
+      );
+    case 'turn_in_quest':
+      return turnInQuest(state, questDefinition(quests, action.questId));
+    case 'talk_to':
+      return { state, events: [{ type: 'talked_to', characterId: action.characterId }] };
+    case 'reach_place':
+      return { state, events: [{ type: 'place_reached', placeId: action.placeId }] };
+    case 'open_chest':
+      return openCampChest(state, action, rng);
+    case 'start_combat':
+      return startCombatAction(state);
+    case 'attack':
+    case 'flee':
+      return combatRound(state, action, rng, quests);
+    case 'use_item':
+      return useItem(state, action, rng);
+  }
+}
+
+/** The quests follow what the action has led to; their news come after its own events. */
+function withQuestProgress(result: ActionResult, quests: QuestCatalog): ActionResult {
+  const { state, events } = result;
+  const settled = settleQuests(state, quests, {
+    inventory: state.player.inventory,
+    talkedTo: events.flatMap((event) => (event.type === 'talked_to' ? [event.characterId] : [])),
+    reached: events.flatMap((event) => (event.type === 'place_reached' ? [event.placeId] : [])),
+    // Until stage 13 every fight is with the goblin.
+    defeated: events.flatMap((event) =>
+      event.type === 'combat_ended' && event.outcome === 'victory' ? ['goblin'] : [],
+    ),
+  });
+  return {
+    state: settled.quests === state.quests ? state : { ...state, quests: settled.quests },
+    events: settled.events.length === 0 ? events : [...events, ...settled.events],
+  };
 }
 
 /**
@@ -225,29 +322,24 @@ function returnAmulet(state: GameState): ActionResult {
  *
  * Pure and deterministic: the same state, action and RNG sequence always give the same result.
  * The input state is never mutated. A disallowed action returns the state unchanged with a
- * single `action_rejected` event and consumes no randomness.
+ * single `action_rejected` event and consumes no randomness. The state has to be made with the
+ * same `quests`; only tests pass their own.
  */
-export function applyAction(state: GameState, action: GameAction, rng: Rng): ActionResult {
-  const rejection = actionRejection(state, action);
+export function applyAction(
+  state: GameState,
+  action: GameAction,
+  rng: Rng,
+  quests: QuestCatalog = QUESTS,
+): ActionResult {
+  const rejection = actionRejection(state, action, quests);
   if (rejection !== null) return reject(state, action, rejection);
+  return withQuestProgress(perform(state, action, rng, quests), quests);
+}
 
-  switch (action.type) {
-    case 'accept_quest':
-      return acceptQuest(state);
-    case 'open_chest':
-      return openCampChest(state, action, rng);
-    case 'persuade_goblin':
-      return persuadeGoblin(state, rng);
-    case 'steal_amulet':
-      return stealAmulet(state, rng);
-    case 'start_combat':
-      return startCombatAction(state);
-    case 'attack':
-    case 'flee':
-      return combatRound(state, action, rng);
-    case 'use_item':
-      return useItem(state, action, rng);
-    case 'return_amulet':
-      return returnAmulet(state);
-  }
+/**
+ * A state put together from a save, with its quests brought up to date: they follow the saved
+ * items, and quests that have become possible since then are open.
+ */
+export function restoreGameState(state: GameState, quests: QuestCatalog = QUESTS): GameState {
+  return withQuestProgress({ state, events: [] }, quests).state;
 }

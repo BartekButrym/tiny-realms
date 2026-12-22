@@ -1,20 +1,12 @@
 import type {
   AttackResult,
-  CheckPurpose,
   D20Result,
   DamageResult,
   GameEvent,
   RejectionReason,
 } from '@tiny-realms/engine';
-import {
-  ABILITY_NAMES,
-  ITEM_NAMES,
-  OUTCOME_NAMES,
-  QUEST_STATUS_TEXT,
-  QUEST_TITLE,
-  coinsLabel,
-  signed,
-} from './labels';
+import { ABILITY_NAMES, ITEM_NAMES, OUTCOME_NAMES, checkName, coinsLabel, signed } from './labels';
+import { questTexts } from '../quests/questTexts';
 
 /**
  * Turns engine events into English sentences for the dialogue and the event log. Rolls show the
@@ -22,20 +14,16 @@ import {
  * the text only describes what the engine already decided.
  */
 
-const CHECK_NAMES: Readonly<Record<CheckPurpose, string>> = {
-  persuade_goblin: 'Persuasion',
-  steal_amulet: 'Theft',
-  flee: 'Escape',
-};
-
 const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
   game_over: 'The adventure is over.',
   in_combat: 'Not now: you are in a fight!',
   not_in_combat: 'You are not fighting anyone.',
-  quest_already_started: 'You already promised to help the ranger.',
-  quest_not_started: 'The ranger has not asked for your help yet.',
-  quest_already_completed: 'The amulet is already back with the ranger.',
-  missing_amulet: 'You do not have the amulet.',
+  quest_locked: 'It is too early for that.',
+  quest_already_started: 'You already promised to help.',
+  quest_not_started: 'Nobody has asked for your help with that yet.',
+  quest_already_completed: 'That is already done.',
+  quest_not_finished: 'You are not done with that yet.',
+  approach_already_used: 'You have already found a way.',
   chest_already_opened: 'The chest is already empty.',
   inventory_full: 'That will not fit in your pack.',
   goblin_defeated: 'The goblin is defeated.',
@@ -83,6 +71,24 @@ function describeAttack(attack: AttackResult): string {
   return parts.join(' ');
 }
 
+function describeQuestStatus(
+  event: Extract<GameEvent, { type: 'quest_status_changed' }>,
+): string | null {
+  const { title, started, ready, completed } = questTexts(event.questId);
+  switch (event.to) {
+    case 'locked':
+    case 'available':
+      // The hero has to hear of it first.
+      return null;
+    case 'active':
+      return `Quest "${title}": ${started}`;
+    case 'ready_to_turn_in':
+      return `Quest "${title}": ${ready}`;
+    case 'completed':
+      return `Quest "${title}": ${completed}`;
+  }
+}
+
 /** One sentence per event, or null for events that need no text of their own. */
 export function describeEvent(event: GameEvent): string | null {
   switch (event.type) {
@@ -90,7 +96,7 @@ export function describeEvent(event: GameEvent): string | null {
       return REJECTION_TEXT[event.reason];
     case 'ability_check': {
       const { check } = event;
-      return `${CHECK_NAMES[event.purpose]} (${ABILITY_NAMES[check.ability]}): ${rollSum(check)} against DC ${check.target} — ${OUTCOME_NAMES[check.outcome]}`;
+      return `${checkName(event.purpose)} (${ABILITY_NAMES[check.ability]}): ${rollSum(check)} against DC ${check.target} — ${OUTCOME_NAMES[check.outcome]}`;
     }
     case 'attack':
       return describeAttack(event.attack);
@@ -123,7 +129,16 @@ export function describeEvent(event: GameEvent): string | null {
     case 'healed':
       return `You drink the potion: ${damageSum(event.roll)} HP. Health: ${event.hp.current}/${event.hp.max}.`;
     case 'quest_status_changed':
-      return `Quest "${QUEST_TITLE}": ${QUEST_STATUS_TEXT[event.to]}`;
+      return describeQuestStatus(event);
+    case 'quest_objective_progressed': {
+      const { title, objectives } = questTexts(event.questId);
+      const text = objectives[event.objectiveId]?.text ?? event.objectiveId;
+      return `Quest "${title}": ${text} (${event.current}/${event.required})`;
+    }
+    case 'talked_to':
+    case 'place_reached':
+    case 'flag_set':
+      return null;
     case 'player_defeated':
       return 'The adventure ends.';
   }

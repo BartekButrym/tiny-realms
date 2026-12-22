@@ -6,10 +6,24 @@ import {
   type Rng,
   type ScriptedRoll,
 } from '../rng/rng';
+import { questStatus } from '../quest/progress';
 import { applyAction } from './applyAction';
 import { QUEST_REWARD_COINS } from './config';
 import { createInitialGameState, isGameOver, isInCombat } from './state';
 import type { GameAction, GameEvent, GameState } from './types';
+
+const ACCEPT = { type: 'accept_quest', questId: 'lost_amulet' } as const;
+const PERSUADE = {
+  type: 'attempt_approach',
+  questId: 'lost_amulet',
+  approachId: 'persuade_goblin',
+} as const;
+const STEAL = {
+  type: 'attempt_approach',
+  questId: 'lost_amulet',
+  approachId: 'steal_amulet',
+} as const;
+const TURN_IN = { type: 'turn_in_quest', questId: 'lost_amulet' } as const;
 
 const d20 = (value: number): ScriptedRoll => ({ sides: 20, value });
 const d6 = (value: number): ScriptedRoll => ({ sides: 6, value });
@@ -38,7 +52,7 @@ function expectRejected(state: GameState, action: GameAction, reason: string): v
   expect(result.events).toEqual([{ type: 'action_rejected', action: action.type, reason }]);
 }
 
-const accepted = (): GameState => act(createInitialGameState(), { type: 'accept_quest' }).state;
+const accepted = (): GameState => act(createInitialGameState(), ACCEPT).state;
 
 function withState(patch: (state: GameState) => GameState): GameState {
   return patch(accepted());
@@ -61,7 +75,10 @@ describe('initial state', () => {
       hasAmulet: true,
       disposition: 'neutral',
     });
-    expect(state.quest).toEqual({ id: 'lost_amulet', status: 'not_started' });
+    expect(state.quests).toEqual({
+      lost_amulet: { status: 'available', known: true, progress: { amulet: 0 }, approach: null },
+    });
+    expect(state.flags).toEqual([]);
     expect(state.chest).toEqual({ opened: false });
     expect(isInCombat(state)).toBe(false);
     expect(isGameOver(state)).toBe(false);
@@ -70,12 +87,12 @@ describe('initial state', () => {
 
 describe('accept_quest', () => {
   it('starts the quest once', () => {
-    const result = act(createInitialGameState(), { type: 'accept_quest' });
-    expect(result.state.quest.status).toBe('active');
+    const result = act(createInitialGameState(), ACCEPT);
+    expect(questStatus(result.state, 'lost_amulet')).toBe('active');
     expect(result.events).toEqual([
-      { type: 'quest_status_changed', from: 'not_started', to: 'active' },
+      { type: 'quest_status_changed', questId: 'lost_amulet', from: 'available', to: 'active' },
     ]);
-    expectRejected(result.state, { type: 'accept_quest' }, 'quest_already_started');
+    expectRejected(result.state, ACCEPT, 'quest_already_started');
   });
 });
 
@@ -116,7 +133,7 @@ describe('open_chest', () => {
 describe('path 1: persuasion', () => {
   it('a successful Charisma check gets the amulet and the ranger takes it back', () => {
     // d20 11 + CHA 1 = 12 vs DC 12.
-    const persuaded = act(accepted(), { type: 'persuade_goblin' }, rngForRolls([d20(11)]));
+    const persuaded = act(accepted(), PERSUADE, rngForRolls([d20(11)]));
     expect(persuaded.events[0]).toMatchObject({
       type: 'ability_check',
       purpose: 'persuade_goblin',
@@ -134,32 +151,37 @@ describe('path 1: persuasion', () => {
       disposition: 'friendly',
     });
     expect(persuaded.state.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
-    expect(persuaded.state.quest.status).toBe('amulet_found');
+    expect(questStatus(persuaded.state, 'lost_amulet')).toBe('ready_to_turn_in');
 
-    const returned = act(persuaded.state, { type: 'return_amulet' });
-    expect(returned.state.quest.status).toBe('completed');
+    const returned = act(persuaded.state, TURN_IN);
+    expect(questStatus(returned.state, 'lost_amulet')).toBe('completed');
     expect(returned.state.player.inventory).toEqual([]);
     expect(returned.state.player.coins).toBe(QUEST_REWARD_COINS);
     expect(returned.events).toEqual([
       { type: 'item_removed', itemId: 'ranger_amulet', quantity: 1 },
-      { type: 'quest_status_changed', from: 'amulet_found', to: 'completed' },
+      {
+        type: 'quest_status_changed',
+        questId: 'lost_amulet',
+        from: 'ready_to_turn_in',
+        to: 'completed',
+      },
       { type: 'coins_added', amount: QUEST_REWARD_COINS },
     ]);
     // The goblin survives: its death is not a quest condition.
     expect(returned.state.goblin.alive).toBe(true);
-    expectRejected(returned.state, { type: 'return_amulet' }, 'quest_already_completed');
+    expectRejected(returned.state, TURN_IN, 'quest_already_completed');
   });
 
   it('a failed check makes the goblin hostile and deaf to further talk', () => {
-    const failed = act(accepted(), { type: 'persuade_goblin' }, rngForRolls([d20(10)]));
+    const failed = act(accepted(), PERSUADE, rngForRolls([d20(10)]));
     expect(failed.state.goblin.disposition).toBe('hostile');
     expect(failed.state.goblin.hasAmulet).toBe(true);
     expect(isInCombat(failed.state)).toBe(false);
-    expectRejected(failed.state, { type: 'persuade_goblin' }, 'goblin_hostile');
+    expectRejected(failed.state, PERSUADE, 'goblin_hostile');
   });
 
   it('a critical failure makes the goblin attack', () => {
-    const backfired = act(accepted(), { type: 'persuade_goblin' }, rngForRolls([d20(1)]));
+    const backfired = act(accepted(), PERSUADE, rngForRolls([d20(1)]));
     expect(backfired.events).toContainEqual({
       type: 'combat_started',
       reason: 'persuasion_backfired',
@@ -169,8 +191,8 @@ describe('path 1: persuasion', () => {
 
   it('a natural 20 succeeds even against a high DC', () => {
     const stats = { strength: 0, dexterity: 0, charisma: -5, constitution: 0 };
-    const start = act(createInitialGameState(stats), { type: 'accept_quest' }).state;
-    const result = act(start, { type: 'persuade_goblin' }, rngForRolls([d20(20)]));
+    const start = act(createInitialGameState(stats), ACCEPT).state;
+    const result = act(start, PERSUADE, rngForRolls([d20(20)]));
     expect(result.state.goblin.disposition).toBe('friendly');
   });
 });
@@ -178,24 +200,24 @@ describe('path 1: persuasion', () => {
 describe('path 2: stealing', () => {
   it('a successful Dexterity check takes the amulet unnoticed', () => {
     // d20 11 + DEX 2 = 13 vs DC 13.
-    const stolen = act(accepted(), { type: 'steal_amulet' }, rngForRolls([d20(11)]));
+    const stolen = act(accepted(), STEAL, rngForRolls([d20(11)]));
     expect(stolen.state.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
     expect(stolen.state.goblin).toMatchObject({ hasAmulet: false, disposition: 'neutral' });
-    expect(stolen.state.quest.status).toBe('amulet_found');
-    expect(act(stolen.state, { type: 'return_amulet' }).state.quest.status).toBe('completed');
+    expect(questStatus(stolen.state, 'lost_amulet')).toBe('ready_to_turn_in');
+    expect(questStatus(act(stolen.state, TURN_IN).state, 'lost_amulet')).toBe('completed');
   });
 
   it('a failed check starts a fight', () => {
-    const caught = act(accepted(), { type: 'steal_amulet' }, rngForRolls([d20(10)]));
+    const caught = act(accepted(), STEAL, rngForRolls([d20(10)]));
     expect(caught.events).toContainEqual({ type: 'combat_started', reason: 'theft_noticed' });
     expect(caught.state.goblin.disposition).toBe('hostile');
     expect(caught.state.player.inventory).toEqual([]);
   });
 
   it('cannot steal what the goblin no longer has', () => {
-    const stolen = act(accepted(), { type: 'steal_amulet' }, rngForRolls([d20(15)])).state;
-    expectRejected(stolen, { type: 'steal_amulet' }, 'goblin_has_no_amulet');
-    expectRejected(stolen, { type: 'persuade_goblin' }, 'goblin_has_no_amulet');
+    const stolen = act(accepted(), STEAL, rngForRolls([d20(15)])).state;
+    expectRejected(stolen, STEAL, 'goblin_has_no_amulet');
+    expectRejected(stolen, PERSUADE, 'goblin_has_no_amulet');
   });
 });
 
@@ -225,11 +247,11 @@ describe('path 3: combat', () => {
     expect(round.state.combat).toBeNull();
     expect(round.state.goblin).toMatchObject({ alive: false, hasAmulet: false });
     expect(round.state.goblin.hp.current).toBe(0);
-    expect(round.state.quest.status).toBe('amulet_found');
+    expect(questStatus(round.state, 'lost_amulet')).toBe('ready_to_turn_in');
 
     expectRejected(round.state, { type: 'start_combat' }, 'goblin_defeated');
-    expectRejected(round.state, { type: 'persuade_goblin' }, 'goblin_defeated');
-    expect(act(round.state, { type: 'return_amulet' }).state.quest.status).toBe('completed');
+    expectRejected(round.state, PERSUADE, 'goblin_defeated');
+    expect(questStatus(act(round.state, TURN_IN).state, 'lost_amulet')).toBe('completed');
   });
 
   it('a defeat ends the game', () => {
@@ -243,7 +265,7 @@ describe('path 3: combat', () => {
     ]);
     expect(isGameOver(result.state)).toBe(true);
     expect(result.state.combat).toBeNull();
-    expectRejected(result.state, { type: 'accept_quest' }, 'game_over');
+    expectRejected(result.state, ACCEPT, 'game_over');
     expectRejected(result.state, { type: 'attack' }, 'game_over');
   });
 
@@ -270,10 +292,10 @@ describe('path 3: combat', () => {
     const state = inCombat();
     for (const action of [
       { type: 'open_chest' },
-      { type: 'persuade_goblin' },
-      { type: 'steal_amulet' },
+      PERSUADE,
+      STEAL,
       { type: 'start_combat' },
-      { type: 'return_amulet' },
+      TURN_IN,
       { type: 'use_item', itemId: 'health_potion' },
     ] as const) {
       expectRejected(state, action, 'in_combat');
@@ -335,30 +357,30 @@ describe('use_item', () => {
   });
 });
 
-describe('return_amulet', () => {
+describe('turn_in_quest', () => {
   it('requires a started quest and the amulet', () => {
-    expectRejected(createInitialGameState(), { type: 'return_amulet' }, 'quest_not_started');
-    expectRejected(accepted(), { type: 'return_amulet' }, 'missing_amulet');
+    expectRejected(createInitialGameState(), TURN_IN, 'quest_not_started');
+    expectRejected(accepted(), TURN_IN, 'quest_not_finished');
   });
 
   it('works when the amulet was found before meeting the ranger', () => {
-    const early = act(createInitialGameState(), { type: 'steal_amulet' }, rngForRolls([d20(18)]));
-    expect(early.state.quest.status).toBe('not_started');
+    const early = act(createInitialGameState(), STEAL, rngForRolls([d20(18)]));
+    expect(questStatus(early.state, 'lost_amulet')).toBe('available');
     expect(early.events.some((event) => event.type === 'quest_status_changed')).toBe(false);
 
-    const accept = act(early.state, { type: 'accept_quest' });
-    expect(accept.state.quest.status).toBe('amulet_found');
-    expect(act(accept.state, { type: 'return_amulet' }).state.quest.status).toBe('completed');
+    const accept = act(early.state, ACCEPT);
+    expect(questStatus(accept.state, 'lost_amulet')).toBe('ready_to_turn_in');
+    expect(questStatus(act(accept.state, TURN_IN).state, 'lost_amulet')).toBe('completed');
   });
 });
 
 describe('determinism', () => {
   const script: GameAction[] = [
     { type: 'open_chest' },
-    { type: 'accept_quest' },
+    ACCEPT,
     { type: 'start_combat' },
     ...Array.from({ length: 12 }, (): GameAction => ({ type: 'attack' })),
-    { type: 'return_amulet' },
+    TURN_IN,
   ];
 
   function play(seed: number) {

@@ -31,7 +31,12 @@ export function eventSounds(events: readonly GameEvent[]): SoundId[] {
         sounds.push('potion');
         break;
       case 'quest_status_changed':
+        // A quest that opens is no news until the hero hears of it.
+        if (event.to === 'available') break;
         sounds.push(event.to === 'completed' ? 'questComplete' : 'questUpdate');
+        break;
+      case 'quest_objective_progressed':
+        sounds.push('questUpdate');
         break;
       case 'combat_started':
         sounds.push('drawWeapon');
