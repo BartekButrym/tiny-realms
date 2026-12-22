@@ -10,7 +10,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 8 Large world | done |
 | 9 Village and lake | done |
 | 10 Swamp, mountains and world map | done |
-| 11 Quest engine and journal | not started |
+| 11 Quest engine and journal | done |
 | 12 Levels | not started |
 | 13 Enemies and party-ready combat | not started |
 | 14 New quests | not started |
@@ -124,3 +124,28 @@ the bridge and the paths. The near walls of the canyon are low, as the camera lo
 - Stage 11: quest targets go on `MapPicture`. Stage 13: `ARENA` is free within 2.8 units of its middle.
 - Stage 14: the quest calls `setBridge('open')`; the bridge has to go into the save. Mira is trapped at
   `MIRA_SPOT` (`gloomfen.ts`), within talking distance.
+
+## Stage 11 — quest engine and journal
+
+**Status:** done, 2026-12-22.
+
+**Built:** quests as data with generic actions (`packages/engine/src/quest`), `lost_amulet` moved onto
+them, save version 2 with a migration, the journal on `J`, the tracked quest in the HUD and on the world
+map, the "Quest completed" notice, `FINAL_QUEST`. Architecture decisions 84–92.
+
+**Decisions:** the ending screen names the approach that won the amulet; killing the goblin after a
+theft no longer turns it into a fight. The texts of refused quest actions are general now; the game
+never offers such actions. The other texts, the DCs and the rewards are as before.
+
+**Known issues:** the notice and the `reach_place` objective are covered only by tests, as no quest uses
+them yet. A version 1 save, the journal and the map pin were
+tried in a browser by script; how they look has not been judged by eye.
+
+**Notes for the next stages:**
+
+- Stage 12: XP goes into `rewards`; the migration from version 2 grants it for a completed quest.
+- Stage 13: `start_combat`, `ApproachRequirement`, `ApproachEffect` and the `defeated` fact in
+  `applyAction.ts` still mean the goblin.
+- Stage 14: a new quest needs a definition, an entry in `QUESTS` and its texts. The store has to dispatch
+  `reach_place` when the hero arrives somewhere. A failed check does not close its approach by itself
+  (section 8.2): the goblin does it by turning hostile. Move `FINAL_QUEST` to `silent_mine`.

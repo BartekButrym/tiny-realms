@@ -198,7 +198,8 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | `Space` / `Enter` in a dialogue | next dialogue line |
 | `1`–`9` | choose a reply (or click it) |
 | `M` | open or close the world map |
-| `Esc` | close the dialogue (or the `×` button), or the world map |
+| `J` | open or close the quest journal |
+| `Esc` | close the dialogue (or the `×` button), the world map or the journal |
 
 The world is much larger than the forest: paths lead from the camp to Birchford, Mirror Lake and
 Gloomfen. In the village of Birchford you can talk to the elder, the innkeeper and the blacksmith, and
@@ -228,7 +229,10 @@ and a ring lights up under the object. The hero stands still during a dialogue.
   the name of the region the hero is in. `M` opens a large map; the hero stands still meanwhile.
 - Regions appear on both maps once you have been there. A banner shows the name on entering, and the
   save remembers them.
-- The HUD below it shows health, coins, the inventory, the quest log and the latest
+- `J` opens the quest journal: active, available (once the hero has heard of them) and completed quests,
+  with their objectives, where to go next and how they were done. A click or `1`–`9` picks the tracked
+  quest: the HUD shows its next step and `M` marks its target.
+- The HUD below it shows health, coins, the inventory, the tracked quest and the latest
   events. A healing potion can be drunk with its "Use" button, outside combat.
 - With the AI Game Master on, lines it wrote carry an "AI" badge. While it thinks, the dialogue
   shows "…", and `E` ("Skip") switches to the static conversation at once. Its options are only
@@ -239,7 +243,8 @@ and a ring lights up under the object. The hero stands still during a dialogue.
 
 Progress is saved automatically in the browser (localStorage). After a reload the title screen
 offers "Continue the adventure". "New adventure" deletes the save; you can also delete it by hand
-by removing the `tiny-realms.save` key in the browser's developer tools.
+by removing the `tiny-realms.save` key in the browser's developer tools. Saves from older versions of the
+game still load.
 
 ---
 
@@ -309,7 +314,7 @@ tiny-realms/
 │           └── routes/
 ├── packages/
 │   ├── engine/             # game rules — pure TypeScript, no React/Three/I/O:
-│   │                       #   movement, interactions, dice, checks, HP, combat, inventory, loot, quest
+│   │                       #   movement, interactions, dice, checks, HP, combat, inventory, loot, quests
 │   └── shared/             # the network contract: types and Zod schemas
 ├── tests/integration/      # GDD 14 integration tests: store → client → Fastify → GM (scripted model)
 ├── docs/                   # architecture, asset catalog and credits

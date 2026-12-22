@@ -120,8 +120,8 @@ on the fly, so there is no separate package build step.
     (`game/applyAction.ts`) does not mutate its input. A disallowed action returns the same state
     object and one `action_rejected` event with a reason, and uses no randomness. Wrong calls (e.g.
     negative damage, a face of 21 on a d20) throw, because they are programmer errors, not player
-    errors. The goblin action names (`persuade_goblin`, `steal_amulet`, `start_combat`) match the
-    GM allowlist of GDD 5.4.
+    errors. Quests are named by id in the actions; the ids of the goblin approaches
+    (`persuade_goblin`, `steal_amulet`) match the GM allowlist of GDD 5.4 (decision 88).
 23. **Events describe, they do not change.** A `GameEvent` (roll, attack, quest change, loot,
     healing…) carries the full roll results: the natural roll, modifiers, total and target. The UI
     animates dice from events, and the GM narrates them. The state is never rebuilt from events.
@@ -139,9 +139,9 @@ on the fly, so there is no separate package build step.
       Escape: the goblin keeps its wounds and its hostility. Defeat: game over. A simulation of
       10,000 fights: the hero wins about 96%, in 3.7 rounds on average;
     - in combat the only actions are attack and flee;
-    - quest: `not_started → active → amulet_found → completed`. An amulet taken before talking to
-      the ranger moves the quest straight to `amulet_found` once it is accepted. `return_amulet`
-      takes the amulet and pays 10 coins. The goblin does not have to die;
+    - quest (`quest/definitions/lostAmulet.ts`, decisions 84–87): an amulet taken before talking to
+      the ranger makes the quest `ready_to_turn_in` as soon as it is accepted. Turning it in takes the
+      amulet and pays 10 coins. The goblin does not have to die;
     - chest (opens once): with equal probability 2–5 coins, a potion or 1–3 herbs. A potion heals
       d6 + 2 outside combat.
 26. **The engine is wired into the game** (decisions 34–38).
@@ -198,8 +198,8 @@ on the fly, so there is no separate package build step.
     (`game/availability.ts`) returns a rejection reason or null and rolls nothing. The reducer uses
     it before every action, so the UI and the rules cannot drift apart. A test compares both
     answers for all actions in many states. The exception is `inventory_full` at the chest: it
-    depends on the rolled loot, so it is known only after the roll. `ACTION_CHECKS` and
-    `actionCheck` give the ability and DC of an action's check. The UI labels use them, and so does
+    depends on the rolled loot, so it is known only after the roll. `actionCheck` gives the
+    ability and DC of an action's check, read from the quest definition. The UI labels use them, and so does
     the GM context.
 35. **The store as an adapter.** `useGameStore` holds `rules: GameState` and an injected `rng`
     (`createSeededRng`, seeded at page load; `rngForRolls` in tests). The state changes only through
@@ -321,16 +321,16 @@ on the fly, so there is no separate package build step.
 56. **The chest lid reads `shownRules`.** It opens once, when the player sees the loot; in every
     other case (restart, a loaded save) it is shown open or closed at once.
 57. **Screens (GDD 12, stage 6).** `screenShown` in the store works out the screen: the title before
-    the start, and the summary after the quest is completed, once the conversation with the ranger
+    the start, and the summary after the final quest (`FINAL_QUEST`) is completed, once the conversation with the ranger
     is closed. On a screen the hero stands still and the keys work as in a dialogue (E, digits,
     Esc). The summary is computed from the engine state (`game/screens/screens.ts`): how the amulet
-    was won back follows from the goblin's fate. "Stay in the forest" hides the summary for good,
+    was won back is the approach the quest recorded (until stage 11: the goblin's fate). "Stay in the forest" hides the summary for good,
     and "New adventure" and the restart after a defeat go straight back to the forest, without the
     title screen.
 58. **Saves in localStorage (`tiny-realms.save`).** Only the changing parts of the rules state, the
     hero's position and whether the summary was closed are saved. Stats, max HP and loot tables
     always come from the engine. Reading goes through Zod and the engine limits (HP, item
-    quantities, save version). A bad save is skipped and the game starts fresh. A dialogue or a roll
+    quantities, quests, save version). Older versions are migrated first (decision 89). A bad save is skipped and the game starts fresh. A dialogue or a roll
     in progress is not saved. The `useGamePersistence` hook only listens to the store: it saves
     after every rules change, at the start and when the summary closes, and when the tab is hidden
     (the current position). A fallen hero deletes the save, so a reload does not undo the defeat.
@@ -460,6 +460,43 @@ on the fly, so there is no separate package build step.
 83. **Paths inside regions are separate.** `mainPathDistance` is what the vegetation generator reads,
     and must not change, or every tree in the world moves. New paths go to `innerPathDistance`, which
     only filters the result.
+
+## Quest engine and journal (expansion, stage 11)
+
+84. **Quests are data.** `quest/definitions` holds one typed `QuestDefinition` per quest: giver,
+    prerequisites, ordered objectives, approaches with their check, requirements and effects, rewards and
+    world flags. Effects and requirements are closed unions that `applyAction` and `availability` carry out;
+    until stage 13 they name the goblin, as the state does. `applyAction`, `actionRejection` and
+    `createInitialGameState` take the catalog as an optional last argument, only so that tests can bring
+    small quests of their own (`quest/testQuests.ts`). An unknown quest or approach throws.
+85. **Quest state.** `GameState.quests[id]` has the status (`locked → available → active →
+    ready_to_turn_in → completed`), `known`, the progress per objective and the approach that worked;
+    `GameState.flags` are the world flags. After every action the reducer passes its events and the
+    inventory to `settleQuests`, which moves the objectives and opens quests. Its events come after those
+    of the action. A step that also changes the status reports only the status, so the log has one line.
+86. **What counts when.** Items, flags and defeated enemies count at any time, also before the quest is
+    accepted: enemies never respawn, so ignoring an early win could make a quest impossible. Items count
+    back down when they are gone. Talks and places count only as the current objective of an active quest.
+    `have_item` objectives are handed over on turning in.
+87. **Approaches.** `attempt_approach` rolls the check. `approach` is the first one that worked, also from
+    before the quest was accepted, and it never changes: killing the goblin after a theft is still a theft.
+    A fight is started by `start_combat`; the victory records the `combat` approach.
+88. **The Game Master contract knows only the lost amulet.** `gameMaster/request.ts` maps the contract's
+    actions to engine actions (`engineAction`) and the quest status to the old names. The server and
+    `packages/shared` did not change.
+89. **Save version 2.** `save/migrations.ts` turns a save into the next version, step by step, and has
+    frozen schemas of the old versions that must not follow the engine. A quest missing from a save starts
+    fresh, so adding a quest needs no new version; an unknown quest, objective, approach or flag refuses
+    the save. `restoreGameState` then brings the quests up to date with the inventory. The fixtures in
+    `save/fixtures/savesV1.json` were written by the game before this stage; do not regenerate them.
+90. **Quest texts and places are in the web app** (`game/quests/questTexts.ts`), as the engine knows
+    neither. A test compares them with the definitions. `questView.ts` builds what the HUD, the journal
+    and the map show, always from `shownRules`, so nothing gives a roll away.
+91. **The tracked quest is a choice of the player**, not a rule: it lives in the store and in the save. It
+    moves to another accepted quest only when the tracked one is not under way.
+92. **Hearing of a quest.** Opening a conversation dispatches `talk_to`, before the lines are built. That
+    makes the giver's open quests `known`, and the journal shows only those. `knownFromStart` is for the
+    lost amulet, which the title screen tells about.
 
 ## Tools
 
