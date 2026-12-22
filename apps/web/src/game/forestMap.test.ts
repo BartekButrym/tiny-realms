@@ -8,7 +8,8 @@ import {
   type Vec2,
 } from '@tiny-realms/engine';
 import { PATH_POINTS, RUINS_SITE, clearingDistance } from '../scene/forest/layout';
-import { FOREST_COLLISION_MAP, FOREST_LAYOUT, PLAYER_SPAWN } from './forestMap';
+import { PLAYER_SPAWN } from './forestMap';
+import { WORLD_COLLISION_MAP, WORLD_VEGETATION } from './world/worldMap';
 
 const DT = 1 / 60;
 const { radius } = PLAYER_MOVEMENT;
@@ -20,22 +21,22 @@ function walkTo(actor: ActorMovement, target: Vec2, maxSeconds = 10): ActorMovem
     const dx = target.x - current.position.x;
     const dz = target.z - current.position.z;
     if (Math.hypot(dx, dz) < 0.05) break;
-    current = stepMovement(current, { x: dx, z: dz }, DT, FOREST_COLLISION_MAP, PLAYER_MOVEMENT);
+    current = stepMovement(current, { x: dx, z: dz }, DT, WORLD_COLLISION_MAP, PLAYER_MOVEMENT);
   }
   return current;
 }
 
-describe('Forgotten Forest collision map', () => {
+describe('Forgotten Forest on the collision map', () => {
   it('spawns the hero on the clearing, on free ground', () => {
     expect(clearingDistance(PLAYER_SPAWN)).toBeLessThan(0);
-    expect(isPositionFree(PLAYER_SPAWN, radius, FOREST_COLLISION_MAP)).toBe(true);
+    expect(isPositionFree(PLAYER_SPAWN, radius, WORLD_COLLISION_MAP)).toBe(true);
   });
 
   it('blocks movement at trees and rocks', () => {
-    const { obstacles } = FOREST_COLLISION_MAP;
+    const { obstacles } = WORLD_COLLISION_MAP;
     expect(obstacles.length).toBeGreaterThan(100);
     // Every rock inside the playable area has a collider.
-    const insideRocks = FOREST_LAYOUT.rocks.filter(
+    const insideRocks = WORLD_VEGETATION.rocks.filter(
       (r) => Math.max(Math.abs(r.x), Math.abs(r.z)) < 12,
     );
     for (const rock of insideRocks) {
@@ -45,7 +46,7 @@ describe('Forgotten Forest collision map', () => {
 
   it('keeps the whole path from the camp to the ruins walkable', () => {
     for (const point of PATH_POINTS) {
-      expect(isPositionFree(point, radius, FOREST_COLLISION_MAP), JSON.stringify(point)).toBe(true);
+      expect(isPositionFree(point, radius, WORLD_COLLISION_MAP), JSON.stringify(point)).toBe(true);
     }
   });
 
@@ -63,7 +64,7 @@ describe('Forgotten Forest collision map', () => {
   it('stops the hero at the forest wall instead of letting it walk through', () => {
     // Straight towards the dense forest in the far +X/-Z corner.
     const hero = walkTo(createActorMovement(PLAYER_SPAWN), { x: 11, z: -11 }, 20);
-    expect(isPositionFree(hero.position, radius, FOREST_COLLISION_MAP)).toBe(true);
+    expect(isPositionFree(hero.position, radius, WORLD_COLLISION_MAP)).toBe(true);
     expect(Math.hypot(hero.position.x - 11, hero.position.z + 11)).toBeGreaterThan(1);
   });
 });
@@ -71,7 +72,7 @@ describe('Forgotten Forest collision map', () => {
 describe('collision map and the game state', () => {
   it('lets the hero walk through where a defeated goblin stood', async () => {
     const { createInitialGameState } = await import('@tiny-realms/engine');
-    const { activeInteractables, collisionMapFor } = await import('./forestMap');
+    const { activeInteractables, collisionMapFor } = await import('./world/worldMap');
     const { getInteractable } = await import('./interactables');
     const alive = createInitialGameState();
     const dead = { ...alive, goblin: { ...alive.goblin, alive: false } };
@@ -80,6 +81,6 @@ describe('collision map and the game state', () => {
     expect(isPositionFree(spot, radius, collisionMapFor(alive))).toBe(false);
     expect(isPositionFree(spot, radius, collisionMapFor(dead))).toBe(true);
     expect(activeInteractables(dead).map((object) => object.id)).not.toContain('goblin');
-    expect(collisionMapFor(alive)).toBe(FOREST_COLLISION_MAP);
+    expect(collisionMapFor(alive)).toBe(WORLD_COLLISION_MAP);
   });
 });

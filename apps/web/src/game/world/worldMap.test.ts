@@ -7,9 +7,14 @@ import {
   type CollisionMap,
   type Vec2,
 } from '@tiny-realms/engine';
-import { FOREST_LAYOUT, PLAYABLE_BOUNDS, PLAYER_SPAWN, VARIANT_COUNTS } from '../forestMap';
+import { FOREST_LAYOUT, PLAYER_SPAWN, VARIANT_COUNTS } from '../forestMap';
 import { distance } from '../../scene/forest/geometry';
-import { PATH_HALF_WIDTH, clearingDistance, forestShade } from '../../scene/forest/layout';
+import {
+  PATH_HALF_WIDTH,
+  PLAYABLE_HALF_SIZE,
+  clearingDistance,
+  forestShade,
+} from '../../scene/forest/layout';
 import { areaAt, worldShade } from './look';
 import { PATHS, newPathDistance, worldPathDistance, type PathId } from './paths';
 import { REGIONS, WORLD_BOUNDS, WORLD_HALF_SIZE, getRegion } from './regions';
@@ -205,9 +210,10 @@ describe('world vegetation', () => {
   it('adds no trees or rocks to the old map', () => {
     const before = new Set([...FOREST_LAYOUT.pines, ...FOREST_LAYOUT.broadleaf]);
     for (const p of [...FOREST_LAYOUT.deadTrees, ...FOREST_LAYOUT.rocks]) before.add(p);
-    const { minX, maxX, minZ, maxZ } = PLAYABLE_BOUNDS;
     for (const p of [...trees, ...rocks]) {
-      if (p.x > minX && p.x < maxX && p.z > minZ && p.z < maxZ) expect(before.has(p)).toBe(true);
+      if (Math.max(Math.abs(p.x), Math.abs(p.z)) < PLAYABLE_HALF_SIZE) {
+        expect(before.has(p)).toBe(true);
+      }
     }
   });
 

@@ -39,12 +39,8 @@ import {
   type DialogueLine,
   type DialogueState,
 } from '../game/dialogue/dialogue';
-import {
-  PLAYER_SPAWN,
-  PLAYER_SPAWN_FACING,
-  activeInteractables,
-  collisionMapFor,
-} from '../game/forestMap';
+import { PLAYER_SPAWN, PLAYER_SPAWN_FACING } from '../game/forestMap';
+import { activeInteractables, collisionMapFor } from '../game/world/worldMap';
 import type { InteractableId } from '../game/interactables';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
 import {

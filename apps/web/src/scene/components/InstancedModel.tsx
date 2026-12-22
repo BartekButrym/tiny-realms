@@ -1,7 +1,10 @@
 import { useGLTF } from '@react-three/drei';
-import { useEffect, useMemo } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import {
   Color,
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -14,10 +17,14 @@ import {
 } from 'three';
 import type { Placement } from '../forest/layout';
 import type { ModelSource } from '../assets/natureModels';
+import { groupByChunk } from '../../game/world/chunks';
+import type { ChunkView } from './visibleChunks';
 
 type Props = {
   readonly source: ModelSource;
   readonly placements: readonly Placement[];
+  /** Which chunks of the world to draw at the moment. */
+  readonly view: RefObject<ChunkView>;
   readonly castShadow?: boolean;
   readonly receiveShadow?: boolean;
 };
@@ -74,64 +81,155 @@ function extractVariant(scene: Object3D, nodeName: string, source: ModelSource):
   return parts;
 }
 
-/** Renders every placement of a model as GPU instances: one draw call per variant part. */
+/** All instances of one variant, and the meshes (one per part) that draw the visible ones. */
+type VariantInstances = {
+  readonly meshes: readonly InstancedMesh[];
+  /** Instances sorted by chunk; `starts` as in `groupByChunk`. */
+  readonly starts: readonly number[];
+  readonly matrices: Float32Array;
+  readonly colors: Float32Array;
+  /** What the GPU draws, shared by the parts: the instances of the visible chunks, packed. */
+  readonly shownMatrices: InstancedBufferAttribute;
+  readonly shownColors: InstancedBufferAttribute;
+};
+
+const MATRIX_SIZE = 16;
+const COLOR_SIZE = 3;
+
+function createVariant(
+  parts: readonly VariantPart[],
+  placements: readonly Placement[],
+  name: string,
+): VariantInstances {
+  const { items, starts } = groupByChunk(placements);
+  const matrices = new Float32Array(items.length * MATRIX_SIZE);
+  const colors = new Float32Array(items.length * COLOR_SIZE);
+  const matrix = new Matrix4();
+  const rotation = new Quaternion();
+  const up = new Vector3(0, 1, 0);
+  const position = new Vector3();
+  const scale = new Vector3();
+  const color = new Color();
+  items.forEach((p, index) => {
+    position.set(p.x, 0, p.z);
+    rotation.setFromAxisAngle(up, p.rotationY);
+    scale.setScalar(p.scale);
+    matrix.compose(position, rotation, scale).toArray(matrices, index * MATRIX_SIZE);
+    color.setScalar(p.shade).toArray(colors, index * COLOR_SIZE);
+  });
+
+  const shownMatrices = new InstancedBufferAttribute(
+    new Float32Array(matrices.length),
+    MATRIX_SIZE,
+  ).setUsage(DynamicDrawUsage);
+  const shownColors = new InstancedBufferAttribute(
+    new Float32Array(colors.length),
+    COLOR_SIZE,
+  ).setUsage(DynamicDrawUsage);
+  const meshes = parts.map(({ geometry, material }) => {
+    const mesh = new InstancedMesh(geometry, material, 0);
+    mesh.name = `${name}:instances`;
+    mesh.instanceMatrix = shownMatrices;
+    mesh.instanceColor = shownColors;
+    mesh.visible = false;
+    // The chunks already follow the camera, and a sphere around them would always be in view.
+    mesh.frustumCulled = false;
+    return mesh;
+  });
+  return { meshes, starts, matrices, colors, shownMatrices, shownColors };
+}
+
+/** Packs the instances of the given chunks into the GPU buffers. */
+function showChunks(variant: VariantInstances, chunks: readonly number[]): void {
+  const { meshes, starts, matrices, colors, shownMatrices, shownColors } = variant;
+  let count = 0;
+  for (const chunk of chunks) {
+    const start = starts[chunk] ?? 0;
+    const end = starts[chunk + 1] ?? start;
+    if (start === end) continue;
+    shownMatrices.array.set(
+      matrices.subarray(start * MATRIX_SIZE, end * MATRIX_SIZE),
+      count * MATRIX_SIZE,
+    );
+    shownColors.array.set(
+      colors.subarray(start * COLOR_SIZE, end * COLOR_SIZE),
+      count * COLOR_SIZE,
+    );
+    count += end - start;
+  }
+  for (const mesh of meshes) {
+    mesh.count = count;
+    mesh.visible = count > 0;
+  }
+  if (count === 0) return;
+  for (const attribute of [shownMatrices, shownColors]) {
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(0, count * attribute.itemSize);
+    attribute.needsUpdate = true;
+  }
+}
+
+/**
+ * Renders the placements of a model near the camera as GPU instances: one draw call per
+ * variant part, however large the world is. The meshes stay; when the visible chunks change,
+ * their instances are replaced.
+ */
 export function InstancedModel({
   source,
   placements,
+  view,
   castShadow = true,
   receiveShadow = false,
 }: Props) {
   const { scene } = useGLTF(source.url);
+  const gl = useThree((state) => state.gl);
+  const shownVersion = useRef(-1);
 
-  const meshes = useMemo(() => {
-    const matrix = new Matrix4();
-    const rotation = new Quaternion();
-    const up = new Vector3(0, 1, 0);
-    const position = new Vector3();
-    const scale = new Vector3();
-    const color = new Color();
-    const result: InstancedMesh[] = [];
+  const variants = useMemo(
+    () =>
+      source.nodes.flatMap((nodeName, index) => {
+        const instances = placements.filter((p) => p.variant === index);
+        if (instances.length === 0) return [];
+        const variant = createVariant(extractVariant(scene, nodeName, source), instances, nodeName);
+        for (const mesh of variant.meshes) {
+          mesh.castShadow = castShadow;
+          mesh.receiveShadow = receiveShadow;
+        }
+        return [variant];
+      }),
+    [scene, source, placements, castShadow, receiveShadow],
+  );
 
-    source.nodes.forEach((nodeName, variant) => {
-      const instances = placements.filter((p) => p.variant === variant);
-      if (instances.length === 0) return;
-
-      for (const part of extractVariant(scene, nodeName, source)) {
-        const mesh = new InstancedMesh(part.geometry, part.material, instances.length);
-        mesh.name = `${nodeName}:instances`;
-        instances.forEach((p, index) => {
-          position.set(p.x, 0, p.z);
-          rotation.setFromAxisAngle(up, p.rotationY);
-          scale.setScalar(p.scale);
-          mesh.setMatrixAt(index, matrix.compose(position, rotation, scale));
-          mesh.setColorAt(index, color.setScalar(p.shade));
-        });
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        mesh.castShadow = castShadow;
-        mesh.receiveShadow = receiveShadow;
-        mesh.computeBoundingSphere();
-        result.push(mesh);
-      }
-    });
-    return result;
-  }, [scene, source, placements, castShadow, receiveShadow]);
-
-  useEffect(
-    () => () => {
-      for (const mesh of meshes) {
+  useEffect(() => {
+    shownVersion.current = -1;
+    // Upload the textures now: a region's trees would otherwise stall the frame that first
+    // shows them.
+    for (const mesh of variants.flatMap((variant) => variant.meshes)) {
+      const { material } = mesh;
+      if (material instanceof MeshStandardMaterial && material.map) gl.initTexture(material.map);
+    }
+    return () => {
+      for (const mesh of variants.flatMap((variant) => variant.meshes)) {
         mesh.geometry.dispose();
         mesh.dispose();
       }
-    },
-    [meshes],
-  );
+    };
+  }, [variants, gl]);
+
+  useFrame(() => {
+    const { chunks, version } = view.current;
+    if (version === shownVersion.current) return;
+    shownVersion.current = version;
+    for (const variant of variants) showChunks(variant, chunks);
+  });
 
   return (
     <>
-      {meshes.map((mesh) => (
-        <primitive key={mesh.uuid} object={mesh} />
-      ))}
+      {variants
+        .flatMap((variant) => variant.meshes)
+        .map((mesh) => (
+          <primitive key={mesh.uuid} object={mesh} />
+        ))}
     </>
   );
 }

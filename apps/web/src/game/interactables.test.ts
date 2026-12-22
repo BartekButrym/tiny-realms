@@ -12,7 +12,9 @@ import { createForestObstacles } from '../scene/forest/colliders';
 import { PATH_POINTS, clearingDistance, ruinsDistance } from '../scene/forest/layout';
 import { createInitialGameState } from '@tiny-realms/engine';
 import { conversationFor } from './dialogue/conversations';
-import { FOREST_COLLISION_MAP, FOREST_LAYOUT, PLAYABLE_BOUNDS, PLAYER_SPAWN } from './forestMap';
+import { PLAYER_SPAWN } from './forestMap';
+import { WORLD_BOUNDS } from './world/regions';
+import { WORLD_COLLISION_MAP, WORLD_VEGETATION } from './world/worldMap';
 import { FOREST_INTERACTABLES, getInteractable, type InteractableId } from './interactables';
 
 const DT = 1 / 60;
@@ -45,11 +47,11 @@ describe('Forgotten Forest interactables', () => {
   });
 
   it('does not place objects inside trees, rocks or each other', () => {
-    const forest = createForestObstacles(FOREST_LAYOUT, PLAYABLE_BOUNDS);
+    const forest = createForestObstacles(WORLD_VEGETATION, WORLD_BOUNDS);
     for (const object of FOREST_INTERACTABLES) {
       expect(
         isPositionFree(object.position, object.collisionRadius, {
-          ...FOREST_COLLISION_MAP,
+          ...WORLD_COLLISION_MAP,
           obstacles: forest,
         }),
         object.id,
@@ -84,7 +86,7 @@ describe('Forgotten Forest interactables', () => {
         const dx = target.x - hero.position.x;
         const dz = target.z - hero.position.z;
         if (Math.hypot(dx, dz) < 0.05) break;
-        hero = stepMovement(hero, { x: dx, z: dz }, DT, FOREST_COLLISION_MAP, PLAYER_MOVEMENT);
+        hero = stepMovement(hero, { x: dx, z: dz }, DT, WORLD_COLLISION_MAP, PLAYER_MOVEMENT);
       }
     }
     return hero;
@@ -97,7 +99,7 @@ describe('Forgotten Forest interactables', () => {
   ])('lets the hero walk from the spawn point into range of %s', (id, route) => {
     const hero = walkUntilInRange(route(), id);
     expect(findNearestInteractable(hero.position, FOREST_INTERACTABLES)?.id).toBe(id);
-    expect(isPositionFree(hero.position, PLAYER_MOVEMENT.radius, FOREST_COLLISION_MAP)).toBe(true);
+    expect(isPositionFree(hero.position, PLAYER_MOVEMENT.radius, WORLD_COLLISION_MAP)).toBe(true);
   });
 
   it('blocks the hero from walking through an NPC', () => {
@@ -108,7 +110,7 @@ describe('Forgotten Forest interactables', () => {
         x: ranger.position.x - hero.position.x,
         z: ranger.position.z - hero.position.z,
       };
-      hero = stepMovement(hero, direction, DT, FOREST_COLLISION_MAP, PLAYER_MOVEMENT);
+      hero = stepMovement(hero, direction, DT, WORLD_COLLISION_MAP, PLAYER_MOVEMENT);
     }
     expect(distance(hero.position, ranger.position)).toBeGreaterThanOrEqual(
       ranger.collisionRadius + PLAYER_MOVEMENT.radius - 1e-6,

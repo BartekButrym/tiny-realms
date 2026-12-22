@@ -1,22 +1,16 @@
 import { useGLTF } from '@react-three/drei';
-import { FOREST_LAYOUT as layout } from '../game/forestMap';
+import { WORLD_VEGETATION as layout } from '../game/world/worldMap';
 import { FOREST_INTERACTABLES } from '../game/interactables';
 import { InstancedModel } from './components/InstancedModel';
 import { Ground } from './components/Ground';
 import { NATURE_MODELS, NATURE_MODEL_URLS } from './assets/natureModels';
-import { isBackdrop, type Placement } from './forest/layout';
+import type { Placement } from './forest/layout';
 import { isUnderProp } from './forest/props';
 import { Props } from './components/Props';
+import { Water } from './components/Water';
+import { useVisibleChunks } from './components/visibleChunks';
 
 const DEAD_TREES_PER_FILE = NATURE_MODELS.deadTreesA.nodes.length;
-
-/** Splits trees into the detailed core (casts shadows) and the backdrop ring (no shadows). */
-function splitByShadow(placements: readonly Placement[]) {
-  return {
-    core: placements.filter((p) => !isBackdrop(p)),
-    backdrop: placements.filter((p) => isBackdrop(p)),
-  };
-}
 
 for (const url of NATURE_MODEL_URLS) {
   useGLTF.preload(url);
@@ -33,9 +27,7 @@ function isUnderInteractable(p: Placement): boolean {
   );
 }
 
-// The layout is shared with the collision map (game/forestMap.ts): what is drawn is what blocks.
-const pines = splitByShadow(layout.pines);
-const broadleaf = splitByShadow(layout.broadleaf);
+// The layout is shared with the collision map (game/world/worldMap.ts): what is drawn is what blocks.
 // Dead tree variants are split across two files: 0-4 in file A, 5-9 in file B.
 const deadTreesA = layout.deadTrees.filter((p) => p.variant < DEAD_TREES_PER_FILE);
 const deadTreesB = layout.deadTrees
@@ -46,25 +38,38 @@ const grass = layout.grass.filter((p) => !isCovered(p));
 const flowers = layout.flowers.filter((p) => !isCovered(p));
 const bushes = layout.bushes.filter((p) => !isUnderProp(p));
 
-/** Static Forgotten Forest set dressing: ground, instanced vegetation, the camp and the ruins. */
+/** The static world: ground, instanced vegetation near the camera, the camp and the ruins. */
 export function ForestScene() {
+  const view = useVisibleChunks();
   return (
     <group>
       <Ground />
-      <InstancedModel source={NATURE_MODELS.pines} placements={pines.core} />
-      <InstancedModel source={NATURE_MODELS.pines} placements={pines.backdrop} castShadow={false} />
-      <InstancedModel source={NATURE_MODELS.broadleaf} placements={broadleaf.core} />
+      <Water />
+      <InstancedModel source={NATURE_MODELS.pines} placements={layout.pines} view={view} />
+      <InstancedModel source={NATURE_MODELS.broadleaf} placements={layout.broadleaf} view={view} />
+      <InstancedModel source={NATURE_MODELS.birches} placements={layout.birches} view={view} />
+      <InstancedModel source={NATURE_MODELS.maples} placements={layout.maples} view={view} />
+      <InstancedModel source={NATURE_MODELS.deadTreesA} placements={deadTreesA} view={view} />
+      <InstancedModel source={NATURE_MODELS.deadTreesB} placements={deadTreesB} view={view} />
       <InstancedModel
-        source={NATURE_MODELS.broadleaf}
-        placements={broadleaf.backdrop}
+        source={NATURE_MODELS.rocks}
+        placements={layout.rocks}
+        view={view}
+        receiveShadow
+      />
+      <InstancedModel source={NATURE_MODELS.bushes} placements={bushes} view={view} />
+      <InstancedModel
+        source={NATURE_MODELS.grass}
+        placements={grass}
+        view={view}
         castShadow={false}
       />
-      <InstancedModel source={NATURE_MODELS.deadTreesA} placements={deadTreesA} />
-      <InstancedModel source={NATURE_MODELS.deadTreesB} placements={deadTreesB} />
-      <InstancedModel source={NATURE_MODELS.rocks} placements={layout.rocks} receiveShadow />
-      <InstancedModel source={NATURE_MODELS.bushes} placements={bushes} />
-      <InstancedModel source={NATURE_MODELS.grass} placements={grass} castShadow={false} />
-      <InstancedModel source={NATURE_MODELS.flowers} placements={flowers} castShadow={false} />
+      <InstancedModel
+        source={NATURE_MODELS.flowers}
+        placements={flowers}
+        view={view}
+        castShadow={false}
+      />
       <Props />
     </group>
   );

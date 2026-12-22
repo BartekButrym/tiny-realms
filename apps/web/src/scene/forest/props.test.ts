@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_MOVEMENT, isPositionFree } from '@tiny-realms/engine';
-import { FOREST_COLLISION_MAP, PLAYER_SPAWN } from '../../game/forestMap';
+import { PLAYER_SPAWN } from '../../game/forestMap';
+import { WORLD_COLLISION_MAP } from '../../game/world/worldMap';
 import { FOREST_INTERACTABLES } from '../../game/interactables';
 import { PATH_HALF_WIDTH, PATH_POINTS, RUINS_SITE } from './layout';
 import { CAMPFIRE_POSITION, PROP_PLACEMENTS, isUnderProp, propObstacles } from './props';
@@ -20,12 +21,12 @@ describe('camp and ruins props', () => {
   });
 
   it('blocks the hero at the campfire and the ruins walls', () => {
-    expect(isPositionFree(CAMPFIRE_POSITION, PLAYER_MOVEMENT.radius, FOREST_COLLISION_MAP)).toBe(
+    expect(isPositionFree(CAMPFIRE_POSITION, PLAYER_MOVEMENT.radius, WORLD_COLLISION_MAP)).toBe(
       false,
     );
-    expect(
-      isPositionFree({ x: -8.25, z: -9.6 }, PLAYER_MOVEMENT.radius, FOREST_COLLISION_MAP),
-    ).toBe(false);
+    expect(isPositionFree({ x: -8.25, z: -9.6 }, PLAYER_MOVEMENT.radius, WORLD_COLLISION_MAP)).toBe(
+      false,
+    );
   });
 
   it('keeps clear of the path, the spawn and every character or chest', () => {

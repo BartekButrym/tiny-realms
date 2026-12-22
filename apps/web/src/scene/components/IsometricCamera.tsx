@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { OrthographicCamera } from 'three';
 import type { Bounds, Vec2 } from '@tiny-realms/engine';
 import { clampToBounds, dampVec2 } from '../../game/motion/smoothing';
+import { CAMERA_DISTANCE, CAMERA_OFFSET } from './cameraView';
 
 type Props = {
   /** Returns the ground point to follow (read every frame, e.g. the hero position). */
@@ -14,10 +15,6 @@ type Props = {
   /** How tightly the camera follows (1/s); lower is smoother and lags more. */
   readonly sharpness: number;
 };
-
-/** Distance along the isometric diagonal; only affects clipping and fog, not the framing. */
-const CAMERA_DISTANCE = 40;
-const OFFSET = CAMERA_DISTANCE / Math.sqrt(3);
 
 /**
  * Fixed isometric orthographic camera (no rotation, no free zoom) that smoothly follows a
@@ -43,7 +40,7 @@ export function IsometricCamera({ follow, viewHeight, bounds, sharpness }: Props
     // Snap on the first frame, then glide.
     const next = focus.current ? dampVec2(focus.current, target, sharpness, delta) : target;
     focus.current = next;
-    camera.position.set(next.x + OFFSET, OFFSET, next.z + OFFSET);
+    camera.position.set(next.x + CAMERA_OFFSET, CAMERA_OFFSET, next.z + CAMERA_OFFSET);
     camera.lookAt(next.x, 0, next.z);
   });
 
