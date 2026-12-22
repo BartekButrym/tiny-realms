@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENCOUNTERS, MAX_ENEMIES_IN_ENCOUNTER } from '../enemy/definitions';
-import { enemyState, isEnemyStanding, standingEnemies } from '../enemy/enemies';
+import { enemyState, hasEnemyLeft, isEnemyStanding, standingEnemies } from '../enemy/enemies';
+import { QUESTS } from '../quest/definitions';
 import { gainXp } from '../progression/progression';
 import { rngForRolls, type ScriptedRoll } from '../rng/rng';
 import { applyAction } from './applyAction';
@@ -186,6 +187,36 @@ describe('defeat and waking up', () => {
   });
 });
 
+describe('enemies that leave', () => {
+  const lure: GameAction = {
+    type: 'attempt_approach',
+    questId: 'crab_trouble',
+    approachId: 'lure_crabs',
+  };
+
+  it('are not there to be fought any more, and give nothing', () => {
+    const { state } = act(fresh, lure, [d20(10)]);
+    expect(standingEnemies(state, 'pier_crabs')).toEqual([]);
+    expect(hasEnemyLeft(state, 'pier_crab_1')).toBe(true);
+    expect(hpOf(state, 'pier_crab_1')).toBe(7);
+    expect(state.player.xp).toBe(0);
+    expect(actionRejection(state, start('pier_crabs'))).toBe('enemy_defeated');
+    // The other crabs of the lake do not care.
+    expect(standingEnemies(state, 'lake_crabs')).toHaveLength(2);
+  });
+
+  it('stay and fight when the lure fails, which cannot be tried again', () => {
+    const { state, events } = act(fresh, lure, [d20(9)]);
+    expect(state.combat?.enemies).toEqual(['pier_crab_1', 'pier_crab_2']);
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'combat_started', reason: 'lure_failed' }),
+    );
+    const fled = act(state, { type: 'flee' }, [ESCAPE]).state;
+    expect(actionRejection(fled, lure)).toBe('approach_closed');
+    expect(actionRejection(fled, start('pier_crabs'))).toBeNull();
+  });
+});
+
 describe('rest', () => {
   const rest = (place: 'camp' | 'inn'): GameAction => ({ type: 'rest', place });
   const tired = withPlayer(fresh, { hp: { current: 3, max: 20 }, coins: 7 });
@@ -228,10 +259,18 @@ describe('ENCOUNTERS', () => {
   });
 
   it('gives XP only for free-roaming enemies, who are hostile', () => {
-    for (const { kind, xp, disposition } of enemies) {
-      const roams = ENEMY_PROFILES[kind].behaviour.type === 'aggressive';
-      expect(xp).toBe(roams ? ROAMING_ENEMY_XP : 0);
-      if (roams) expect(disposition).toBe('hostile');
+    const ofQuests = new Set(
+      Object.values(QUESTS).flatMap(({ approaches }) =>
+        approaches.flatMap((way) => (way.type === 'combat' ? [way.encounterId] : [])),
+      ),
+    );
+    for (const { id, enemies: members } of all) {
+      for (const { kind, xp, disposition } of members) {
+        expect(xp, id).toBe(ofQuests.has(id) ? 0 : ROAMING_ENEMY_XP);
+        if (ofQuests.has(id)) continue;
+        expect(ENEMY_PROFILES[kind].behaviour.type).toBe('aggressive');
+        expect(disposition).toBe('hostile');
+      }
     }
   });
 

@@ -5,7 +5,7 @@ import {
   type Vec2,
 } from '@tiny-realms/engine';
 import { CAMPFIRE_POSITION } from '../scene/forest/props';
-import { FISHING_SPOT } from './world/mirrorLake';
+import { CRAB_SPOT, FISHING_SPOT } from './world/mirrorLake';
 import { BRIDGE } from './world/water';
 
 /** The people of Birchford and Mirror Lake; they give the later quests. */
@@ -13,7 +13,7 @@ export type VillagerId = 'elder' | 'innkeeper' | 'blacksmith' | 'fisherman';
 
 /** What E opens a conversation with. */
 export type ConversationId =
-  'ranger' | 'goblin' | 'camp_chest' | 'campfire' | 'broken_bridge' | VillagerId;
+  'ranger' | 'goblin' | 'camp_chest' | 'campfire' | 'broken_bridge' | 'pier_crabs' | VillagerId;
 
 /** What E simply takes; the ids are those of the engine's `QuestPickup`. */
 export type PickupObjectId = 'timber_bridge' | 'timber_ruins' | 'timber_road';
@@ -168,6 +168,19 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     // The water blocks already.
     collisionRadius: 0,
     footprint: 0.6,
+  },
+  {
+    // The two crabs together; where each of them stands is in world/enemies.ts.
+    id: 'pier_crabs',
+    type: 'enemy',
+    name: 'Two crabs',
+    promptLabel: 'Approach',
+    position: CRAB_SPOT,
+    facing: 0,
+    interactionRange: 2,
+    // Like the free-roaming enemies, they do not block the way.
+    collisionRadius: 0,
+    footprint: 0.95,
   },
   ...PICKUP_OBJECTS,
 ];

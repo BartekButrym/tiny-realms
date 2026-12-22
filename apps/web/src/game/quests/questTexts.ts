@@ -45,6 +45,11 @@ const ELDER: QuestTarget = {
   position: getInteractable('elder').position,
 };
 
+const CRATES: QuestTarget = {
+  name: 'The crates by the pier',
+  position: getInteractable('pier_crabs').position,
+};
+
 const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
   lost_amulet: {
     title: 'The Lost Amulet',
@@ -93,6 +98,29 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
       lift_stones: 'You lifted the fallen stones back into place with your own hands.',
     },
     ending: 'Carts and travellers cross the river to Greyridge again.',
+  },
+  crab_trouble: {
+    title: 'Crab Trouble',
+    giver: {
+      name: 'The fisherman at Mirror Lake',
+      position: getInteractable('fisherman').position,
+    },
+    offer: 'Talk to the fisherman on the pier of Mirror Lake.',
+    started: "Get the crabs away from the fisherman's crates.",
+    ready: 'Tell the fisherman that the crabs are gone.',
+    completed: 'Completed: the fisherman has his bait and his peace.',
+    objectives: {
+      crabs: { text: "Get the crabs away from the fisherman's crates.", target: CRATES },
+    },
+    ways: {
+      lure_crabs: { text: 'Lure the crabs back into the lake with bait.' },
+      fight_crabs: { text: 'Fight the two crabs.' },
+    },
+    approaches: {
+      lure_crabs: 'You led the crabs back into the lake with their favourite bait.',
+      fight_crabs: 'You beat the crabs in a fight on the shore.',
+    },
+    ending: 'The fish bite again at Mirror Lake.',
   },
 };
 

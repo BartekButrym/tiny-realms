@@ -567,6 +567,12 @@ on the fly, so there is no separate package build step.
     the one of the later finale.
 112. **Static conversations of the new quests have a file each** (`game/dialogue/brokenBridge.ts`); the shared
     parts are in `conversation.ts`. The Game Master is not told about items its contract does not know.
+113. **Quest enemies have a spot and can leave.** `QUEST_GROUPS` (`world/enemies.ts`) says where they stand. They
+    never notice the hero; an object of type `enemy` opens a conversation with the ways. An encounter with
+    `leavesWith` is gone once that world flag is set: `standingEnemies` leaves its enemies out, so they cannot
+    be fought and give nothing. It follows from the saved flags, so the save format did not change.
+114. **A failed check is seen before the attack.** When a check starts a fight, the enemies step up to the hero
+    only after the dice panel is done (`finishRolls`), as lured ones walk off only by `shownRules`.
 
 ## Tools
 

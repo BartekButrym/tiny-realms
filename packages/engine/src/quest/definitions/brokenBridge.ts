@@ -1,10 +1,9 @@
 import { BRIDGE_COINS, BRIDGE_TIMBER, BROKEN_BRIDGE_XP, LIFT_STONES_DC } from '../../game/config';
+import { BRIDGE_OPEN } from '../flags';
 import type { QuestDefinition } from '../types';
 
 /** The masons can finish the bridge; they do once the elder knows. */
 const MENDED = 'bridge_mended';
-/** The bridge can be crossed. */
-export const BRIDGE_OPEN = 'bridge_open';
 
 /**
  * The broken bridge (docs/EXPANSION.md, section 8): the elder of Birchford wants the way to

@@ -122,7 +122,7 @@ export type GameStoreState = {
   readonly graceUntil: number;
   /** The free-roaming enemies E would attack right now, or null. */
   readonly nearbyEncounterId: EncounterId | null;
-  /** Where the free-roaming enemies of the fight stand around the hero; empty outside one. */
+  /** Where the enemies of the fight stand around the hero; empty outside one and for the goblin. */
   readonly stances: Stances;
   /** The title screen has been left. Before that the hero does not move. */
   readonly started: boolean;
@@ -417,7 +417,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
   /** The dice panel is done: the HUD and the log catch up with the rules. */
   function finishRolls() {
-    const { rules, eventLog, heldLog, heldEvents } = get();
+    const { rules, eventLog, heldLog, heldEvents, stances } = get();
     set({
       pendingRolls: [],
       rollPhase: 'rolling',
@@ -427,6 +427,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       shownEvents: { id: nextShownEventsId++, events: heldEvents },
       heldEvents: [],
     });
+    // The failed check has been seen: now the enemies come at the hero.
+    if (rules.combat && Object.keys(stances).length === 0) takeStances(rules.combat.encounterId);
   }
 
   /**
@@ -774,6 +776,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
             // The fight takes over: the combat panel replaces the conversation.
             cancelGameMasterRequest();
             set({ dialogue: null, combatNote: outcome, combatResult: null, lastFight: null });
+            // After a failed check they wait until the player has seen it (`finishRolls`).
+            if (get().pendingRolls.length === 0) takeStances(result.state.combat.encounterId);
             return;
           }
           // What happened (loot, quest) is read out first, then the conversation continues

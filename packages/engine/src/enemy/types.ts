@@ -1,5 +1,6 @@
 import type { HitPoints } from '../hp/hp';
 import type { ItemId } from '../inventory/items';
+import type { WorldFlag } from '../quest/types';
 
 /**
  * Enemies as data (docs/EXPANSION.md, section 10). A kind says how an enemy fights and behaves, an
@@ -44,6 +45,8 @@ export type EnemyDefinition = {
 export type EncounterDefinition = {
   readonly id: EncounterId;
   readonly enemies: readonly [EnemyDefinition, ...EnemyDefinition[]];
+  /** Once this flag is set, those still standing leave for good, without a fight and without XP. */
+  readonly leavesWith?: WorldFlag;
 };
 
 export type EncounterCatalog = Readonly<Record<EncounterId, EncounterDefinition>>;
@@ -55,6 +58,8 @@ export type EncounterCatalog = Readonly<Record<EncounterId, EncounterDefinition>
 export type EnemyState = {
   readonly kind: EnemyKind;
   readonly encounterId: EncounterId;
+  /** The world flag that makes it leave, or null when nothing does. From the definition, like `xp`. */
+  readonly leavesWith: WorldFlag | null;
   readonly xp: number;
   readonly hp: HitPoints;
   readonly disposition: EnemyDisposition;

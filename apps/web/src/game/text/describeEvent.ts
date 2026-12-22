@@ -126,6 +126,7 @@ export function describeEvent(event: GameEvent): string | null {
         player_attack: 'You draw your weapon. The fight begins!',
         persuasion_backfired: 'The goblin flies into a rage and lunges at you. Fight!',
         theft_noticed: 'The goblin catches you red-handed. Fight!',
+        lure_failed: 'The crabs lose interest in the bait and turn on you. Fight!',
       }[event.reason];
     case 'enemy_fallen':
       return `${capitalized(enemyInfo(event.enemyId).inText)} falls, defeated.`;

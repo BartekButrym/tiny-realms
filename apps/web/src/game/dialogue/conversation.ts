@@ -1,4 +1,5 @@
 import {
+  BRIDGE_OPEN,
   actionCheck,
   isActionAllowed,
   questState,
@@ -36,6 +37,8 @@ export const says =
   (speaker: DialogueSpeaker) =>
   (text: string): DialogueLine => ({ speaker, text });
 export const narrator = says('narrator');
+
+export const isBridgeOpen = (state: GameState) => state.flags.includes(BRIDGE_OPEN);
 
 /** Whether this approach of a quest has failed for good. */
 export function isClosed(state: GameState, questId: QuestId, approachId: string): boolean {

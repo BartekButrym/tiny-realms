@@ -122,7 +122,7 @@ export type RejectionReason =
 /** What a check is for: the id of a quest approach, or an escape. */
 export type CheckPurpose = string;
 export type CombatStartReason =
-  'player_attack' | 'ambush' | 'persuasion_backfired' | 'theft_noticed';
+  'player_attack' | 'ambush' | 'persuasion_backfired' | 'theft_noticed' | 'lure_failed';
 export type CombatEndReason = 'victory' | 'defeat' | 'fled';
 
 /**

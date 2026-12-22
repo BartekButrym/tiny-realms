@@ -2,12 +2,18 @@ import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Group } from 'three';
-import { facingFromDirection, isEnemyStanding, type EnemyId } from '@tiny-realms/engine';
+import {
+  facingFromDirection,
+  hasEnemyLeft,
+  isEnemyStanding,
+  type EnemyId,
+} from '@tiny-realms/engine';
 import { enemyInfo } from '../../game/combat/enemyInfo';
 import { dampAngle } from '../../game/motion/smoothing';
 import { isInView } from '../../game/world/chunks';
-import { ROAMING_GROUPS, roamingPosition } from '../../game/world/enemies';
+import { enemiesAt, enemyPosition, exitOf } from '../../game/world/enemies';
 import type { PlaceId } from '../../game/world/places';
+import { waterDistance } from '../../game/world/water';
 import { useGameStore, type GameStoreState } from '../../store/gameStore';
 import { ENEMY_MODELS, type CharacterModel } from '../assets/characterModels';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
@@ -24,15 +30,25 @@ const FADE_SECONDS = 0.2;
 const MAX_WALK_RATE = 2.5;
 /** Slower than this is standing. */
 const STANDING_SPEED = 0.05;
+/** How steeply and how far an enemy that leaves through the water goes under. */
+const SINK_SLOPE = 0.6;
+const SINK_DEPTH = 0.8;
 
-/** Beside the hero in a fight, on its route otherwise. */
-function placeOf({ stances, rules, worldClock }: GameStoreState, id: EnemyId) {
-  return stances[id] ?? roamingPosition(rules, id, worldClock) ?? { x: 0, z: 0 };
+/** The hero has made it go, and has seen the roll that did it. */
+const isLeaving = ({ shownRules }: GameStoreState, id: EnemyId) =>
+  isEnemyStanding(shownRules, id) && hasEnemyLeft(shownRules, id);
+
+/** Beside the hero in a fight, on its way out when it leaves, on its route or spot otherwise. */
+function placeOf(state: GameStoreState, id: EnemyId) {
+  const { stances, rules, worldClock } = state;
+  const exit = isLeaving(state, id) ? exitOf(id) : null;
+  return exit ?? stances[id] ?? enemyPosition(rules, id, worldClock) ?? { x: 0, z: 0 };
 }
 
 /**
- * One free-roaming enemy: it walks its route, steps up to the hero for a fight, and then plays its
- * combat clips. A fallen one stays where it fell. Purely visual: the store decides where it is.
+ * One enemy: it walks its route or stands on its spot, steps up to the hero for a fight, and then
+ * plays its combat clips. A fallen one stays where it fell, one that leaves is gone at its exit.
+ * Purely visual: the store decides where it is.
  */
 function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: CharacterModel }) {
   const { scene, animations } = useGLTF(model.url);
@@ -82,6 +98,11 @@ function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: Cha
       group.position.x += (dx / distance) * step;
       group.position.z += (dz / distance) * step;
     }
+    const leaving = isLeaving(state, id);
+    if (leaving && step === distance) group.visible = false;
+    const { x, z } = group.position;
+    const depth = leaving ? Math.max(0, -waterDistance({ x, z })) : 0;
+    group.position.y = -Math.min(SINK_DEPTH, depth * SINK_SLOPE);
     const speed = step / delta;
     const walking = speed > STANDING_SPEED;
 
@@ -122,17 +143,15 @@ function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: Cha
   );
 }
 
-/** Whoever was beaten before the place was loaded is not lying there any more. */
+/** Whoever was beaten or left before the place was loaded is not there any more. */
 function UnlessGone({ id }: { readonly id: EnemyId }) {
-  const standing = useGameStore((state) => isEnemyStanding(state.rules, id));
-  const [gone] = useState(!standing);
-  if (gone && !standing) return null;
+  const there = useGameStore(({ rules }) => isEnemyStanding(rules, id) && !hasEnemyLeft(rules, id));
+  const [gone] = useState(!there);
+  if (gone && !there) return null;
   return <RoamingEnemy id={id} model={ENEMY_MODELS[enemyInfo(id).kind]} />;
 }
 
-/** The free-roaming enemies of a place. */
+/** The enemies of a place. */
 export function RoamingEnemies({ place }: { readonly place: PlaceId }) {
-  return ROAMING_GROUPS.filter((group) => group.place === place).flatMap(({ members }) =>
-    members.map(({ id }) => <UnlessGone key={id} id={id} />),
-  );
+  return enemiesAt(place).map((id) => <UnlessGone key={id} id={id} />);
 }

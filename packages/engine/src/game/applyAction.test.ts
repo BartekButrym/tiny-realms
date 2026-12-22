@@ -78,6 +78,7 @@ describe('initial state', () => {
     expect(state.enemies.goblin).toEqual({
       kind: 'goblin',
       encounterId: 'goblin',
+      leavesWith: null,
       xp: 0,
       hp: { current: 9, max: 9 },
       items: ['ranger_amulet'],

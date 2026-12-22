@@ -12,7 +12,7 @@ import {
   type Vec2,
 } from '@tiny-realms/engine';
 import { WORLD_INTERACTABLES } from '../game/interactables';
-import { FIGHT_DISTANCE, roamingPosition } from '../game/world/enemies';
+import { FIGHT_DISTANCE, enemyPosition } from '../game/world/enemies';
 import { REST_SPOTS } from '../game/world/restSpots';
 import { WORLD_COLLISION_MAP } from '../game/world/worldMap';
 import { isCombatShown, useGameStore } from './gameStore';
@@ -22,7 +22,7 @@ const game = () => useGameStore.getState();
 const d20 = (value: number): ScriptedRoll => ({ sides: 20, value });
 const d6 = (value: number): ScriptedRoll => ({ sides: 6, value });
 const crab = (id = 'lake_crab_1') => {
-  const at = roamingPosition(game().rules, id, game().worldClock);
+  const at = enemyPosition(game().rules, id, game().worldClock);
   if (!at) throw new Error('no crab');
   return at;
 };

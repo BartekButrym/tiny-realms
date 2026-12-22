@@ -20,6 +20,9 @@ export const MIRROR_LAKE_PLACEMENTS: readonly PlacePlacement[] = [
 /** No trees here: the camera looks over this spot at the fisherman's corner. */
 export const LAKE_CLEARING = { center: { x: 40.7, z: -17.6 }, radius: 1.3 } as const;
 
+/** Where the crabs of the fisherman's quest are: between the crates and the water, where no tree hides them. */
+export const CRAB_SPOT: Vec2 = { x: 41.1, z: -20.5 };
+
 const onShore = (degrees: number, fromCentre: number): Vec2 => {
   const angle = (degrees * Math.PI) / 180;
   return {

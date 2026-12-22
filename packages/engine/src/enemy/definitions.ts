@@ -1,4 +1,5 @@
 import { ROAMING_ENEMY_XP } from '../game/config';
+import { CRABS_GONE } from '../quest/flags';
 import type { EncounterCatalog, EncounterDefinition, EnemyDefinition, EnemyKind } from './types';
 
 export const MAX_ENEMIES_IN_ENCOUNTER = 3;
@@ -10,6 +11,12 @@ const roaming = (id: string, kind: EnemyKind): EnemyDefinition => ({
   xp: ROAMING_ENEMY_XP,
   disposition: 'hostile',
   items: [],
+});
+
+/** An enemy of a quest: the quest gives the XP. */
+const questEnemy = (id: string, kind: EnemyKind): EnemyDefinition => ({
+  ...roaming(id, kind),
+  xp: 0,
 });
 
 const encounter = (
@@ -28,6 +35,15 @@ const LIST: readonly EncounterDefinition[] = [
   }),
   // Mirror Lake.
   encounter('lake_crabs', roaming('lake_crab_1', 'crab'), roaming('lake_crab_2', 'crab')),
+  // Crab trouble: they are at the fisherman's crates by the pier.
+  {
+    ...encounter(
+      'pier_crabs',
+      questEnemy('pier_crab_1', 'crab'),
+      questEnemy('pier_crab_2', 'crab'),
+    ),
+    leavesWith: CRABS_GONE,
+  },
   // Gloomfen.
   encounter(
     'fen_mushrooms',

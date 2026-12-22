@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ENCOUNTERS,
+  QUESTS,
   createInitialGameState,
   enemyState,
   isPositionFree,
@@ -9,14 +10,16 @@ import {
 import {
   FIGHT_DISTANCE,
   FIRST_STRIKE_MARGIN,
+  QUEST_GROUPS,
+  exitOf,
   ROAMING_GROUPS,
   fightStances,
   groupBehaviour,
   groupNear,
-  roamingPosition,
+  enemyPosition,
 } from './enemies';
 import { PATHS, worldPathDistance } from './paths';
-import { createWorldCollisionMap } from './worldMap';
+import { WORLD_COLLISION_MAP, WORLD_VEGETATION, createWorldCollisionMap } from './worldMap';
 import { WORLD_INTERACTABLES } from '../interactables';
 
 const fresh = createInitialGameState();
@@ -50,7 +53,7 @@ describe('ROAMING_GROUPS', () => {
   describe.each(ROAMING_GROUPS)('$encounterId', (group) => {
     const positions = CLOCK.flatMap((clock) =>
       group.members.map(({ id }) => {
-        const p = roamingPosition(fresh, id, clock);
+        const p = enemyPosition(fresh, id, clock);
         if (!p) throw new Error(`${id} has no position`);
         return p;
       }),
@@ -81,8 +84,60 @@ describe('ROAMING_GROUPS', () => {
   });
 });
 
+describe('QUEST_GROUPS', () => {
+  const START_MAP = WORLD_COLLISION_MAP;
+
+  it('places the enemies of every quest fight but the goblin', () => {
+    const ofQuests = Object.values(QUESTS).flatMap(({ approaches }) =>
+      approaches.flatMap((way) => (way.type === 'combat' ? [way.encounterId] : [])),
+    );
+    expect(QUEST_GROUPS.map(({ encounterId }) => encounterId)).toEqual(
+      ofQuests.filter((id) => id !== 'goblin'),
+    );
+    for (const { encounterId, members } of QUEST_GROUPS) {
+      expect(members.map(({ id }) => id)).toEqual(
+        ENCOUNTERS[encounterId]?.enemies.map(({ id }) => id),
+      );
+    }
+  });
+
+  describe.each(QUEST_GROUPS)('$encounterId', ({ encounterId, members, spot }) => {
+    it('stands on free ground, off the paths and in view', () => {
+      const { pines, broadleaf, deadTrees, birches, maples } = WORLD_VEGETATION;
+      for (const { id } of members) {
+        const p = enemyPosition(fresh, id, 0);
+        if (!p) throw new Error(`${id} has no position`);
+        expect(isPositionFree(p, 0.35, START_MAP), id).toBe(true);
+        expect(worldPathDistance(p)).toBeGreaterThan(1);
+        for (const tree of [pines, broadleaf, deadTrees, birches, maples].flat()) {
+          // The camera looks from +X/+Z.
+          const towardsCamera = (tree.x - p.x + tree.z - p.z) * Math.SQRT1_2;
+          const aside = Math.abs((tree.x - p.x - (tree.z - p.z)) * Math.SQRT1_2);
+          expect(towardsCamera > 0 && towardsCamera < 4 && aside < 0.7, id).toBe(false);
+        }
+      }
+    });
+
+    it('never notices the hero by itself', () => {
+      expect(groupNear(fresh, spot, 0)).toBeNull();
+    });
+
+    it('steps up to the hero in a fight, and has a way out', () => {
+      const hero = { x: spot.x, z: spot.z + 1.7 };
+      const free = (p: { x: number; z: number }) => isPositionFree(p, 0.3, START_MAP);
+      expect(free(hero)).toBe(true);
+      const stances = fightStances(fresh, encounterId, hero, 0, free);
+      for (const { id } of members) {
+        const at = stances[id] ?? hero;
+        expect(Math.hypot(at.x - hero.x, at.z - hero.z)).toBeCloseTo(FIGHT_DISTANCE);
+        expect(exitOf(id)).not.toBeNull();
+      }
+    });
+  });
+});
+
 describe('groupNear', () => {
-  const crab = roamingPosition(fresh, 'lake_crab_1', 0) ?? { x: 0, z: 0 };
+  const crab = enemyPosition(fresh, 'lake_crab_1', 0) ?? { x: 0, z: 0 };
   const away = (distance: number) => ({ x: crab.x - distance, z: crab.z });
 
   it('tells a first strike from being noticed', () => {
@@ -120,7 +175,7 @@ describe('fightStances', () => {
     const left = fightStances(fresh, 'fen_bats', hero, 0, (p) => p.x < hero.x);
     for (const p of Object.values(left)) expect(p.x).toBeLessThan(hero.x);
     const none = fightStances(fresh, 'fen_bats', hero, 0, () => false);
-    for (const id of bats) expect(none[id]).toEqual(roamingPosition(fresh, id, 0));
+    for (const id of bats) expect(none[id]).toEqual(enemyPosition(fresh, id, 0));
   });
 
   it('is only for those who are standing, and not for the goblin', () => {

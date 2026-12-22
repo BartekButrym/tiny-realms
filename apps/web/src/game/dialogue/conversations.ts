@@ -1,5 +1,4 @@
 import {
-  BRIDGE_OPEN,
   REST_COST,
   enemyState,
   isEnemyStanding,
@@ -11,7 +10,8 @@ import {
 import type { ConversationId, VillagerId } from '../interactables';
 import { coinsLabel } from '../text/labels';
 import { brokenBridgeConversation, elderConversation } from './brokenBridge';
-import { close, narrator, offer, says, type Conversation } from './conversation';
+import { close, isBridgeOpen, narrator, offer, says, type Conversation } from './conversation';
+import { crabsConversation, fishermanConversation } from './crabTrouble';
 
 /**
  * Static conversations that follow the game state (Stage 3 scripts, extended with replies).
@@ -138,37 +138,29 @@ function chestConversation(state: GameState): Conversation {
 
 type Lines = readonly [string, ...string[]];
 
-const isBridgeOpen = (state: GameState) => state.flags.includes(BRIDGE_OPEN);
-
 /**
- * The people of Birchford and Mirror Lake whose troubles are no quests yet: they talk about them,
+ * The people of Birchford whose troubles are no quests yet: they talk about them,
  * and about what the hero has done elsewhere, and ask for nothing.
  */
-const VILLAGER_LINES: Readonly<Record<Exclude<VillagerId, 'elder'>, (state: GameState) => Lines>> =
-  {
-    innkeeper: (state) => [
-      'Come in out of the wind! Well, up to the porch at least. I have just scrubbed the floors.',
-      ...(isBridgeOpen(state)
-        ? ['Did you hear? The bridge stands again! The masons drank half my cellar on it.']
-        : []),
-      'It is quiet without Mira, our healer. She went to pick herbs in Gloomfen and is not back yet.',
-      'I keep her room ready and a lamp in the window. She knows the fen better than anyone.',
-    ],
-    blacksmith: (state) => [
-      'Mind the sparks. And the anvil. Mostly the anvil.',
-      'All my iron came from the mine in Greyridge. Then, one night, the hammers up there went silent.',
-      isBridgeOpen(state)
-        ? 'Now the bridge is mended, and still no cart comes down from the ridge. I do not like it.'
-        : 'I am down to old horseshoes now. Good thing nobody here is in a hurry.',
-    ],
-    fisherman: (state) => [
-      'Shh. You will scare the fish. If there are any left to scare.',
-      'It is the crabs. Big ones. They cut my nets and steal the bait right off the hook.',
-      isBridgeOpen(state)
-        ? 'They mended the bridge, I hear. All that hammering upstream. The fish heard it too.'
-        : 'Still, look at that water. There are worse places to catch nothing.',
-    ],
-  };
+const VILLAGER_LINES: Readonly<
+  Record<Exclude<VillagerId, 'elder' | 'fisherman'>, (state: GameState) => Lines>
+> = {
+  innkeeper: (state) => [
+    'Come in out of the wind! Well, up to the porch at least. I have just scrubbed the floors.',
+    ...(isBridgeOpen(state)
+      ? ['Did you hear? The bridge stands again! The masons drank half my cellar on it.']
+      : []),
+    'It is quiet without Mira, our healer. She went to pick herbs in Gloomfen and is not back yet.',
+    'I keep her room ready and a lamp in the window. She knows the fen better than anyone.',
+  ],
+  blacksmith: (state) => [
+    'Mind the sparks. And the anvil. Mostly the anvil.',
+    'All my iron came from the mine in Greyridge. Then, one night, the hammers up there went silent.',
+    isBridgeOpen(state)
+      ? 'Now the bridge is mended, and still no cart comes down from the ridge. I do not like it.'
+      : 'I am down to old horseshoes now. Good thing nobody here is in a hurry.',
+  ],
+};
 
 function villagerConversation(id: keyof typeof VILLAGER_LINES, state: GameState): Conversation {
   const [first, ...rest] = VILLAGER_LINES[id](state);
@@ -235,8 +227,11 @@ export function conversationFor(objectId: ConversationId, state: GameState): Con
       return elderConversation(state);
     case 'broken_bridge':
       return brokenBridgeConversation(state);
-    case 'blacksmith':
     case 'fisherman':
+      return fishermanConversation(state);
+    case 'pier_crabs':
+      return crabsConversation(state);
+    case 'blacksmith':
       return villagerConversation(objectId, state);
   }
 }

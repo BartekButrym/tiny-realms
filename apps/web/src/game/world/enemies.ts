@@ -11,6 +11,7 @@ import {
   type PatrolRoute,
   type Vec2,
 } from '@tiny-realms/engine';
+import { CRAB_SPOT } from './mirrorLake';
 import type { PlaceId } from './places';
 
 /**
@@ -18,13 +19,25 @@ import type { PlaceId } from './places';
  * fight is in the engine (`ENCOUNTERS`). Each group stands or walks to and fro on a short route off
  * the paths, so whoever keeps to them can pass; tests check that and that the ground is free.
  */
-export type RoamingGroup = {
+type EnemyGroup = {
   readonly encounterId: EncounterId;
   /** The place whose models these are loaded with. */
   readonly place: PlaceId;
-  readonly route: PatrolRoute;
   /** Each enemy with its place in the group. */
   readonly members: readonly { readonly id: EnemyId; readonly offset: Vec2 }[];
+};
+
+export type RoamingGroup = EnemyGroup & { readonly route: PatrolRoute };
+
+/**
+ * Enemies of a quest, standing where the quest needs them. They never notice the hero by themselves:
+ * the hero walks up to them (their object in `interactables.ts`), and a conversation says what can
+ * be done about them.
+ */
+export type QuestGroup = EnemyGroup & {
+  readonly spot: Vec2;
+  /** Where they go, out of sight, when they leave without a fight. */
+  readonly exit: Vec2;
 };
 
 const member = (id: EnemyId, x: number, z: number) => ({ id, offset: { x, z } });
@@ -91,6 +104,35 @@ export const ROAMING_GROUPS: readonly RoamingGroup[] = [
   },
 ];
 
+export const QUEST_GROUPS: readonly QuestGroup[] = [
+  {
+    // At the fisherman's crates. They leave through the shallows.
+    encounterId: 'pier_crabs',
+    place: 'mirror_lake',
+    spot: CRAB_SPOT,
+    exit: { x: 40.3, z: -24.5 },
+    members: [member('pier_crab_1', -0.55, 0.15), member('pier_crab_2', 0.6, -0.25)],
+  },
+];
+
+const QUEST_GROUP_OF = new Map(
+  QUEST_GROUPS.flatMap((group) => group.members.map((one) => [one.id, { group, one }] as const)),
+);
+
+/** Every enemy that is drawn at a place; the goblin is one of the characters instead. */
+export const enemiesAt = (place: PlaceId): readonly EnemyId[] =>
+  [...ROAMING_GROUPS, ...QUEST_GROUPS]
+    .filter((group) => group.place === place)
+    .flatMap(({ members }) => members.map(({ id }) => id));
+
+/** Where an enemy of a quest goes when it leaves, or null for one that never does. */
+export function exitOf(id: EnemyId): Vec2 | null {
+  const found = QUEST_GROUP_OF.get(id);
+  if (!found) return null;
+  const { group, one } = found;
+  return { x: group.exit.x + one.offset.x, z: group.exit.z + one.offset.z };
+}
+
 const GROUP_OF = new Map(
   ROAMING_GROUPS.flatMap((group) => group.members.map(({ id }) => [id, group] as const)),
 );
@@ -107,8 +149,16 @@ export function groupBehaviour(state: GameState, group: RoamingGroup): Aggressiv
   return behaviour;
 }
 
-/** Where a free-roaming enemy is after `clock` seconds of play, or null for any other enemy. */
-export function roamingPosition(state: GameState, id: EnemyId, clock: number): Vec2 | null {
+/**
+ * Where an enemy is after `clock` seconds of play: on its route, or on its spot for one of a quest.
+ * Null for the goblin, who is an object of its own.
+ */
+export function enemyPosition(state: GameState, id: EnemyId, clock: number): Vec2 | null {
+  const ofQuest = QUEST_GROUP_OF.get(id);
+  if (ofQuest) {
+    const { group, one } = ofQuest;
+    return { x: group.spot.x + one.offset.x, z: group.spot.z + one.offset.z };
+  }
   const group = GROUP_OF.get(id);
   const offset = group?.members.find((one) => one.id === id)?.offset;
   if (!group || !offset) return null;
@@ -138,7 +188,7 @@ export function groupNear(state: GameState, hero: Vec2, clock: number): GroupNea
     const { noticeRange } = groupBehaviour(state, group);
     for (const { id } of group.members) {
       if (!isEnemyStanding(state, id)) continue;
-      const at = roamingPosition(state, id, clock);
+      const at = enemyPosition(state, id, clock);
       const distance = at ? Math.hypot(hero.x - at.x, hero.z - at.z) : Infinity;
       if (distance > noticeRange + FIRST_STRIKE_MARGIN || distance >= nearestDistance) continue;
       nearestDistance = distance;
@@ -156,7 +206,7 @@ const FULL_TURN = Math.PI * 2;
 export type Stances = Readonly<Record<EnemyId, Vec2>>;
 
 /**
- * Where the free-roaming enemies of an encounter step up to when a fight begins: side by side on
+ * Where the enemies of an encounter step up to when a fight begins: side by side on
  * the side of the hero they came from. Only for the eye. Whoever finds no free ground there stays
  * where it is.
  */
@@ -168,7 +218,7 @@ export function fightStances(
   isFree: (p: Vec2) => boolean,
 ): Stances {
   const from = standingEnemies(state, encounterId).flatMap((id) => {
-    const position = roamingPosition(state, id, clock);
+    const position = enemyPosition(state, id, clock);
     return position ? [{ id, position }] : [];
   });
   if (from.length === 0) return {};

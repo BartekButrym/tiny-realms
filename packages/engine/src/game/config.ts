@@ -106,6 +106,11 @@ export const BRIDGE_COINS = 15;
 export const LIFT_STONES_DC = 15;
 export const BROKEN_BRIDGE_XP = 100;
 
+/** Crab trouble: a Dexterity check to lead the crabs away with bait. */
+export const LURE_CRABS_DC = DIFFICULTY.medium;
+export const CRAB_TROUBLE_COINS = 10;
+export const CRAB_TROUBLE_XP = 75;
+
 /** A health potion restores d6 + 2 HP. */
 export const HEALTH_POTION_HEALING = { dice: 1, modifier: 2 } as const;
 

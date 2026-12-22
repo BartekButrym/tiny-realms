@@ -5,6 +5,7 @@ import {
   isEnemyStanding,
   interactableObstacles,
   questState,
+  standingEnemies,
   type CollisionMap,
   type GameState,
   type Obstacle,
@@ -49,6 +50,8 @@ function isThere(object: WorldInteractable, state: GameState): boolean {
       return isEnemyStanding(state, 'goblin');
     case 'broken_bridge':
       return bridgeOf(state) === 'broken';
+    case 'pier_crabs':
+      return standingEnemies(state, 'pier_crabs').length > 0;
     default:
       return true;
   }
@@ -64,7 +67,7 @@ const activeObjects = new WeakMap<GameState, readonly WorldInteractable[]>();
 
 /**
  * The objects that are in the world right now: a defeated goblin is gone, so it can no longer be
- * talked to and stops blocking the way, and what has been taken is not lying there any more. The
+ * talked to and stops blocking the way, lured crabs have left, and what has been taken is not lying there any more. The
  * same list for the same state, as this is asked in every frame.
  */
 export function activeInteractables(state: GameState): readonly WorldInteractable[] {

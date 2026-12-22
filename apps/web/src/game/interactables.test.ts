@@ -41,6 +41,7 @@ describe('interactable objects of the world', () => {
       blacksmith: 'npc',
       fisherman: 'npc',
       broken_bridge: 'thing',
+      pier_crabs: 'enemy',
       timber_bridge: 'item',
       timber_ruins: 'item',
       timber_road: 'item',
