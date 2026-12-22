@@ -1,0 +1,2 @@
+# LF on every system: Prettier checks for it, and git on Windows would write CRLF.
+* text=auto eol=lf
