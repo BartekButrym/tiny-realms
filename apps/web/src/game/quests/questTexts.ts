@@ -45,6 +45,10 @@ const ELDER: QuestTarget = {
   position: getInteractable('elder').position,
 };
 
+const ISLAND_TARGET: QuestTarget = {
+  name: 'The island in Gloomfen',
+  position: getInteractable('island_mushrooms').position,
+};
 const CRATES: QuestTarget = {
   name: 'The crates by the pier',
   position: getInteractable('pier_crabs').position,
@@ -121,6 +125,33 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
       fight_crabs: 'You beat the crabs in a fight on the shore.',
     },
     ending: 'The fish bite again at Mirror Lake.',
+  },
+  lost_healer: {
+    title: 'The Lost Healer',
+    giver: { name: 'The innkeeper in Birchford', position: getInteractable('innkeeper').position },
+    offer: 'Talk to the innkeeper in Birchford.',
+    started: 'Find Mira on the small island in the south of Gloomfen.',
+    ready: 'Tell the innkeeper that Mira is safe.',
+    completed: 'Completed: Mira is back at the inn.',
+    objectives: {
+      free_mira: {
+        text: 'Get Mira off the small island in the south of Gloomfen.',
+        target: ISLAND_TARGET,
+      },
+    },
+    ways: {
+      sneak_past: { text: 'Sneak past the mushrooms on the way to the island.' },
+      heave_trunk: {
+        text: 'Heave up the fallen tree and shake the mushrooms off. Its crown lies on the bank behind the pool.',
+      },
+      fight_mushrooms: { text: 'Fight the two poisonous mushrooms.' },
+    },
+    approaches: {
+      sneak_past: "You slipped past the mushrooms, and the smoke of Mira's herbs drove them away.",
+      heave_trunk: 'You let the fallen tree crash down, and the mushrooms fled into the pool.',
+      fight_mushrooms: 'You beat the mushrooms that kept Mira on her island.',
+    },
+    ending: 'Mira is back at the inn, and Birchford has its healer again.',
   },
 };
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MIRA_FREE,
   PLAYER_MOVEMENT,
   createActorMovement,
   isPositionFree,
@@ -21,17 +22,25 @@ import {
 import { PATHS, worldPathDistance } from './paths';
 import { getRegion } from './regions';
 import { waterDistance } from './water';
-import { WORLD_COLLISION_MAP, WORLD_VEGETATION } from './worldMap';
+import {
+  WORLD_COLLISION_MAP,
+  WORLD_VEGETATION,
+  activeInteractables,
+  createWorldCollisionMap,
+} from './worldMap';
+import { withFlags } from '../../test/quests';
 
 const { radius } = PLAYER_MOVEMENT;
 const DT = 1 / 60;
+/** Without the mushrooms on the neck of the island. */
+const FREED_MAP = createWorldCollisionMap('broken', activeInteractables(withFlags(MIRA_FREE)));
 
 function walk(points: readonly Vec2[], from: Vec2): Vec2 {
   let hero = createActorMovement(from);
   for (const target of points) {
     for (let t = 0; t < 20 && distance(hero.position, target) > 0.15; t += DT) {
       const direction = { x: target.x - hero.position.x, z: target.z - hero.position.z };
-      hero = stepMovement(hero, direction, DT, WORLD_COLLISION_MAP, PLAYER_MOVEMENT, true);
+      hero = stepMovement(hero, direction, DT, FREED_MAP, PLAYER_MOVEMENT, true);
     }
   }
   return hero.position;
@@ -56,7 +65,7 @@ describe('walking from the camp through the fen', () => {
 
 describe("Mira's island", () => {
   it('has room for Mira, whom the trunk and the water keep apart from the hero', () => {
-    expect(isPositionFree(MIRA_SPOT, radius, WORLD_COLLISION_MAP)).toBe(true);
+    expect(isPositionFree(MIRA_SPOT, radius, FREED_MAP)).toBe(true);
     // Every way round the trunk, in small steps, starting in front of it.
     const step = 0.1;
     const seen = new Set<string>();
@@ -64,7 +73,7 @@ describe("Mira's island", () => {
     for (let p = queue.pop(); p; p = queue.pop()) {
       const key = `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
       if (seen.has(key) || distance(p, ISLAND.center) > 6) continue;
-      if (!isPositionFree(p, radius, WORLD_COLLISION_MAP)) continue;
+      if (!isPositionFree(p, radius, FREED_MAP)) continue;
       seen.add(key);
       expect(distance(p, MIRA_SPOT)).toBeGreaterThan(0.5);
       queue.push({ x: p.x + step, z: p.z }, { x: p.x - step, z: p.z });

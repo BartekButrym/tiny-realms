@@ -6,7 +6,7 @@ import type { PlaceModelId, PlacePlacement } from './placeModels';
 
 /**
  * Gloomfen (docs/EXPANSION.md, section 3): dark pools on both sides of the path, a small overgrown
- * graveyard, and the island where Mira will be trapped (stage 14). The path comes in from the
+ * graveyard, and the island where Mira is trapped. The path comes in from the
  * right of the screen; from its end one way winds up to the graveyard, one down to the island.
  */
 export type Circle = { readonly center: Vec2; readonly radius: number };
@@ -33,8 +33,20 @@ const onIsland = (toNeck: number, toCrown: number): Vec2 => ({
 export const ISLAND_NECK = onIsland(ISLAND.radius + MOAT_WIDTH, 0);
 export const ISLAND_LANDING = onIsland(0.9, 0);
 
-/** Where Mira will wait, behind the trunk: near enough to talk to, but out of reach. */
+/** Where Mira waits, behind the trunk: near enough to talk to, but out of reach. */
 export const MIRA_SPOT = onIsland(-0.85, 0);
+
+/** On the neck: the mushrooms that let nobody pass, side by side across it. */
+export const GUARD_SPOT = onIsland(2, 0);
+export const GUARD_SIDE: Vec2 = { x: TO_CROWN.x * 0.5, z: TO_CROWN.z * 0.5 };
+/** In the pool beside the neck, where they sink when they leave. */
+export const GUARD_EXIT = onIsland(1.6, 2.6);
+/** On the bank behind the pool, where the crown of the fallen tree comes out of the water. */
+export const CROWN_SPOT = onIsland(0, 4.7);
+
+/** On the island or on its neck, up to where the mushrooms stop the hero. */
+export const isBehindGuards = (p: Vec2): boolean =>
+  distance(p, ISLAND.center) < ISLAND.radius + 1.2;
 
 /**
  * The dead tree that fell across the island. Its roots stick out over the water on one side and

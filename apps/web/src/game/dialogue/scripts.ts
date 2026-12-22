@@ -8,4 +8,5 @@ export const SPEAKER_NAMES: Readonly<Record<Exclude<DialogueSpeaker, 'narrator'>
   innkeeper: 'Innkeeper',
   blacksmith: 'Blacksmith',
   fisherman: 'Fisherman',
+  mira: 'Mira',
 };

@@ -573,6 +573,11 @@ on the fly, so there is no separate package build step.
     be fought and give nothing. It follows from the saved flags, so the save format did not change.
 114. **A failed check is seen before the attack.** When a check starts a fight, the enemies step up to the hero
     only after the dice panel is done (`finishRolls`), as lured ones walk off only by `shownRules`.
+115. **The mushrooms close the way to the island.** Their object fills the neck, so nobody walks past them. In a
+    fight `fightCollisionMap` leaves it out, as they would stand in their own way. A save with the hero on the
+    island is put in front of them (`heroPositionFrom`), as the island has no other exit.
+116. **Mira is two objects.** `mira_trapped` is on the island until the quest is turned in, `mira` at the inn from
+    then on, so she never vanishes in view. All ways of `lost_healer` get rid of the mushrooms (`mira_free`).
 
 ## Tools
 

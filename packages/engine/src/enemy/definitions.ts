@@ -1,5 +1,5 @@
 import { ROAMING_ENEMY_XP } from '../game/config';
-import { CRABS_GONE } from '../quest/flags';
+import { CRABS_GONE, MIRA_FREE } from '../quest/flags';
 import type { EncounterCatalog, EncounterDefinition, EnemyDefinition, EnemyKind } from './types';
 
 export const MAX_ENEMIES_IN_ENCOUNTER = 3;
@@ -45,6 +45,15 @@ const LIST: readonly EncounterDefinition[] = [
     leavesWith: CRABS_GONE,
   },
   // Gloomfen.
+  // The lost healer: they stand on the only way to Mira's island.
+  {
+    ...encounter(
+      'island_mushrooms',
+      questEnemy('island_mushroom_1', 'mushroom'),
+      questEnemy('island_mushroom_2', 'mushroom'),
+    ),
+    leavesWith: MIRA_FREE,
+  },
   encounter(
     'fen_mushrooms',
     roaming('fen_mushroom_1', 'mushroom'),

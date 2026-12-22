@@ -11,6 +11,7 @@ import {
   type PatrolRoute,
   type Vec2,
 } from '@tiny-realms/engine';
+import { GUARD_EXIT, GUARD_SIDE, GUARD_SPOT } from './gloomfen';
 import { CRAB_SPOT } from './mirrorLake';
 import type { PlaceId } from './places';
 
@@ -113,6 +114,17 @@ export const QUEST_GROUPS: readonly QuestGroup[] = [
     exit: { x: 40.3, z: -24.5 },
     members: [member('pier_crab_1', -0.55, 0.15), member('pier_crab_2', 0.6, -0.25)],
   },
+  {
+    // On the neck of Mira's island. They sink into the pool beside it.
+    encounterId: 'island_mushrooms',
+    place: 'gloomfen',
+    spot: GUARD_SPOT,
+    exit: GUARD_EXIT,
+    members: [
+      member('island_mushroom_1', GUARD_SIDE.x, GUARD_SIDE.z),
+      member('island_mushroom_2', -GUARD_SIDE.x, -GUARD_SIDE.z),
+    ],
+  },
 ];
 
 const QUEST_GROUP_OF = new Map(
@@ -201,6 +213,8 @@ export function groupNear(state: GameState, hero: Vec2, clock: number): GroupNea
 /** How far from the hero the enemies stand in a fight, and how far apart around the hero. */
 export const FIGHT_DISTANCE = 1.45;
 const FIGHT_SPREAD = 0.95;
+/** Enemies of a quest who are this far from the hero already fight from where they stand. */
+const CLOSE_ENOUGH = { min: 1.1, max: 2.2 } as const;
 const FULL_TURN = Math.PI * 2;
 
 export type Stances = Readonly<Record<EnemyId, Vec2>>;
@@ -245,8 +259,15 @@ export function fightStances(
         z: hero.z + Math.sin(wanted + turn) * FIGHT_DISTANCE,
       };
     });
+    const away = Math.hypot(position.x - hero.x, position.z - hero.z);
     const apart = (p: Vec2) => taken.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > 0.9);
-    const spot = spots.find((p) => isFree(p) && apart(p)) ?? position;
+    const stays =
+      QUEST_GROUP_OF.has(id) &&
+      away >= CLOSE_ENOUGH.min &&
+      away <= CLOSE_ENOUGH.max &&
+      isFree(position) &&
+      apart(position);
+    const spot = (stays ? null : spots.find((p) => isFree(p) && apart(p))) ?? position;
     taken.push(spot);
     stances[id] = spot;
   });

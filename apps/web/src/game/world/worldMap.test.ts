@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MIRA_FREE,
   PLAYER_MOVEMENT,
   createActorMovement,
   interactableObstacles,
@@ -25,10 +26,21 @@ import { REGIONS, WORLD_BOUNDS, WORLD_HALF_SIZE, getRegion } from './regions';
 import { wallDistance } from './places';
 import { BACKDROP_HALF_SIZE, generateWorldVegetation } from './vegetation';
 import { BRIDGE, LAKE, RIVER_HALF_WIDTH, isOnPier, waterDistance } from './water';
-import { WORLD_COLLISION_MAP, WORLD_VEGETATION, createWorldCollisionMap } from './worldMap';
+import {
+  WORLD_COLLISION_MAP,
+  WORLD_VEGETATION,
+  activeInteractables,
+  createWorldCollisionMap,
+  fightCollisionMap,
+  heroPositionFrom,
+} from './worldMap';
+import { GUARD_SPOT, ISLAND_LANDING, ISLAND_NECK, MIRA_SPOT } from './gloomfen';
+import { withFlags } from '../../test/quests';
 
 const { radius } = PLAYER_MOVEMENT;
-const OPEN_MAP = createWorldCollisionMap('open');
+/** With the bridge mended and nobody on the way to Mira's island. */
+const freed = withFlags(MIRA_FREE);
+const OPEN_MAP = createWorldCollisionMap('open', activeInteractables(freed));
 
 const STEP = 0.25;
 const SIZE = (WORLD_HALF_SIZE * 2) / STEP + 1;
@@ -93,8 +105,16 @@ describe('reaching the regions from the camp', () => {
 
   it('reaches everything there is to talk to, to look at and to take, without the bridge', () => {
     for (const { id, position, interactionRange } of WORLD_INTERACTABLES) {
-      expect(closed(position, interactionRange - 0.4), id).toBe(true);
+      // Mira has to be freed first.
+      expect(closed(position, interactionRange - 0.4), id).toBe(id !== 'mira_trapped');
     }
+  });
+
+  it("gets to Mira's island only once the mushrooms are gone", () => {
+    expect(closed(ISLAND_LANDING)).toBe(false);
+    expect(closed(ISLAND_NECK)).toBe(true);
+    expect(open(ISLAND_LANDING)).toBe(true);
+    expect(open(MIRA_SPOT, 1.35)).toBe(true);
   });
 
   it('does not reach Greyridge while the bridge is broken', () => {
@@ -144,6 +164,17 @@ describe('a save from before the world grew', () => {
       }
     }
     expect(free).toBeGreaterThan(10000);
+  });
+});
+
+describe('a save with the hero on the island', () => {
+  it('puts the hero in front of the mushrooms, not behind them', () => {
+    const start = withFlags();
+    const at = heroPositionFrom(ISLAND_LANDING, start, 'broken');
+    expect(distance(at, ISLAND_NECK)).toBeLessThan(0.3);
+    expect(isPositionFree(at, radius, WORLD_COLLISION_MAP)).toBe(true);
+    expect(heroPositionFrom(ISLAND_NECK, start, 'broken')).toEqual(ISLAND_NECK);
+    expect(heroPositionFrom(ISLAND_LANDING, freed, 'broken')).toEqual(ISLAND_LANDING);
   });
 });
 
@@ -280,5 +311,17 @@ describe('the look of the world', () => {
       for (let z = -10; z <= 10; z += 2) expect(worldShade({ x, z })).toBe(forestShade({ x, z }));
     }
     expect(clearingDistance(PLAYER_SPAWN)).toBeLessThan(0);
+  });
+});
+
+describe('fightCollisionMap', () => {
+  it('leaves out the enemies of its own encounter, whatever fight came before', () => {
+    const start = withFlags();
+    const crabs = fightCollisionMap(start, 'broken', 'pier_crabs');
+    const mushrooms = fightCollisionMap(start, 'broken', 'island_mushrooms');
+    expect(isPositionFree(GUARD_SPOT, radius, crabs)).toBe(false);
+    expect(isPositionFree(GUARD_SPOT, radius, mushrooms)).toBe(true);
+    // Made once, not in every frame.
+    expect(fightCollisionMap(start, 'broken', 'island_mushrooms')).toBe(mushrooms);
   });
 });

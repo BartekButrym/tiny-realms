@@ -90,6 +90,15 @@ export const BLACKSMITH_MODEL: CharacterModel = villager('blacksmith-viking');
 /** `Pirate_Male`: a captain's hat and a wooden leg. */
 export const FISHERMAN_MODEL: CharacterModel = villager('fisherman-pirate');
 
+/** Mira, the healer (`Witch`): a plum dress and hat instead of the pack's black. */
+export const MIRA_MODEL: CharacterModel = villager('mira-witch', {
+  Clothes: '#7d3f5c',
+  Hat: '#543057',
+  Belt: '#5a4130',
+  Gold: '#d9a441',
+  Hair: '#a9592f',
+});
+
 const GOBLIN_SCALE = 0.4;
 
 /** The goblin (`Goblin_Male`): smaller than the hero; its green `Skin` needs no override. */

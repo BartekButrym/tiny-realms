@@ -156,7 +156,7 @@ Coins are a proposal, to be tuned in stage 17.
 | | lure them away with bait | Dexterity DC 12 |
 | `lost_healer` | fight | 2 poisonous mushrooms |
 | | sneak past | Dexterity DC 13 |
-| | move a fallen trunk | Strength DC 13 |
+| | heave up a fallen trunk | Strength DC 13 |
 | `fen_lights` | talk to the ghost | Charisma DC 13; DC 10 while Mira is in the party |
 | | find and bury its medallion | — |
 | | fight the ghost | — |
@@ -218,7 +218,7 @@ for the fighter is 75–95%; the goblin keeps its old numbers and stays above it
 |---|---|---|---|---|
 | goblin | the ruins | 1 | 96% | – |
 | 2 crabs | the woods by Mirror Lake; the crates by the pier (`crab_trouble`) | 2 | 82% | 72% |
-| 2 poisonous mushrooms | Gloomfen, among the pools | 3 | 87% | 70% |
+| 2 poisonous mushrooms | Gloomfen, among the pools; before Mira's island (`lost_healer`) | 3 | 87% | 70% |
 | 3 bats | Gloomfen, behind the graveyard | 3 | 87% | 70% |
 | skull and 2 bats | the woods before the canyon of Greyridge | 4 | 89% | 64% |
 | 2 skulls and a bat | the side chamber of the mine | 4 | 86% | 56% |

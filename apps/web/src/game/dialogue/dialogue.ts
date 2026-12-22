@@ -4,9 +4,9 @@ import type { VillagerId } from '../interactables';
 
 /**
  * Who says a dialogue line: the speakers of the AI Game Master (GAME_DESIGN.md, section 5.4),
- * so static and generated lines share one format, and the villagers, who only have static lines.
+ * so static and generated lines share one format, and the villagers and Mira, who only have static lines.
  */
-export type DialogueSpeaker = GameMasterSpeaker | VillagerId;
+export type DialogueSpeaker = GameMasterSpeaker | VillagerId | 'mira';
 
 export type DialogueLine = {
   readonly speaker: DialogueSpeaker;

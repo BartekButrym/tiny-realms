@@ -19,8 +19,14 @@ import {
   enemyPosition,
 } from './enemies';
 import { PATHS, worldPathDistance } from './paths';
-import { WORLD_COLLISION_MAP, WORLD_VEGETATION, createWorldCollisionMap } from './worldMap';
-import { WORLD_INTERACTABLES } from '../interactables';
+import {
+  WORLD_VEGETATION,
+  collisionMapFor,
+  createWorldCollisionMap,
+  fightCollisionMap,
+} from './worldMap';
+import { isBehindGuards } from './gloomfen';
+import { WORLD_INTERACTABLES, getInteractable, type InteractableId } from '../interactables';
 
 const fresh = createInitialGameState();
 const open = createWorldCollisionMap('open');
@@ -85,8 +91,6 @@ describe('ROAMING_GROUPS', () => {
 });
 
 describe('QUEST_GROUPS', () => {
-  const START_MAP = WORLD_COLLISION_MAP;
-
   it('places the enemies of every quest fight but the goblin', () => {
     const ofQuests = Object.values(QUESTS).flatMap(({ approaches }) =>
       approaches.flatMap((way) => (way.type === 'combat' ? [way.encounterId] : [])),
@@ -102,13 +106,15 @@ describe('QUEST_GROUPS', () => {
   });
 
   describe.each(QUEST_GROUPS)('$encounterId', ({ encounterId, members, spot }) => {
-    it('stands on free ground, off the paths and in view', () => {
+    it('stands on free ground and in view', () => {
       const { pines, broadleaf, deadTrees, birches, maples } = WORLD_VEGETATION;
       for (const { id } of members) {
         const p = enemyPosition(fresh, id, 0);
         if (!p) throw new Error(`${id} has no position`);
-        expect(isPositionFree(p, 0.35, START_MAP), id).toBe(true);
-        expect(worldPathDistance(p)).toBeGreaterThan(1);
+        const inFight = fightCollisionMap(fresh, 'broken', encounterId);
+        expect(isPositionFree(p, 0.3, inFight), id).toBe(true);
+        // The mushrooms are there to be in the way.
+        if (encounterId !== 'island_mushrooms') expect(worldPathDistance(p)).toBeGreaterThan(1);
         for (const tree of [pines, broadleaf, deadTrees, birches, maples].flat()) {
           // The camera looks from +X/+Z.
           const towardsCamera = (tree.x - p.x + tree.z - p.z) * Math.SQRT1_2;
@@ -122,16 +128,33 @@ describe('QUEST_GROUPS', () => {
       expect(groupNear(fresh, spot, 0)).toBeNull();
     });
 
-    it('steps up to the hero in a fight, and has a way out', () => {
-      const hero = { x: spot.x, z: spot.z + 1.7 };
-      const free = (p: { x: number; z: number }) => isPositionFree(p, 0.3, START_MAP);
-      expect(free(hero)).toBe(true);
-      const stances = fightStances(fresh, encounterId, hero, 0, free);
-      for (const { id } of members) {
-        const at = stances[id] ?? hero;
-        expect(Math.hypot(at.x - hero.x, at.z - hero.z)).toBeCloseTo(FIGHT_DISTANCE);
-        expect(exitOf(id)).not.toBeNull();
+    it('fights within reach, apart and on free ground, wherever the hero comes from', () => {
+      const map = collisionMapFor(fresh, 'broken');
+      const inFight = fightCollisionMap(fresh, 'broken', encounterId);
+      const { interactionRange } = getInteractable(encounterId as InteractableId);
+      let heroes = 0;
+      for (let dx = -interactionRange; dx <= interactionRange; dx += 0.25) {
+        for (let dz = -interactionRange; dz <= interactionRange; dz += 0.25) {
+          const hero = { x: spot.x + dx, z: spot.z + dz };
+          if (Math.hypot(dx, dz) > interactionRange || !isPositionFree(hero, 0.3, map)) continue;
+          if (isBehindGuards(hero)) continue;
+          heroes += 1;
+          const stances = fightStances(fresh, encounterId, hero, 0, (p) =>
+            isPositionFree(p, 0.3, inFight),
+          );
+          const spots = members.map(({ id }) => stances[id] ?? hero);
+          for (const at of spots) {
+            const away = Math.hypot(at.x - hero.x, at.z - hero.z);
+            expect(away, JSON.stringify({ hero, spots })).toBeGreaterThanOrEqual(1.1);
+            expect(away, JSON.stringify({ hero, spots })).toBeLessThanOrEqual(2.2);
+            expect(isPositionFree(at, 0.29, inFight)).toBe(true);
+          }
+          const [a, b] = spots;
+          if (a && b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.85);
+        }
       }
+      expect(heroes).toBeGreaterThan(5);
+      for (const { id } of members) expect(exitOf(id)).not.toBeNull();
     });
   });
 });

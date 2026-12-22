@@ -13,7 +13,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 11 Quest engine and journal | done |
 | 12 Levels | done |
 | 13 Enemies and party-ready combat | done |
-| 14 New quests | in progress: `broken_bridge` and `crab_trouble` done |
+| 14 New quests | in progress: `broken_bridge`, `crab_trouble` and `lost_healer` done |
 | 15 Companion | not started |
 | 16 AI Game Master for the new world | not started |
 | 17 Polish | not started |
@@ -198,12 +198,12 @@ the one attacked. The monster voices were chosen by file name and have not been 
 
 ## Stage 14 — new quests
 
-**Status:** in progress. Done: `broken_bridge`, `crab_trouble`. Next, one at a time, each after the user has
-played the one before: `lost_healer`, `fen_lights`, `silent_mine` with the new ending.
+**Status:** in progress. Done: `broken_bridge`, `crab_trouble`, `lost_healer`. Next, one at a time, each after the
+user has played the one before: `fen_lights`, `silent_mine` with the new ending.
 
 **Built:** approaches with a price, closed approaches, fights that count as a whole encounter, pickups, save
 version 5 with a migration, the ways in the journal, the bridge that follows the quest; enemies of a quest with
-a spot of their own, who can leave without a fight. Architecture decisions 107–114.
+a spot of their own, who can leave without a fight. Architecture decisions 107–116.
 
 **Placeholders:** the timber (`Pickups.tsx`) is built from cylinders, as no pack has a bundle of logs.
 
@@ -213,4 +213,4 @@ finale, without XP. The finale needs only quest 2, so the ending may list others
 `FINAL_QUEST` stays `lost_amulet` until `silent_mine` exists.
 
 **Known issues:** a level 1 hero without points beats the two crabs of `crab_trouble` in 67% of the fights (82% at
-level 2 with the point in Strength). How the lured crabs walk into the lake has not been judged by eye.
+level 2 with the point in Strength), and the two mushrooms of `lost_healer` in 58% (80% at level 2). The colours of Mira's dress were chosen without seeing them in the game.

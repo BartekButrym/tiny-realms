@@ -1,5 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { Suspense, useEffect, type ReactNode } from 'react';
+import { questStatus } from '@tiny-realms/engine';
 import { getInteractable } from '../game/interactables';
 import { BIRCHFORD_PLACEMENTS } from '../game/world/birchford';
 import { bridgePlacements } from '../game/world/bridge';
@@ -14,6 +15,7 @@ import {
   ELDER_MODEL,
   FISHERMAN_MODEL,
   INNKEEPER_MODEL,
+  MIRA_MODEL,
   type CharacterModel,
 } from './assets/characterModels';
 import { enemyModelsOf } from './assets/enemyModels';
@@ -70,10 +72,19 @@ function Place({
   );
 }
 
-const VILLAGE_CHARACTERS = [ELDER_MODEL, INNKEEPER_MODEL, BLACKSMITH_MODEL];
+const VILLAGE_CHARACTERS = [ELDER_MODEL, INNKEEPER_MODEL, BLACKSMITH_MODEL, MIRA_MODEL];
 const LAKE_CHARACTERS = [FISHERMAN_MODEL, ...enemyModelsOf('mirror_lake')];
-const FEN_CHARACTERS = enemyModelsOf('gloomfen');
+const FEN_CHARACTERS = [MIRA_MODEL, ...enemyModelsOf('gloomfen')];
 const RIDGE_CHARACTERS = enemyModelsOf('greyridge');
+
+/** Mira on her island until the innkeeper knows of her, then at the inn: never both in view. */
+function Mira({ at }: { readonly at: 'mira_trapped' | 'mira' }) {
+  const isBack = useGameStore(
+    (state) => questStatus(state.shownRules, 'lost_healer') === 'completed',
+  );
+  if (isBack !== (at === 'mira')) return null;
+  return <Npc model={MIRA_MODEL} object={getInteractable(at)} />;
+}
 
 /** Every place of the expansion; where things stand comes from game/world. */
 export function Places() {
@@ -84,6 +95,7 @@ export function Places() {
         <Npc model={ELDER_MODEL} object={getInteractable('elder')} />
         <Npc model={INNKEEPER_MODEL} object={getInteractable('innkeeper')} />
         <Npc model={BLACKSMITH_MODEL} object={getInteractable('blacksmith')} />
+        <Mira at="mira" />
       </Place>
       <Place id="mirror_lake" placements={MIRROR_LAKE_PLACEMENTS} characters={LAKE_CHARACTERS}>
         <Pier />
@@ -94,6 +106,7 @@ export function Places() {
       <Place id="gloomfen" placements={GLOOMFEN_PLACEMENTS} characters={FEN_CHARACTERS}>
         <Gravestones />
         <FallenTrunk />
+        <Mira at="mira_trapped" />
         <Reeds reeds={FEN_REEDS} tint="#c9a878" />
         <RoamingEnemies place="gloomfen" />
       </Place>

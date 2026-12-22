@@ -3,6 +3,7 @@ import { distance } from '../../scene/forest/geometry';
 import { VILLAGERS } from '../interactables';
 import {
   BIRCHFORD_PLACEMENTS,
+  MIRA_INN_SPOT,
   VILLAGE_BUILDINGS,
   VILLAGE_CLEARING,
   villageGroundDistance,
@@ -11,6 +12,7 @@ import { LAKE_CLEARING, MIRROR_LAKE_PLACEMENTS, SHORE_ROCKS } from './mirrorLake
 import { bridgePlacements } from './bridge';
 import { doorsOf, placementObstacles, type PlacePlacement } from './placeModels';
 import {
+  CROWN_SPOT,
   FALLEN_TRUNK,
   GLOOMFEN_PLACEMENTS,
   GRAVE_OBSTACLES,
@@ -69,6 +71,8 @@ const KEEP_FREE: readonly Circle[] = [
   ...doorsOf(PLACE_PLACEMENTS).map((door) => ({ center: door.position, radius: 0.9 })),
   ...VILLAGERS.map((villager) => ({ center: villager.position, radius: 0.4 })),
   { center: { x: PIER.x, z: PIER.shoreZ + 0.6 }, radius: 0.9 },
+  { center: MIRA_INN_SPOT, radius: 0.4 },
+  { center: CROWN_SPOT, radius: 0.6 },
   // Grass may grow on the island, but no tree.
   { center: ISLAND.center, radius: 0.1 },
   ...bridgePlacements('open').map(({ x, z }) => ({ center: { x, z }, radius: 1.9 })),

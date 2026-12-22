@@ -18,6 +18,9 @@ const at = (model: PlaceModelId, x: number, z: number, rotation = 0): PlacePlace
   rotation,
 });
 
+/** Where Mira waits once she is back: beside the porch of the inn, across from the innkeeper. */
+export const MIRA_INN_SPOT: Vec2 = { x: 29.3, z: 21.4 };
+
 export const VILLAGE_BUILDINGS: readonly PlacePlacement[] = [
   at('inn', 29.6, 16.2),
   at('stable', 18.6, 19.8, QUARTER),

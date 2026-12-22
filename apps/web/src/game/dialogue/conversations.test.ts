@@ -75,12 +75,13 @@ describe('conversationFor', () => {
     });
 
     it('costs 5 coins at the inn', () => {
-      expect(talk('innkeeper', hero(12, 5))).toEqual(['rest', 'close']);
-      expect(conversationFor('innkeeper', hero(12, 5)).choices[0]?.label).toContain('5 coins');
-      expect(talk('innkeeper', hero(12, 4))).toEqual(['close']);
+      const quest = 'accept_quest';
+      expect(talk('innkeeper', hero(12, 5))).toEqual([quest, 'rest', 'close']);
+      expect(conversationFor('innkeeper', hero(12, 5)).choices[1]?.label).toContain('5 coins');
+      expect(talk('innkeeper', hero(12, 4))).toEqual([quest, 'close']);
       // Unhurt, but it is the place to wake up at.
-      expect(talk('innkeeper', hero(20, 9))).toEqual(['rest', 'close']);
-      expect(talk('innkeeper', { ...hero(20, 9), restPlace: 'inn' })).toEqual(['close']);
+      expect(talk('innkeeper', hero(20, 9))).toEqual([quest, 'rest', 'close']);
+      expect(talk('innkeeper', { ...hero(20, 9), restPlace: 'inn' })).toEqual([quest, 'close']);
     });
   });
 

@@ -504,14 +504,14 @@ describe('talking to the villagers', () => {
         expect(line.text.length).toBeLessThan(160);
       }
       const quest = {
-        elder: { id: 'broken_bridge', yes: 'I will help you mend the bridge.' },
-        fisherman: { id: 'crab_trouble', yes: 'I will get rid of the crabs.' },
-        innkeeper: null,
+        elder: { id: 'broken_bridge', yes: 'I will help you mend the bridge.', no: 'Maybe later.' },
+        fisherman: { id: 'crab_trouble', yes: 'I will get rid of the crabs.', no: 'Maybe later.' },
+        innkeeper: { id: 'lost_healer', yes: 'I will look for Mira.', no: 'Farewell.' },
         blacksmith: null,
       }[id];
       if (quest) {
-        expect(choiceLabels()).toEqual([quest.yes, 'Maybe later.']);
-        choose('Maybe later');
+        expect(choiceLabels()).toEqual([quest.yes, quest.no]);
+        choose(quest.no);
         // The talk alone only tells the hero about the quest.
         expect(questState(game().rules, quest.id)).toMatchObject({
           status: 'available',

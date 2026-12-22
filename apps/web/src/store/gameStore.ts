@@ -59,7 +59,13 @@ import { bridgeSwitchAtStart } from '../game/world/bridgeSwitch';
 import type { BridgeState } from '../game/world/water';
 import { fightStances, groupNear, type Stances } from '../game/world/enemies';
 import { REST_SPOTS } from '../game/world/restSpots';
-import { activeInteractables, bridgeOf, collisionMapFor } from '../game/world/worldMap';
+import {
+  activeInteractables,
+  bridgeOf,
+  collisionMapFor,
+  fightCollisionMap,
+  heroPositionFrom,
+} from '../game/world/worldMap';
 import { isPickupObject, type ConversationId, type InteractableId } from '../game/interactables';
 import { isTrackable, nextTracked, trackableQuests } from '../game/quests/questView';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
@@ -503,7 +509,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
   /** The enemies of the fight that has just begun step up to the hero. */
   function takeStances(encounterId: EncounterId) {
     const { rules, player, worldClock } = get();
-    const map = collisionMapFor(rules, bridgeShown(get()));
+    const map = fightCollisionMap(rules, bridgeShown(get()), encounterId);
     const isFree = (p: Vec2) => isPositionFree(p, PLAYER_MOVEMENT.radius, map);
     const stances = fightStances(rules, encounterId, player.position, worldClock, isFree);
     set({ stances, nearbyEncounterId: null });
@@ -880,11 +886,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       if (started || !savedGame) return;
       const { rules, hero, dismissedEnding, discoveredRegions, trackedQuest } = savedGame;
       // A building may stand by now where the hero was when the game was saved.
-      const position = nearestFreePosition(
-        hero,
-        PLAYER_MOVEMENT.radius,
-        collisionMapFor(rules, bridgeShown({ rules, bridgeSwitch: get().bridgeSwitch })),
-      );
+      const bridge = bridgeShown({ rules, bridgeSwitch: get().bridgeSwitch });
+      const position = heroPositionFrom(hero, rules, bridge);
       set({
         rules,
         shownRules: rules,

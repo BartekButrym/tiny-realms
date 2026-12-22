@@ -111,6 +111,11 @@ export const LURE_CRABS_DC = DIFFICULTY.medium;
 export const CRAB_TROUBLE_COINS = 10;
 export const CRAB_TROUBLE_XP = 75;
 
+/** The lost healer: past the mushrooms unseen, or the fallen tree heaved up at its crown. */
+export const SNEAK_TO_MIRA_DC = 13;
+export const HEAVE_TRUNK_DC = 13;
+export const LOST_HEALER_XP = 150;
+
 /** A health potion restores d6 + 2 HP. */
 export const HEALTH_POTION_HEALING = { dice: 1, modifier: 2 } as const;
 

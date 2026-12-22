@@ -5,6 +5,8 @@ import {
   type Vec2,
 } from '@tiny-realms/engine';
 import { CAMPFIRE_POSITION } from '../scene/forest/props';
+import { MIRA_INN_SPOT } from './world/birchford';
+import { CROWN_SPOT, GUARD_SPOT, MIRA_SPOT } from './world/gloomfen';
 import { CRAB_SPOT, FISHING_SPOT } from './world/mirrorLake';
 import { BRIDGE } from './world/water';
 
@@ -13,7 +15,18 @@ export type VillagerId = 'elder' | 'innkeeper' | 'blacksmith' | 'fisherman';
 
 /** What E opens a conversation with. */
 export type ConversationId =
-  'ranger' | 'goblin' | 'camp_chest' | 'campfire' | 'broken_bridge' | 'pier_crabs' | VillagerId;
+  | 'ranger'
+  | 'goblin'
+  | 'camp_chest'
+  | 'campfire'
+  | 'broken_bridge'
+  | 'pier_crabs'
+  | 'island_mushrooms'
+  | 'fallen_trunk'
+  /** Mira on her island; back at the inn she is `mira`. */
+  | 'mira_trapped'
+  | 'mira'
+  | VillagerId;
 
 /** What E simply takes; the ids are those of the engine's `QuestPickup`. */
 export type PickupObjectId = 'timber_bridge' | 'timber_ruins' | 'timber_road';
@@ -181,6 +194,51 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     // Like the free-roaming enemies, they do not block the way.
     collisionRadius: 0,
     footprint: 0.95,
+  },
+  {
+    // The two mushrooms together. They fill the neck, so nobody gets to the island past them.
+    id: 'island_mushrooms',
+    type: 'enemy',
+    name: 'Two poisonous mushrooms',
+    promptLabel: 'Approach',
+    position: GUARD_SPOT,
+    facing: 0,
+    interactionRange: 2,
+    collisionRadius: 0.95,
+  },
+  {
+    id: 'fallen_trunk',
+    type: 'thing',
+    name: 'Fallen tree',
+    promptLabel: 'Examine',
+    position: CROWN_SPOT,
+    facing: 0,
+    interactionRange: 1.4,
+    collisionRadius: 0,
+    footprint: 0.6,
+  },
+  {
+    id: 'mira_trapped',
+    type: 'npc',
+    name: 'Mira',
+    promptLabel: 'Talk',
+    position: MIRA_SPOT,
+    // Over the trunk, towards the neck.
+    facing: facingFromDirection({ x: 1, z: -1 }),
+    interactionRange: 1.75,
+    // The trunk already keeps the hero away.
+    collisionRadius: 0,
+    footprint: 0.35,
+  },
+  {
+    id: 'mira',
+    type: 'npc',
+    name: 'Mira',
+    promptLabel: 'Talk',
+    position: MIRA_INN_SPOT,
+    facing: facingFromDirection({ x: 0.3, z: 1 }),
+    interactionRange: 1.6,
+    collisionRadius: 0.35,
   },
   ...PICKUP_OBJECTS,
 ];

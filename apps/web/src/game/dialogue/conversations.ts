@@ -7,11 +7,18 @@ import {
   type GameState,
   type RestPlace,
 } from '@tiny-realms/engine';
-import type { ConversationId, VillagerId } from '../interactables';
+import type { ConversationId } from '../interactables';
 import { coinsLabel } from '../text/labels';
 import { brokenBridgeConversation, elderConversation } from './brokenBridge';
 import { close, isBridgeOpen, narrator, offer, says, type Conversation } from './conversation';
 import { crabsConversation, fishermanConversation } from './crabTrouble';
+import {
+  fallenTrunkConversation,
+  innkeeperNews,
+  islandMushroomsConversation,
+  miraConversation,
+  trappedMiraConversation,
+} from './lostHealer';
 
 /**
  * Static conversations that follow the game state (Stage 3 scripts, extended with replies).
@@ -136,36 +143,23 @@ function chestConversation(state: GameState): Conversation {
   };
 }
 
-type Lines = readonly [string, ...string[]];
-
-/**
- * The people of Birchford whose troubles are no quests yet: they talk about them,
- * and about what the hero has done elsewhere, and ask for nothing.
- */
-const VILLAGER_LINES: Readonly<
-  Record<Exclude<VillagerId, 'elder' | 'fisherman'>, (state: GameState) => Lines>
-> = {
-  innkeeper: (state) => [
-    'Come in out of the wind! Well, up to the porch at least. I have just scrubbed the floors.',
-    ...(isBridgeOpen(state)
-      ? ['Did you hear? The bridge stands again! The masons drank half my cellar on it.']
-      : []),
-    'It is quiet without Mira, our healer. She went to pick herbs in Gloomfen and is not back yet.',
-    'I keep her room ready and a lamp in the window. She knows the fen better than anyone.',
-  ],
-  blacksmith: (state) => [
-    'Mind the sparks. And the anvil. Mostly the anvil.',
-    'All my iron came from the mine in Greyridge. Then, one night, the hammers up there went silent.',
-    isBridgeOpen(state)
-      ? 'Now the bridge is mended, and still no cart comes down from the ridge. I do not like it.'
-      : 'I am down to old horseshoes now. Good thing nobody here is in a hurry.',
-  ],
-};
-
-function villagerConversation(id: keyof typeof VILLAGER_LINES, state: GameState): Conversation {
-  const [first, ...rest] = VILLAGER_LINES[id](state);
-  const line = says(id);
-  return { lines: [line(first), ...rest.map(line)], choices: [close('Farewell.')] };
+/** The blacksmith has no quest yet, only worries. */
+function blacksmithConversation(state: GameState): Conversation {
+  const blacksmith = says('blacksmith');
+  return {
+    lines: [
+      blacksmith('Mind the sparks. And the anvil. Mostly the anvil.'),
+      blacksmith(
+        'All my iron came from the mine in Greyridge. Then, one night, the hammers up there went silent.',
+      ),
+      blacksmith(
+        isBridgeOpen(state)
+          ? 'Now the bridge is mended, and still no cart comes down from the ridge. I do not like it.'
+          : 'I am down to old horseshoes now. Good thing nobody here is in a hurry.',
+      ),
+    ],
+    choices: [close('Farewell.')],
+  };
 }
 
 /** Whether a rest there would change anything: the HP, or where the hero wakes up. */
@@ -173,13 +167,13 @@ const restHelps = (state: GameState, place: RestPlace) =>
   isWounded(state.player.hp) || state.restPlace !== place;
 
 function innkeeperConversation(state: GameState): Conversation {
-  const { lines, choices } = villagerConversation('innkeeper', state);
   const innkeeper = says('innkeeper');
-  const [welcome, ...news] = lines;
+  const { lines: news, choices } = innkeeperNews(state);
+  const farewell = close('Farewell.');
   if (!restHelps(state, 'inn')) {
     return {
       lines: [innkeeper('Slept well? The bed is yours whenever you need it.'), ...news],
-      choices,
+      choices: [...choices, farewell],
     };
   }
   const price = coinsLabel(REST_COST.inn);
@@ -188,7 +182,16 @@ function innkeeperConversation(state: GameState): Conversation {
     room.length > 0
       ? `A warm bed is ${price}, if you need one. You look like you do.`
       : `A warm bed is ${price}. Come back when you have them; the porch is free.`;
-  return { lines: [welcome, ...news, innkeeper(bed)], choices: [...room, ...choices] };
+  return {
+    lines: [
+      innkeeper(
+        'Come in out of the wind! Well, up to the porch at least. I have just scrubbed the floors.',
+      ),
+      ...news,
+      innkeeper(bed),
+    ],
+    choices: [...choices, ...room, farewell],
+  };
 }
 
 function campfireConversation(state: GameState): Conversation {
@@ -231,7 +234,15 @@ export function conversationFor(objectId: ConversationId, state: GameState): Con
       return fishermanConversation(state);
     case 'pier_crabs':
       return crabsConversation(state);
+    case 'island_mushrooms':
+      return islandMushroomsConversation(state);
+    case 'fallen_trunk':
+      return fallenTrunkConversation(state);
+    case 'mira_trapped':
+      return trappedMiraConversation(state);
+    case 'mira':
+      return miraConversation();
     case 'blacksmith':
-      return villagerConversation(objectId, state);
+      return blacksmithConversation(state);
   }
 }

@@ -39,6 +39,8 @@ const CHECK_NAMES: Readonly<Record<string, string>> = {
   steal_amulet: 'Theft',
   lift_stones: 'Lifting the stones',
   lure_crabs: 'Luring the crabs',
+  sneak_past: 'Sneaking',
+  heave_trunk: 'Heaving the tree',
   flee: 'Escape',
 };
 

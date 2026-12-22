@@ -2,13 +2,18 @@ import {
   BRIDGE_OPEN,
   createCollisionMap,
   createInitialGameState,
+  nearestFreePosition,
+  PLAYER_MOVEMENT,
+  questStatus,
   isEnemyStanding,
   interactableObstacles,
   questState,
   standingEnemies,
   type CollisionMap,
+  type EncounterId,
   type GameState,
   type Obstacle,
+  type Vec2,
 } from '@tiny-realms/engine';
 import { createForestObstacles } from '../../scene/forest/colliders';
 import { PROP_PLACEMENTS, propObstacles } from '../../scene/forest/props';
@@ -19,7 +24,7 @@ import {
   type PickupObject,
   type WorldInteractable,
 } from '../interactables';
-import { FEN_POOLS } from './gloomfen';
+import { FEN_POOLS, ISLAND_NECK, isBehindGuards } from './gloomfen';
 import { PLACE_OBSTACLES } from './places';
 import { WORLD_BOUNDS } from './regions';
 import { generateWorldVegetation } from './vegetation';
@@ -51,7 +56,14 @@ function isThere(object: WorldInteractable, state: GameState): boolean {
     case 'broken_bridge':
       return bridgeOf(state) === 'broken';
     case 'pier_crabs':
-      return standingEnemies(state, 'pier_crabs').length > 0;
+    case 'island_mushrooms':
+      return standingEnemies(state, object.id).length > 0;
+    case 'fallen_trunk':
+      return standingEnemies(state, 'island_mushrooms').length > 0;
+    case 'mira_trapped':
+      return questStatus(state, 'lost_healer') !== 'completed';
+    case 'mira':
+      return questStatus(state, 'lost_healer') === 'completed';
     default:
       return true;
   }
@@ -109,7 +121,41 @@ const mapsByObjects: Readonly<
 
 /** The collision map for the current game state and bridge; always the same object for the same. */
 export function collisionMapFor(state: GameState, bridge: BridgeState): CollisionMap {
+  return mapFor(activeInteractables(state), bridge);
+}
+
+/** The objects without those of one encounter, by the objects and the encounter. */
+const withoutEncounter = new WeakMap<
+  readonly WorldInteractable[],
+  Map<EncounterId, readonly WorldInteractable[]>
+>();
+
+/** The same for a fight with `encounterId`: its enemies do not stand in their own way. */
+export function fightCollisionMap(
+  state: GameState,
+  bridge: BridgeState,
+  encounterId: EncounterId,
+): CollisionMap {
   const objects = activeInteractables(state);
+  if (!objects.some(({ id }) => id === encounterId)) return mapFor(objects, bridge);
+  const byEncounter = withoutEncounter.get(objects) ?? new Map();
+  withoutEncounter.set(objects, byEncounter);
+  const others = byEncounter.get(encounterId) ?? objects.filter(({ id }) => id !== encounterId);
+  byEncounter.set(encounterId, others);
+  return mapFor(others, bridge);
+}
+
+/**
+ * Where a hero from a save stands: as saved, or next to it where something is now in the way. Whoever
+ * was on Mira's island before the mushrooms came is put in front of them, not locked in behind.
+ */
+export function heroPositionFrom(saved: Vec2, state: GameState, bridge: BridgeState): Vec2 {
+  const guarded = activeInteractables(state).some(({ id }) => id === 'island_mushrooms');
+  const start = guarded && isBehindGuards(saved) ? ISLAND_NECK : saved;
+  return nearestFreePosition(start, PLAYER_MOVEMENT.radius, collisionMapFor(state, bridge));
+}
+
+function mapFor(objects: readonly WorldInteractable[], bridge: BridgeState): CollisionMap {
   const known = mapsByObjects[bridge].get(objects);
   if (known) return known;
   const key = mapKey(bridge, objects);

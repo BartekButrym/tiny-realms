@@ -13,6 +13,7 @@ import { dampAngle } from '../../game/motion/smoothing';
 import { isInView } from '../../game/world/chunks';
 import { enemiesAt, enemyPosition, exitOf } from '../../game/world/enemies';
 import type { PlaceId } from '../../game/world/places';
+import { poolDistance } from '../../game/world/gloomfen';
 import { waterDistance } from '../../game/world/water';
 import { useGameStore, type GameStoreState } from '../../store/gameStore';
 import { ENEMY_MODELS, type CharacterModel } from '../assets/characterModels';
@@ -101,7 +102,9 @@ function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: Cha
     const leaving = isLeaving(state, id);
     if (leaving && step === distance) group.visible = false;
     const { x, z } = group.position;
-    const depth = leaving ? Math.max(0, -waterDistance({ x, z })) : 0;
+    const depth = leaving
+      ? Math.max(0, -Math.min(waterDistance({ x, z }), poolDistance({ x, z })))
+      : 0;
     group.position.y = -Math.min(SINK_DEPTH, depth * SINK_SLOPE);
     const speed = step / delta;
     const walking = speed > STANDING_SPEED;
