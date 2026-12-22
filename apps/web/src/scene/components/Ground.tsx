@@ -3,6 +3,8 @@ import { BufferAttribute, Color, PlaneGeometry } from 'three';
 import type { Vec2 } from '@tiny-realms/engine';
 import { regionWeight, worldShade } from '../../game/world/look';
 import { villageGroundDistance } from '../../game/world/birchford';
+import { poolDistance } from '../../game/world/gloomfen';
+import { mineDistance, ridgeSpaceDistance } from '../../game/world/greyridge';
 import { worldPathDistance } from '../../game/world/paths';
 import { waterDistance } from '../../game/world/water';
 import { PATH_HALF_WIDTH, clearingDistance, ruinsDistance } from '../forest/layout';
@@ -26,7 +28,10 @@ const WILDS_GRASS = new Color('#4f6233');
 const BIRCHFORD_GRASS = new Color('#839c48');
 const LAKE_GRASS = new Color('#74913f');
 const FEN_MUD = new Color('#4a4d38');
+const FEN_SILT = new Color('#23291f');
 const RIDGE_STONE = new Color('#77736a');
+const RIDGE_GRAVEL = new Color('#8b8478');
+const MINE_FLOOR = new Color('#54483b');
 const SHORE_SAND = new Color('#a08d5f');
 const VILLAGE_DIRT = new Color('#a08457');
 
@@ -49,11 +54,17 @@ function groundColor(p: Vec2, color: Color): Color {
   color.lerp(RUINS_GROUND, (1 - smoothstep(-0.5, 1.5, ruinsDistance(p))) * 0.8);
   color.lerp(SHORE_SAND, 1 - smoothstep(0.2, 1.6, waterDistance(p)));
 
+  color.lerp(RIDGE_GRAVEL, (1 - smoothstep(-0.8, 0.6, ridgeSpaceDistance(p))) * 0.7);
+  color.lerp(FEN_SILT, 1 - smoothstep(0.1, 1.5, poolDistance(p)));
+
   color.lerp(VILLAGE_DIRT, 1 - smoothstep(-0.3, 0.6, villageGroundDistance(p)));
 
   const fromPath = worldPathDistance(p);
   color.lerp(PATH_EDGE, (1 - smoothstep(PATH_HALF_WIDTH, PATH_HALF_WIDTH + 0.8, fromPath)) * 0.6);
   color.lerp(PATH_DIRT, 1 - smoothstep(PATH_HALF_WIDTH * 0.6, PATH_HALF_WIDTH + 0.15, fromPath));
+
+  // Over the path: in the mine only a trace of it is left.
+  color.lerp(MINE_FLOOR, (1 - smoothstep(-0.4, 0.8, mineDistance(p))) * 0.88);
 
   return color.multiplyScalar(worldShade(p) * speckle(p));
 }

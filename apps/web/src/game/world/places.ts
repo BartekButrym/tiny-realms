@@ -1,4 +1,4 @@
-import { distanceToObstacle, type Vec2 } from '@tiny-realms/engine';
+import { distanceToObstacle, type Obstacle, type Vec2 } from '@tiny-realms/engine';
 import { distance } from '../../scene/forest/geometry';
 import { VILLAGERS } from '../interactables';
 import {
@@ -10,17 +10,27 @@ import {
 import { LAKE_CLEARING, MIRROR_LAKE_PLACEMENTS, SHORE_ROCKS } from './mirrorLake';
 import { bridgePlacements } from './bridge';
 import { doorsOf, placementObstacles, type PlacePlacement } from './placeModels';
+import {
+  FALLEN_TRUNK,
+  GLOOMFEN_PLACEMENTS,
+  GRAVE_OBSTACLES,
+  GRAVEYARD,
+  ISLAND,
+  poolDistance,
+  type Circle,
+} from './gloomfen';
+import { GREYRIDGE_PLACEMENTS, RIDGE_WALLS, allowedHeight, ridgeSpaceDistance } from './greyridge';
 import { getRegion } from './regions';
 import { BRIDGE, PIER } from './water';
 
 /** The places whose models are only loaded once the hero comes near. */
-export type PlaceId = 'birchford' | 'mirror_lake' | 'bridge';
-
-type Circle = { readonly center: Vec2; readonly radius: number };
+export type PlaceId = 'birchford' | 'mirror_lake' | 'gloomfen' | 'greyridge' | 'bridge';
 
 const PLACE_AREAS: Readonly<Record<PlaceId, Circle>> = {
   birchford: getRegion('birchford'),
   mirror_lake: getRegion('mirror_lake'),
+  gloomfen: getRegion('gloomfen'),
+  greyridge: getRegion('greyridge'),
   bridge: { center: BRIDGE.center, radius: 4 },
 };
 
@@ -40,8 +50,17 @@ export function isPlaceNear(id: PlaceId, p: Vec2): boolean {
 export const PLACE_PLACEMENTS: readonly PlacePlacement[] = [
   ...BIRCHFORD_PLACEMENTS,
   ...MIRROR_LAKE_PLACEMENTS,
+  ...GLOOMFEN_PLACEMENTS,
+  ...GREYRIDGE_PLACEMENTS,
 ];
-const OBSTACLES = placementObstacles(PLACE_PLACEMENTS);
+
+/** The same as obstacles, with what is drawn without a model file. */
+export const PLACE_OBSTACLES: readonly Obstacle[] = [
+  ...placementObstacles(PLACE_PLACEMENTS),
+  ...GRAVE_OBSTACLES,
+  FALLEN_TRUNK.obstacle,
+  ...RIDGE_WALLS,
+];
 
 const BUILDING_OBSTACLES = placementObstacles(VILLAGE_BUILDINGS);
 
@@ -50,6 +69,8 @@ const KEEP_FREE: readonly Circle[] = [
   ...doorsOf(PLACE_PLACEMENTS).map((door) => ({ center: door.position, radius: 0.9 })),
   ...VILLAGERS.map((villager) => ({ center: villager.position, radius: 0.4 })),
   { center: { x: PIER.x, z: PIER.shoreZ + 0.6 }, radius: 0.9 },
+  // Grass may grow on the island, but no tree.
+  { center: ISLAND.center, radius: 0.1 },
   ...bridgePlacements('open').map(({ x, z }) => ({ center: { x, z }, radius: 1.9 })),
 ];
 
@@ -57,7 +78,16 @@ const KEEP_FREE: readonly Circle[] = [
 const AREAS: readonly Circle[] = [
   { center: getRegion('birchford').center, radius: 22 },
   { center: getRegion('mirror_lake').center, radius: 16 },
+  { center: getRegion('gloomfen').center, radius: 24 },
+  { center: getRegion('greyridge').center, radius: 24 },
   { center: BRIDGE.center, radius: 8 },
+];
+
+/** No trees here: among them the graves, which are to be seen between the trunks around them. */
+const CLEARINGS: readonly Circle[] = [
+  LAKE_CLEARING,
+  VILLAGE_CLEARING,
+  { center: GRAVEYARD.center, radius: GRAVEYARD.radius - 0.6 },
 ];
 
 const isInAreas = (p: Vec2) => AREAS.some(({ center, radius }) => distance(p, center) < radius);
@@ -69,19 +99,19 @@ const isInAreas = (p: Vec2) => AREAS.some(({ center, radius }) => distance(p, ce
 export function wallDistance(p: Vec2): number {
   if (!isInAreas(p)) return Infinity;
   return Math.min(
-    ...[LAKE_CLEARING, VILLAGE_CLEARING].map((c) => distance(p, c.center) - c.radius),
+    ...CLEARINGS.map((c) => distance(p, c.center) - c.radius),
     ...BUILDING_OBSTACLES.map((o) => distanceToObstacle(o, p.x, p.z)),
   );
 }
 
 /**
- * How far `p` is from anything people built, put or trod there. Vegetation keeps its distance,
- * so nothing grows through a wall, on the square or in front of a door.
+ * How far `p` is from anything people built, put or trod there, from a pool of the fen or
+ * from the ground inside the walls of Greyridge. Vegetation keeps its distance, so nothing grows through a wall, on the square or in front of a door.
  */
 export function builtDistance(p: Vec2): number {
   if (!isInAreas(p)) return Infinity;
-  let nearest = villageGroundDistance(p);
-  for (const obstacle of OBSTACLES) {
+  let nearest = Math.min(villageGroundDistance(p), poolDistance(p), ridgeSpaceDistance(p));
+  for (const obstacle of PLACE_OBSTACLES) {
     nearest = Math.min(nearest, distanceToObstacle(obstacle, p.x, p.z));
   }
   for (const { center, radius } of KEEP_FREE) {
@@ -89,4 +119,9 @@ export function builtDistance(p: Vec2): number {
   }
   for (const rock of SHORE_ROCKS) nearest = Math.min(nearest, distance(p, rock) - rock.scale * 0.7);
   return nearest;
+}
+
+/** Whether something of this height at `p` would stand between the camera and the mine. */
+export function hidesTheMine(p: Vec2, height: number): boolean {
+  return isInAreas(p) && height > allowedHeight(p);
 }

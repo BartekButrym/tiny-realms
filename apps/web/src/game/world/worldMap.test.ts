@@ -205,7 +205,8 @@ describe('world vegetation', () => {
   });
 
   it('leaves open ground in the middle of the regions', () => {
-    for (const id of ['birchford', 'gloomfen', 'greyridge'] as const) {
+    // In the middle of Greyridge is the mine (greyridge.test.ts).
+    for (const id of ['birchford', 'gloomfen'] as const) {
       const { center } = getRegion(id);
       for (const item of [...trees, ...rocks]) {
         expect(distance(item, center)).toBeGreaterThanOrEqual(5);

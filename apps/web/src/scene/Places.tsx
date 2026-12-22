@@ -3,7 +3,9 @@ import { Suspense, useEffect, type ReactNode } from 'react';
 import { getInteractable } from '../game/interactables';
 import { BIRCHFORD_PLACEMENTS } from '../game/world/birchford';
 import { bridgePlacements } from '../game/world/bridge';
-import { MIRROR_LAKE_PLACEMENTS } from '../game/world/mirrorLake';
+import { FEN_REEDS, GLOOMFEN_PLACEMENTS, GRAVEYARD_LIGHT } from '../game/world/gloomfen';
+import { ARENA_LIGHT, GREYRIDGE_PLACEMENTS } from '../game/world/greyridge';
+import { MIRROR_LAKE_PLACEMENTS, REEDS } from '../game/world/mirrorLake';
 import type { PlacePlacement } from '../game/world/placeModels';
 import type { PlaceId } from '../game/world/places';
 import { useGameStore } from '../store/gameStore';
@@ -15,6 +17,10 @@ import {
   type CharacterModel,
 } from './assets/characterModels';
 import { PLACE_MODELS } from './assets/placeModels';
+import { FallenTrunk } from './components/FallenTrunk';
+import { FlickeringLight } from './components/FlickeringLight';
+import { Gravestones } from './components/Gravestones';
+import { MineRails } from './components/MineRails';
 import { Npc } from './components/Npc';
 import { Pier } from './components/Pier';
 import { PlaceProps } from './components/PlaceProps';
@@ -65,7 +71,7 @@ function Place({
 const VILLAGE_CHARACTERS = [ELDER_MODEL, INNKEEPER_MODEL, BLACKSMITH_MODEL];
 const LAKE_CHARACTERS = [FISHERMAN_MODEL];
 
-/** Birchford, Mirror Lake and the bridge; where things stand comes from game/world. */
+/** Every place of the expansion; where things stand comes from game/world. */
 export function Places() {
   const bridge = useGameStore((state) => state.bridge);
   return (
@@ -77,9 +83,26 @@ export function Places() {
       </Place>
       <Place id="mirror_lake" placements={MIRROR_LAKE_PLACEMENTS} characters={LAKE_CHARACTERS}>
         <Pier />
-        <Reeds />
+        <Reeds reeds={REEDS} />
         <Npc model={FISHERMAN_MODEL} object={getInteractable('fisherman')} />
       </Place>
+      <Place id="gloomfen" placements={GLOOMFEN_PLACEMENTS}>
+        <Gravestones />
+        <FallenTrunk />
+        <Reeds reeds={FEN_REEDS} tint="#c9a878" />
+      </Place>
+      {/* The lights are outside their places: one that is added later makes every shader compile again. */}
+      <FlickeringLight
+        at={GRAVEYARD_LIGHT}
+        height={1}
+        color="#ffb35c"
+        intensity={13}
+        distance={8}
+      />
+      <Place id="greyridge" placements={GREYRIDGE_PLACEMENTS}>
+        <MineRails />
+      </Place>
+      <FlickeringLight at={ARENA_LIGHT} height={2.4} color="#ff9d4d" intensity={34} distance={13} />
       <Place id="bridge" placements={BRIDGE_PLACEMENTS[bridge]} />
     </>
   );

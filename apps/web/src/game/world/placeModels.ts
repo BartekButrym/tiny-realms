@@ -22,7 +22,18 @@ export type PlaceModelId =
   | 'bench'
   | 'lantern'
   | 'anvil'
-  | 'bridgeSection';
+  | 'bridgeSection'
+  | 'ruinWall'
+  | 'ruinWallBroken'
+  | 'ruinWallHalf'
+  | 'columnSquare'
+  | 'candles'
+  | 'timberSupport'
+  | 'rubbleLarge'
+  | 'mineTorch'
+  | 'mineCrates'
+  | 'mineBarrels'
+  | 'mineCart';
 
 /** A rectangle in the model's own axes. */
 type LocalBox = Vec2 & { readonly halfX: number; readonly halfZ: number };
@@ -151,6 +162,27 @@ export const PLACE_MODEL_SHAPES: Readonly<Record<PlaceModelId, PlaceModelShape>>
   anvil: { footprint: [box(0, 0, 0.4, 0.32)] },
   // Flat: what blocks at the bridge is the river (water.ts).
   bridgeSection: { footprint: [] },
+  // Shoulder-high at this scale. They stand up the screen from where the hero can be.
+  ruinWall: { footprint: [box(0, -0.08, 0.75, 0.12)] },
+  ruinWallBroken: { footprint: [box(0, -0.08, 0.75, 0.12)] },
+  ruinWallHalf: { footprint: [box(0, 0.08, 0.38, 0.12)] },
+  columnSquare: { footprint: [box(0, 0, 0.2, 0.2)] },
+  candles: { footprint: [box(0.03, -0.02, 0.22, 0.22)] },
+  // Two posts and a beam; the hero walks through between the posts.
+  timberSupport: {
+    footprint: [box(-1.78, 0, 0.12, 0.47), box(1.78, 0, 0.12, 0.47)],
+    storeys: [
+      storey([0, 3.1], [-1.9, -1.6], [-0.3, 0.3]),
+      storey([0, 3.1], [1.6, 1.9], [-0.3, 0.3]),
+      storey([2.7, 3.8], [-1.9, 1.9], [-0.48, 0.48]),
+    ],
+  },
+  // A slope: its lowest stones lie in front of what blocks.
+  rubbleLarge: { footprint: [box(0, -0.1, 3.5, 1.1)] },
+  mineTorch: { footprint: [box(0, 0, 0.12, 0.12)] },
+  mineCrates: { footprint: [box(-0.03, -0.02, 0.6, 0.63)] },
+  mineBarrels: { footprint: [box(0, 0, 0.6, 0.33)] },
+  mineCart: { footprint: [box(0.06, -0.1, 0.72, 0.62)] },
 };
 
 export type PlacePlacement = {

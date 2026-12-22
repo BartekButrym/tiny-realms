@@ -287,6 +287,28 @@ kbd {
   fill: #2f6a86;
 }
 
+.map__pool {
+  fill: none;
+  stroke: #1d2826;
+  stroke-linecap: round;
+}
+
+.map__grave {
+  fill: none;
+  stroke: #a9ab98;
+  stroke-width: 0.45;
+}
+
+.map__mine {
+  fill: none;
+  stroke: #40362c;
+  stroke-linecap: round;
+}
+
+.map__arena {
+  fill: #40362c;
+}
+
 .map__square {
   fill: #a08457;
 }

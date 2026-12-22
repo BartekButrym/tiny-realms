@@ -2,8 +2,9 @@ import type { PlaceModelId } from '../../game/world/placeModels';
 
 /**
  * Buildings and props of Birchford, Mirror Lake and the bridge (Quaternius Medieval Village and
- * Ultimate Modular Ruins, FBX -> GLB; two props of Low Poly Fantasy Village). Each file is one
- * mesh with one material. Their sizes at these scales are in game/world/placeModels.ts.
+ * Ultimate Modular Ruins, FBX -> GLB; two props of Low Poly Fantasy Village), of Gloomfen
+ * (Ultimate Modular Ruins, OBJ -> GLB) and of the mine (KayKit Dungeon Pack; the cart is from
+ * Ultimate Modular Ruins). Their sizes at these scales are in game/world/placeModels.ts.
  * Source files and credits: docs/ASSET_CREDITS.md.
  */
 export type PlaceModel = {
@@ -11,9 +12,13 @@ export type PlaceModel = {
   readonly scale: number;
   /** Height of the model's origin above the ground. */
   readonly y?: number;
+  /** How strongly the model shines in its own colours, for flames; 0 to 1. */
+  readonly glow?: number;
 };
 
 const VILLAGE = '/assets/models/village';
+const RUINS = '/assets/models/ruins';
+const MINE = '/assets/models/mine';
 
 export const PLACE_MODELS: Readonly<Record<PlaceModelId, PlaceModel>> = {
   inn: { url: `${VILLAGE}/inn.glb`, scale: 0.02 },
@@ -34,5 +39,17 @@ export const PLACE_MODELS: Readonly<Record<PlaceModelId, PlaceModel>> = {
   lantern: { url: `${VILLAGE}/lantern.glb`, scale: 1 },
   anvil: { url: `${VILLAGE}/anvil.glb`, scale: 1 },
   // Sunk until its road lies just above the river: the hero walks on a flat plane.
-  bridgeSection: { url: '/assets/models/ruins/bridge-section.glb', scale: 0.0125, y: -0.22 },
+  bridgeSection: { url: `${RUINS}/bridge-section.glb`, scale: 0.0125, y: -0.22 },
+  ruinWall: { url: `${RUINS}/wall.glb`, scale: 0.75 },
+  ruinWallBroken: { url: `${RUINS}/wall-broken.glb`, scale: 0.75 },
+  ruinWallHalf: { url: `${RUINS}/wall-half.glb`, scale: 0.75 },
+  columnSquare: { url: `${RUINS}/column-square.glb`, scale: 0.55 },
+  candles: { url: `${RUINS}/candles.glb`, scale: 0.5, glow: 0.5 },
+  timberSupport: { url: `${MINE}/timber-support.glb`, scale: 0.95 },
+  rubbleLarge: { url: `${MINE}/rubble-large.glb`, scale: 1 },
+  // Its handle reaches 0.4 below its origin: planted in the ground.
+  mineTorch: { url: `${MINE}/torch.glb`, scale: 1.3, y: 0.48, glow: 0.9 },
+  mineCrates: { url: `${MINE}/crates.glb`, scale: 0.6 },
+  mineBarrels: { url: `${MINE}/barrels.glb`, scale: 0.66 },
+  mineCart: { url: `${MINE}/mine-cart.glb`, scale: 0.6 },
 };

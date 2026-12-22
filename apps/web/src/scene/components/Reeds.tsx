@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ConeGeometry, CylinderGeometry, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BufferGeometry, InstancedMesh } from 'three';
-import { REEDS } from '../../game/world/mirrorLake';
+import type { Reed } from '../../game/world/mirrorLake';
 import { joined, painted } from './simpleGeometry';
 
 /** One clump: leaning blades and two cattails. Each entry is [x, z, height, lean x, lean z]. */
@@ -61,8 +61,17 @@ function createClump(): BufferGeometry {
   ]);
 }
 
-/** PLACEHOLDER: no pack has reeds, so a clump is built from cones (docs/PROGRESS.md). */
-export function Reeds() {
+/**
+ * PLACEHOLDER: no pack has reeds, so a clump is built from cones (docs/PROGRESS.md). `tint` is
+ * multiplied with the green of the lake's reeds.
+ */
+export function Reeds({
+  reeds,
+  tint = '#ffffff',
+}: {
+  readonly reeds: readonly Reed[];
+  readonly tint?: string;
+}) {
   const geometry = useMemo(createClump, []);
   const mesh = useRef<InstancedMesh>(null);
 
@@ -71,7 +80,7 @@ export function Reeds() {
     const instances = mesh.current;
     if (!instances) return;
     const up = new Vector3(0, 1, 0);
-    REEDS.forEach((reed, i) => {
+    reeds.forEach((reed, i) => {
       instances.setMatrixAt(
         i,
         new Matrix4().compose(
@@ -83,11 +92,11 @@ export function Reeds() {
     });
     instances.instanceMatrix.needsUpdate = true;
     instances.computeBoundingSphere();
-  }, []);
+  }, [reeds]);
 
   return (
-    <instancedMesh ref={mesh} name="reeds" args={[geometry, undefined, REEDS.length]} receiveShadow>
-      <meshStandardMaterial vertexColors roughness={1} metalness={0} />
+    <instancedMesh ref={mesh} name="reeds" args={[geometry, undefined, reeds.length]} receiveShadow>
+      <meshStandardMaterial color={tint} vertexColors roughness={1} metalness={0} />
     </instancedMesh>
   );
 }

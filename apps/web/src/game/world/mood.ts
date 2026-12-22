@@ -1,4 +1,6 @@
 import type { Vec2 } from '@tiny-realms/engine';
+import { smoothstep } from '../../scene/forest/geometry';
+import { mineDistance } from './greyridge';
 import { regionWeight } from './look';
 import { REGIONS, type RegionId } from './regions';
 
@@ -32,7 +34,8 @@ const FOREST: Mood = {
   sunIntensity: 2.1,
 };
 
-export type MoodId = RegionId | 'wilds';
+/** The mine is a place of its own inside Greyridge. */
+export type MoodId = RegionId | 'wilds' | 'mine';
 
 export const MOODS: Readonly<Record<MoodId, Mood>> = {
   wilds: FOREST,
@@ -43,14 +46,14 @@ export const MOODS: Readonly<Record<MoodId, Mood>> = {
   mirror_lake: { ...FOREST, fog: '#1d2c2f', sky: '#b6d4f0', sun: '#fff0d6' },
   // Cold mist over everything, and a sun that hardly comes through.
   gloomfen: {
-    fog: '#46564f',
-    fogNear: 32,
+    fog: '#4b5f58',
+    fogNear: 25,
     fogFar: 62,
     sky: '#8fb3b0',
-    bounce: '#232a22',
-    skyIntensity: 1.05,
+    bounce: '#3a4438',
+    skyIntensity: 1.9,
     sun: '#bcd3cc',
-    sunIntensity: 1.05,
+    sunIntensity: 1.6,
   },
   // Thin, grey mountain light.
   greyridge: {
@@ -63,7 +66,22 @@ export const MOODS: Readonly<Record<MoodId, Mood>> = {
     sun: '#eae8ec',
     sunIntensity: 1.75,
   },
+  // Between high walls: dusk, so that the torches show.
+  mine: {
+    fog: '#2a2620',
+    fogNear: 40,
+    fogFar: 64,
+    sky: '#8790a8',
+    bounce: '#5a4838',
+    skyIntensity: 2,
+    sun: '#dccab2',
+    sunIntensity: 1.5,
+  },
 };
+
+/** How far from the mine's edge its dusk begins, and how far inside it is complete. */
+const DUSK_OUTSIDE = 5.5;
+const DUSK_INSIDE = 1.5;
 
 /**
  * How much of each mood there is at `p`; the shares add up to 1. The regions fade over the same
@@ -77,10 +95,11 @@ export function moodShares(p: Vec2): Readonly<Record<MoodId, number>> {
     mirror_lake: 0,
     gloomfen: 0,
     greyridge: 0,
+    mine: 1 - smoothstep(-DUSK_INSIDE, DUSK_OUTSIDE, mineDistance(p)),
   };
-  let left = 1;
+  let left = 1 - shares.mine;
   for (const { id } of REGIONS) {
-    shares[id] = Math.min(left, regionWeight(id, p));
+    shares[id] = Math.min(left, regionWeight(id, p) * (1 - shares.mine));
     left -= shares[id];
   }
   shares.wilds = left;

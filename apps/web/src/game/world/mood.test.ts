@@ -8,7 +8,11 @@ const total = (shares: object) =>
 
 describe('moodShares', () => {
   it('is all of one region in its middle, and none of any in the woods', () => {
-    for (const { id, center } of REGIONS) expect(moodShares(center)[id]).toBe(1);
+    // The middle of Greyridge is inside the mine, which has a mood of its own.
+    for (const { id, center } of REGIONS) {
+      expect(moodShares(center)[id === 'greyridge' ? 'mine' : id]).toBe(1);
+    }
+    expect(moodShares({ x: -24, z: -33 }).greyridge).toBeGreaterThan(0.8);
     expect(moodShares({ x: 0, z: 40 }).wilds).toBe(1);
   });
 

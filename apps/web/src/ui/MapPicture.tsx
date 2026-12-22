@@ -2,6 +2,8 @@ import { memo } from 'react';
 import type { Vec2 } from '@tiny-realms/engine';
 import { SQUARE } from '../game/world/birchford';
 import type { DiscoveredRegions } from '../game/world/discovery';
+import { FEN_POOLS, GRAVES } from '../game/world/gloomfen';
+import { ARENA, MINE_LINE } from '../game/world/greyridge';
 import {
   MAP_BUILDINGS,
   MAP_HALF_HEIGHT,
@@ -63,8 +65,33 @@ function Landmarks({ id }: { readonly id: RegionId }) {
           ))}
         </>
       );
-    default:
-      return null;
+    case 'gloomfen':
+      return (
+        <>
+          {FEN_POOLS.map((pool, i) => (
+            <polyline
+              key={i}
+              className="map__pool"
+              strokeWidth={2 * pool.radius}
+              points={points([pool.a, pool.b])}
+            />
+          ))}
+          {GRAVES.map((grave) => (
+            <path
+              key={`${grave.x},${grave.z}`}
+              className="map__grave"
+              d={`M${grave.x - 0.6} ${grave.z}h1.2M${grave.x} ${grave.z - 0.6}v1.6`}
+            />
+          ))}
+        </>
+      );
+    case 'greyridge':
+      return (
+        <>
+          <polyline className="map__mine" strokeWidth={3.5} points={points(MINE_LINE)} />
+          <circle className="map__arena" cx={ARENA.center.x} cy={ARENA.center.z} r={ARENA.radius} />
+        </>
+      );
   }
 }
 

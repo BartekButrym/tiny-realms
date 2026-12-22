@@ -8,10 +8,12 @@ import {
 import { distance } from '../../scene/forest/geometry';
 import { createRandom, randomInt, randomRange } from '../../scene/forest/random';
 import { areaAt, worldShade, type Area } from './look';
+import { GRAVEYARD_BUSHES } from './gloomfen';
 import { SHORE_ROCKS } from './mirrorLake';
 import { VILLAGE_BIRCHES } from './birchford';
-import { newPathDistance, worldPathDistance } from './paths';
-import { builtDistance, wallDistance } from './places';
+import { innerPathDistance, mainPathDistance, newPathDistance } from './paths';
+import { RIDGE_ROCKS } from './greyridge';
+import { builtDistance, hidesTheMine, wallDistance } from './places';
 import { WORLD_HALF_SIZE, getRegion } from './regions';
 import { waterDistance } from './water';
 
@@ -155,6 +157,9 @@ const GRASS_WATER_GAP = 0.25;
 const TREE_PLACE_GAP = 1;
 const TREE_WALL_GAP = 1.9;
 const ROCK_PLACE_GAP = 1.1;
+/** At scale 1. */
+const TREE_HEIGHT = 6.5;
+const ROCK_HEIGHT = 1.95;
 const BUSH_PLACE_GAP = 0.6;
 const GRASS_PLACE_GAP = 0.1;
 
@@ -163,7 +168,11 @@ const isWithin = (p: Vec2, halfSize: number) =>
 const isInOpenCentre = (p: Vec2) =>
   OPEN_CENTRES.some(({ center, radius }) => distance(p, center) < radius);
 
-/** Generates the vegetation outside the old forest. Deterministic for a given seed. */
+/**
+ * Generates the vegetation outside the old forest. Deterministic for a given seed. Everything in it
+ * comes from one random stream: a rule changed here for one place moves the plants of all the
+ * others. What is added later filters the result instead (`dressPlaces`).
+ */
 function generateOutside(counts: WorldVariantCounts, seed: number): WorldVegetation {
   const random = createRandom(seed);
   const result = {
@@ -204,7 +213,7 @@ function generateOutside(counts: WorldVariantCounts, seed: number): WorldVegetat
     if (isWithin(p, OLD_TREES_HALF_SIZE) || isInOpenCentre(p)) return;
     const look = LOOKS[areaAt(p, random())];
     if (random() >= look.trees) return;
-    if (worldPathDistance(p) < TREE_PATH_GAP || waterDistance(p) < TREE_WATER_GAP) return;
+    if (mainPathDistance(p) < TREE_PATH_GAP || waterDistance(p) < TREE_WATER_GAP) return;
     let pick = random();
     const kind = look.treeKinds.find(([, share]) => (pick -= share) < 0)?.[0] ?? 'pines';
     add(kind, p, TREE_SCALE[kind]);
@@ -218,7 +227,7 @@ function generateOutside(counts: WorldVariantCounts, seed: number): WorldVegetat
     if (!isRock && pick >= look.rocks + look.bushes) return;
     // The largest rocks are about one unit in radius at scale 1.
     const extra = isRock ? look.rockScale[1] : 0;
-    if (worldPathDistance(p) < DETAIL_PATH_GAP + extra) return;
+    if (mainPathDistance(p) < DETAIL_PATH_GAP + extra) return;
     if (waterDistance(p) < DETAIL_WATER_GAP + extra * 0.5) return;
     if (isRock) add('rocks', p, look.rockScale);
     else add('bushes', p, [0.45, 0.75]);
@@ -227,7 +236,7 @@ function generateOutside(counts: WorldVariantCounts, seed: number): WorldVegetat
   scatter(GRASS_HALF_SIZE, GRASS_SPACING, (p) => {
     if (isWithin(p, OLD_UNDERGROWTH_HALF_SIZE)) return;
     const look = LOOKS[areaAt(p, random())];
-    const onPath = worldPathDistance(p);
+    const onPath = mainPathDistance(p);
     if (onPath < GRASS_PATH_GAP || waterDistance(p) < GRASS_WATER_GAP) return;
     // The edges of the paths are greener, as in the old forest.
     const lush = look.grass > 0.1 && onPath < PATH_HALF_WIDTH + 0.8;
@@ -259,10 +268,23 @@ function clearNewPaths(forest: ForestLayout): ForestLayout {
 
 /** Room for the buildings and everything around them, and what is placed there by hand. */
 function dressPlaces(world: WorldVegetation, counts: WorldVariantCounts): WorldVegetation {
-  const keep = (gap: number) => (p: Placement) => builtDistance(p) >= gap;
+  const keep = (gap: number, pathGap: number) => (p: Placement) =>
+    builtDistance(p) >= gap && innerPathDistance(p) >= pathGap;
   const trees = (p: Placement) =>
-    builtDistance(p) >= TREE_PLACE_GAP && wallDistance(p) >= TREE_WALL_GAP;
-  const shoreRocks = SHORE_ROCKS.map((rock) => ({ ...rock, shade: worldShade(rock) }));
+    keep(TREE_PLACE_GAP, TREE_PATH_GAP)(p) &&
+    wallDistance(p) >= TREE_WALL_GAP &&
+    !hidesTheMine(p, TREE_HEIGHT * p.scale);
+  const rocks = (p: Placement) =>
+    keep(ROCK_PLACE_GAP, DETAIL_PATH_GAP + 0.6)(p) && !hidesTheMine(p, ROCK_HEIGHT * p.scale);
+  const placedRocks = [...SHORE_ROCKS, ...RIDGE_ROCKS].map((rock) => ({
+    ...rock,
+    shade: worldShade(rock),
+  }));
+  const graveyardBushes = GRAVEYARD_BUSHES.map((bush, i) => ({
+    ...bush,
+    rotationY: i * 2.4,
+    shade: worldShade(bush),
+  }));
   const [minScale, maxScale] = TREE_SCALE.birches;
   const villageBirches = VILLAGE_BIRCHES.map((p, i) => ({
     ...p,
@@ -278,10 +300,10 @@ function dressPlaces(world: WorldVegetation, counts: WorldVariantCounts): WorldV
     deadTrees: world.deadTrees.filter(trees),
     birches: [...world.birches.filter(trees), ...villageBirches],
     maples: world.maples.filter(trees),
-    rocks: [...world.rocks.filter(keep(ROCK_PLACE_GAP)), ...shoreRocks],
-    bushes: world.bushes.filter(keep(BUSH_PLACE_GAP)),
-    grass: world.grass.filter(keep(GRASS_PLACE_GAP)),
-    flowers: world.flowers.filter(keep(GRASS_PLACE_GAP)),
+    rocks: [...world.rocks.filter(rocks), ...placedRocks],
+    bushes: [...world.bushes.filter(keep(BUSH_PLACE_GAP, DETAIL_PATH_GAP)), ...graveyardBushes],
+    grass: world.grass.filter(keep(GRASS_PLACE_GAP, GRASS_PATH_GAP)),
+    flowers: world.flowers.filter(keep(GRASS_PLACE_GAP, GRASS_PATH_GAP)),
   };
 }
 

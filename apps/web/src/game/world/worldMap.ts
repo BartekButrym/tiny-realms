@@ -9,8 +9,8 @@ import { createForestObstacles } from '../../scene/forest/colliders';
 import { PROP_PLACEMENTS, propObstacles } from '../../scene/forest/props';
 import { FOREST_LAYOUT, VARIANT_COUNTS } from '../forestMap';
 import { WORLD_INTERACTABLES, type WorldInteractable } from '../interactables';
-import { placementObstacles } from './placeModels';
-import { PLACE_PLACEMENTS } from './places';
+import { FEN_POOLS } from './gloomfen';
+import { PLACE_OBSTACLES } from './places';
 import { WORLD_BOUNDS } from './regions';
 import { generateWorldVegetation } from './vegetation';
 import { waterObstacles, type BridgeState } from './water';
@@ -24,7 +24,8 @@ export const WORLD_VEGETATION = generateWorldVegetation(FOREST_LAYOUT, VARIANT_C
 const SCENERY_OBSTACLES: readonly Obstacle[] = [
   ...createForestObstacles(WORLD_VEGETATION, WORLD_BOUNDS),
   ...propObstacles(PROP_PLACEMENTS),
-  ...placementObstacles(PLACE_PLACEMENTS),
+  ...PLACE_OBSTACLES,
+  ...FEN_POOLS,
 ];
 
 /** Trees, rocks, buildings, props, water and the given objects, for either state of the bridge. */

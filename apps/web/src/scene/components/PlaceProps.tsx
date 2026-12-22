@@ -27,7 +27,7 @@ function PropInstances({
   readonly model: PlaceModelId;
   readonly placements: readonly PlacePlacement[];
 }) {
-  const { url, scale, y = 0 } = PLACE_MODELS[model];
+  const { url, scale, y = 0, glow = 0 } = PLACE_MODELS[model];
   const { scene } = useGLTF(url);
 
   const meshes = useMemo(() => {
@@ -38,6 +38,11 @@ function PropInstances({
       const material = child.material.clone();
       material.roughness = 1;
       material.metalness = 0;
+      if (glow > 0) {
+        material.emissive.set('#ffffff');
+        material.emissiveMap = material.map;
+        material.emissiveIntensity = glow;
+      }
       const mesh = new InstancedMesh(child.geometry as BufferGeometry, material, placements.length);
       placements.forEach((p, index) => {
         const matrix = new Matrix4().compose(
@@ -53,7 +58,7 @@ function PropInstances({
       result.push(mesh);
     });
     return result;
-  }, [scene, model, placements, scale, y]);
+  }, [scene, model, placements, scale, y, glow]);
 
   useEffect(
     () => () => {
