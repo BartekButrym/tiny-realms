@@ -1,0 +1,545 @@
+{
+  "notStarted": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": true,
+        "disposition": "neutral"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "available",
+          "known": true,
+          "progress": {
+            "amulet": 0
+          },
+          "approach": null
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "endingDismissed": false,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "active": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": true,
+        "disposition": "neutral"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "active",
+          "known": true,
+          "progress": {
+            "amulet": 0
+          },
+          "approach": null
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "endingDismissed": false,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "inCombat": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": true,
+        "disposition": "hostile"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "active",
+          "known": true,
+          "progress": {
+            "amulet": 0
+          },
+          "approach": null
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": 1
+    },
+    "hero": {
+      "x": -6.2,
+      "z": -7.1,
+      "facing": -1.9
+    },
+    "endingDismissed": false,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "amuletFound": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": [
+          {
+            "id": "ranger_amulet",
+            "quantity": 1
+          }
+        ]
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": false,
+        "disposition": "friendly"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "ready_to_turn_in",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": -6.2,
+      "z": -7.1,
+      "facing": -1.9
+    },
+    "endingDismissed": false,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "completedByPersuasion": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": false,
+        "disposition": "friendly"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "endingDismissed": true,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "completedByTheft": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": false,
+        "disposition": "neutral"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "endingDismissed": true,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "completedByCombat": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 18,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 0,
+        "alive": false,
+        "hasAmulet": false,
+        "disposition": "hostile"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "fight_goblin"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "endingDismissed": false,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "foundBeforeTheRanger": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": [
+          {
+            "id": "ranger_amulet",
+            "quantity": 1
+          }
+        ]
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": false,
+        "disposition": "neutral"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "available",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": -6.2,
+      "z": -7.1,
+      "facing": -1.9
+    },
+    "endingDismissed": false,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "beforeTheWorldMap": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": [
+          {
+            "id": "ranger_amulet",
+            "quantity": 1
+          }
+        ]
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": false,
+        "disposition": "friendly"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "ready_to_turn_in",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": -6.2,
+      "z": -7.1,
+      "facing": -1.9
+    },
+    "endingDismissed": false,
+    "discoveredRegions": ["forgotten_forest"],
+    "trackedQuest": "lost_amulet"
+  },
+  "levelledUp": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 1,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 9,
+        "alive": true,
+        "hasAmulet": false,
+        "disposition": "friendly"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "endingDismissed": true,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "lateFightRoundThree": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 18,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 1,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 5,
+        "alive": true,
+        "hasAmulet": false,
+        "disposition": "hostile"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": 3
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "endingDismissed": true,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "fledFromTheGoblin": {
+    "version": 3,
+    "rules": {
+      "player": {
+        "hp": 18,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 1,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "goblin": {
+        "hp": 5,
+        "alive": true,
+        "hasAmulet": false,
+        "disposition": "hostile"
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin"
+        }
+      },
+      "flags": [],
+      "chestOpened": false,
+      "combatRound": null
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "endingDismissed": true,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  }
+}
