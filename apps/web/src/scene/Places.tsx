@@ -6,6 +6,7 @@ import { bridgePlacements } from '../game/world/bridge';
 import { MIRROR_LAKE_PLACEMENTS } from '../game/world/mirrorLake';
 import type { PlacePlacement } from '../game/world/placeModels';
 import type { PlaceId } from '../game/world/places';
+import { useGameStore } from '../store/gameStore';
 import {
   BLACKSMITH_MODEL,
   ELDER_MODEL,
@@ -21,8 +22,10 @@ import { Reeds } from './components/Reeds';
 import { ShowWhenReady } from './components/ShowWhenReady';
 import { usePlaceNear } from './components/usePlaceNear';
 
-/** The bridge stays broken until the quest that repairs it exists (stage 14). */
-const BRIDGE_PLACEMENTS = bridgePlacements('broken');
+const BRIDGE_PLACEMENTS = {
+  broken: bridgePlacements('broken'),
+  open: bridgePlacements('open'),
+} as const;
 
 /**
  * Draws a place once the hero has come near it. Its models load behind its own `Suspense`, so
@@ -64,6 +67,7 @@ const LAKE_CHARACTERS = [FISHERMAN_MODEL];
 
 /** Birchford, Mirror Lake and the bridge; where things stand comes from game/world. */
 export function Places() {
+  const bridge = useGameStore((state) => state.bridge);
   return (
     <>
       <Place id="birchford" placements={BIRCHFORD_PLACEMENTS} characters={VILLAGE_CHARACTERS}>
@@ -76,7 +80,7 @@ export function Places() {
         <Reeds />
         <Npc model={FISHERMAN_MODEL} object={getInteractable('fisherman')} />
       </Place>
-      <Place id="bridge" placements={BRIDGE_PLACEMENTS} />
+      <Place id="bridge" placements={BRIDGE_PLACEMENTS[bridge]} />
     </>
   );
 }

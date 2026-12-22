@@ -3,7 +3,7 @@
   "compilerOptions": {
     // The game store comes from the web app (DOM types) and the backend from the server.
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
   "include": ["**/*.ts"]
 }

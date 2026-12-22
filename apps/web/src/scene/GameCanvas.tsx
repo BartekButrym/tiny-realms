@@ -37,6 +37,7 @@ function exposeDebugHandle(state: RootState): void {
         scene: state.scene,
         camera: state.camera,
         game: useGameStore,
+        setBridge: useGameStore.getState().setBridge,
         // Live R3F state (frameloop, advance) for stepping frames deterministically.
         r3f: state.get,
       },

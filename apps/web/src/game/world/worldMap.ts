@@ -41,9 +41,11 @@ export function createWorldCollisionMap(
 
 const WITHOUT_GOBLIN = WORLD_INTERACTABLES.filter((object) => object.id !== 'goblin');
 
-/** The bridge is broken until the quest that repairs it exists (stage 14). */
+/** The world as a new adventure finds it: the goblin in the ruins and the bridge broken. */
 export const WORLD_COLLISION_MAP = createWorldCollisionMap('broken');
-const COLLISION_MAP_WITHOUT_GOBLIN = createWorldCollisionMap('broken', WITHOUT_GOBLIN);
+
+/** The other maps, made when they are first needed; from then on nothing is allocated. */
+const collisionMaps = new Map([['broken goblin', WORLD_COLLISION_MAP]]);
 
 /**
  * The objects that are still in the world: a defeated goblin is gone, so it can no longer
@@ -53,7 +55,13 @@ export function activeInteractables(state: GameState): readonly WorldInteractabl
   return state.goblin.alive ? WORLD_INTERACTABLES : WITHOUT_GOBLIN;
 }
 
-/** The collision map for the current game state (one of two prebuilt maps, no allocation). */
-export function collisionMapFor(state: GameState): CollisionMap {
-  return state.goblin.alive ? WORLD_COLLISION_MAP : COLLISION_MAP_WITHOUT_GOBLIN;
+/** The collision map for the current game state and bridge; always the same object for the same. */
+export function collisionMapFor(state: GameState, bridge: BridgeState): CollisionMap {
+  const key = state.goblin.alive ? `${bridge} goblin` : bridge;
+  let map = collisionMaps.get(key);
+  if (!map) {
+    map = createWorldCollisionMap(bridge, activeInteractables(state));
+    collisionMaps.set(key, map);
+  }
+  return map;
 }

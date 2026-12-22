@@ -44,6 +44,8 @@ import {
 } from '../game/dialogue/dialogue';
 import { PLAYER_SPAWN, PLAYER_SPAWN_FACING } from '../game/forestMap';
 import { START_REGIONS, discoverAt, type DiscoveredRegions } from '../game/world/discovery';
+import { bridgeAtStart } from '../game/world/bridgeSwitch';
+import type { BridgeState } from '../game/world/water';
 import { activeInteractables, collisionMapFor } from '../game/world/worldMap';
 import type { InteractableId } from '../game/interactables';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
@@ -103,6 +105,8 @@ export type GameStoreState = {
   readonly savedGame: LoadedGame | null;
   /** The quest-complete screen was closed to keep exploring; it does not come back. */
   readonly endingDismissed: boolean;
+  /** Whether the bridge can be crossed. Broken for players, until stage 14 lets a quest decide. */
+  readonly bridge: BridgeState;
   /** The regions the hero has been to, in the order they were found; the maps show only these. */
   readonly discoveredRegions: DiscoveredRegions;
   /** The open conversation, or null. While it is open the hero does not move. */
@@ -155,6 +159,8 @@ export type GameStoreState = {
   readonly applyItem: (itemId: ItemId) => void;
   /** Starts the adventure over: fresh rules state, hero back at the spawn point. */
   readonly restart: () => void;
+  /** Development only: opens or breaks the bridge, from the browser console. */
+  readonly setBridge: (bridge: BridgeState) => void;
   /** Leaves the title screen for a new adventure (a saved one is dropped). */
   readonly startAdventure: () => void;
   /** Leaves the title screen where the saved adventure stopped. */
@@ -263,6 +269,7 @@ function initialState() {
     started: false,
     savedGame: null as LoadedGame | null,
     endingDismissed: false,
+    bridge: bridgeAtStart(globalThis.location?.search ?? '', import.meta.env.DEV),
     discoveredRegions: START_REGIONS,
     dialogue: null,
     shownRules: rules,
@@ -430,7 +437,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         current,
         busy ? STAND_STILL : direction,
         deltaSeconds,
-        collisionMapFor(rules),
+        collisionMapFor(rules, state.bridge),
         PLAYER_MOVEMENT,
         sprint,
       );
@@ -633,7 +640,19 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       cancelGameMasterRequest();
       // A fresh adventure, with the same Game Master connection.
       // Straight back into the forest: the title is only shown once.
-      set({ ...initialState(), gameMaster: get().gameMaster, started: true });
+      const { gameMaster, bridge } = get();
+      set({ ...initialState(), gameMaster, bridge, started: true });
+    },
+
+    setBridge: (bridge) => {
+      const { player, rules } = get();
+      // Whoever stands on the bridge as it breaks is put on the bank.
+      const position = nearestFreePosition(
+        player.position,
+        PLAYER_MOVEMENT.radius,
+        collisionMapFor(rules, bridge),
+      );
+      set({ bridge, player: { ...player, position } });
     },
 
     startAdventure: () => {
@@ -647,7 +666,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       if (started || !savedGame) return;
       const { rules, hero, endingDismissed, discoveredRegions } = savedGame;
       // A building may stand by now where the hero was when the game was saved.
-      const position = nearestFreePosition(hero, PLAYER_MOVEMENT.radius, collisionMapFor(rules));
+      const position = nearestFreePosition(
+        hero,
+        PLAYER_MOVEMENT.radius,
+        collisionMapFor(rules, get().bridge),
+      );
       set({
         rules,
         shownRules: rules,

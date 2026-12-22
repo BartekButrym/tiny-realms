@@ -78,9 +78,9 @@ describe('collision map and the game state', () => {
     const dead = { ...alive, goblin: { ...alive.goblin, alive: false } };
     const spot = getInteractable('goblin').position;
 
-    expect(isPositionFree(spot, radius, collisionMapFor(alive))).toBe(false);
-    expect(isPositionFree(spot, radius, collisionMapFor(dead))).toBe(true);
+    expect(isPositionFree(spot, radius, collisionMapFor(alive, 'broken'))).toBe(false);
+    expect(isPositionFree(spot, radius, collisionMapFor(dead, 'broken'))).toBe(true);
     expect(activeInteractables(dead).map((object) => object.id)).not.toContain('goblin');
-    expect(collisionMapFor(alive)).toBe(WORLD_COLLISION_MAP);
+    expect(collisionMapFor(alive, 'broken')).toBe(WORLD_COLLISION_MAP);
   });
 });
