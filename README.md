@@ -218,7 +218,9 @@ and a ring lights up under the object. The hero stands still during a dialogue.
 - The fight has its own panel: both sides with HP and AC, and the actions `1` Attack and `2` Flee,
   each with its dice. You cannot leave a fight with `Esc`, only by fleeing successfully. After a
   victory or an escape, `E` ("Continue") returns to the forest; after a defeat, "Start over".
-- The HUD in the top-right corner shows health, coins, the inventory, the quest log and the latest
+- The minimap in the top-right corner shows the whole world as the camera sees it, the hero as an
+  arrow, and the name of the region the hero is in.
+- The HUD below it shows health, coins, the inventory, the quest log and the latest
   events. A healing potion can be drunk with its "Use" button, outside combat.
 - With the AI Game Master on, lines it wrote carry an "AI" badge. While it thinks, the dialogue
   shows "…", and `E` ("Skip") switches to the static conversation at once. Its options are only

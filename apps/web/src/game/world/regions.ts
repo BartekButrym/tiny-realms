@@ -29,3 +29,11 @@ export function getRegion(id: RegionId): Region {
   if (!region) throw new Error(`Unknown region "${id}"`);
   return region;
 }
+
+/** The region that `p` is in, or null in the woods between the regions. */
+export function regionAt(p: Vec2): RegionId | null {
+  const region = REGIONS.find(
+    ({ center, radius }) => Math.hypot(p.x - center.x, p.z - center.z) <= radius,
+  );
+  return region?.id ?? null;
+}

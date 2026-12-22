@@ -8,6 +8,7 @@ import { DiceRollPanel } from '../ui/DiceRollPanel';
 import { DialogueBox } from '../ui/DialogueBox';
 import { EventLog } from '../ui/EventLog';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
+import { Minimap } from '../ui/Minimap';
 import { PlayerHud } from '../ui/PlayerHud';
 import { ServerStatus } from '../ui/ServerStatus';
 import { SoundToggles } from '../ui/SoundToggles';
@@ -35,6 +36,7 @@ export function App() {
         <SoundToggles />
       </div>
       <aside className="hud-side">
+        <Minimap />
         <PlayerHud />
         <EventLog />
       </aside>

@@ -1,4 +1,5 @@
 import type { Ability, CheckOutcome, ItemId, QuestStatus } from '@tiny-realms/engine';
+import type { RegionId } from '../world/regions';
 
 /** English names of game terms shown in the HUD, the dialogue and the event log. */
 
@@ -14,6 +15,17 @@ export const ITEM_NAMES: Readonly<Record<ItemId, string>> = {
   health_potion: 'Healing potion',
   herbs: 'Herbs',
 };
+
+export const REGION_NAMES: Readonly<Record<RegionId, string>> = {
+  forgotten_forest: 'Forgotten Forest',
+  birchford: 'Birchford',
+  mirror_lake: 'Mirror Lake',
+  gloomfen: 'Gloomfen',
+  greyridge: 'Greyridge',
+};
+
+/** The woods between the regions. */
+export const WILDS_NAME = 'The wilds';
 
 export const QUEST_TITLE = 'The Lost Amulet';
 

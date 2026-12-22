@@ -425,6 +425,10 @@ on the fly, so there is no separate package build step.
     Characters outside the view are hidden, as the shadow camera would still draw them.
 73. **Villagers are outside the Game Master contract.** They are `DialogueSpeaker`s of the web app only;
     `gameMasterNpc` returns null for them, so no request is made (tested with a Game Master present).
+74. **Minimap.** An SVG drawn once from the world data (`world/minimap.ts`, `ui/Minimap.tsx`), without a
+    second 3D render. One matrix gives it the projection of the camera, so directions on the map and on
+    the screen agree. The hero's arrow is a separate element moved by a CSS transform straight from
+    the store; React renders only when the hero enters another region.
 
 ## Tools
 

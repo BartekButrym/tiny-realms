@@ -80,7 +80,7 @@ only the Forgotten Forest, and its ambient sound plays everywhere.
 
 **Built:** Birchford (6 buildings, square, well, stall, fences), Mirror Lake (pier, fisherman's corner,
 reeds, rocks), the bridge in two states, four villagers with static lines, fading buildings, loading by
-place, `scripts/fbx-to-glb.mjs`. Architecture decisions 68–73.
+place, `scripts/fbx-to-glb.mjs`, a minimap (added at the end). Architecture decisions 68–74.
 
 **Placeholders:** the pier with its fishing rod (`Pier.tsx`) and the reeds (`Reeds.tsx`) are built from
 boxes, cylinders and cones, as no pack has them.
@@ -95,6 +95,6 @@ triangles 2.58 M → 2.50 M; median frame 8.3 ms in both. p99: 9.4 ms in both fr
 
 **Notes for the next stages:**
 
-- Stage 10: a new place needs its placements, an entry in `PLACE_AREAS` and a `Place` in `Places.tsx`.
+- Stage 10: the world map can reuse `MapPicture` (`Minimap.tsx`). A new place needs its placements, an entry in `PLACE_AREAS` and a `Place` in `Places.tsx`.
 - Stage 14: `BRIDGE_PLACEMENTS` (`Places.tsx`) and `collisionMapFor` always use `broken`; both have to
   follow the quest. Water shows through the joints of the intact bridge.

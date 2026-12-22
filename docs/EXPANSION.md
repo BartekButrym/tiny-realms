@@ -107,8 +107,13 @@ broken arch or go around them.
 
 | Screen | Key | Shows |
 |---|---|---|
+| Minimap (stage 9) | always visible | the whole world, the hero with its heading, the name of the region |
 | World map (stage 10) | `M` | discovered regions, the hero, quest targets (from stage 11) |
 | Journal (stage 11) | `J` | active and completed quests, the current step of each |
+
+The minimap sits at the top of the right HUD column. It shows every region from the start; hiding
+undiscovered ones comes with the world map in stage 10, as it has to be saved. The world map reuses the
+minimap's drawing.
 
 There is no fast travel.
 
@@ -316,6 +321,7 @@ Agreed on 2026-12-22, before this document was written:
 | Old saves | 100 XP for a completed `lost_amulet` | 15 |
 | Mira's HP and attack | fixed values, not the hero's formulas | 13 |
 | World map and journal | keys and contents defined | 7 |
+| Minimap | added after stage 9, without discovery | 7 |
 | Failed checks | never block a quest | 8.2 |
 | Enemies after a fight | full HP after a defeat, wounds kept after an escape | 11, 12 |
 | Rounding | HP up, lost coins down | 12, 13 |

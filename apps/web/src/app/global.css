@@ -199,7 +199,7 @@ kbd {
   line-height: 1;
 }
 
-/* Right HUD column: the hero's state, the quest log and recent events. */
+/* Right HUD column: the minimap, the hero's state, the quest log and recent events. */
 .hud-side {
   position: absolute;
   top: 12px;
@@ -212,12 +212,105 @@ kbd {
   line-height: 1.4;
 }
 
+.minimap,
 .player-hud,
 .event-log {
   padding: 10px 12px;
   border: 1px solid #6b5a3a;
   border-radius: 6px;
   background: rgb(20 16 10 / 78%);
+}
+
+.minimap__view {
+  position: relative;
+}
+
+.minimap__view svg {
+  display: block;
+}
+
+.minimap__name {
+  margin: 4px 0 0;
+  color: #c9b98f;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Muted versions of the ground colours (scene/components/Ground.tsx). */
+.minimap__wilds {
+  fill: #3d4d29;
+}
+
+.minimap__region--forgotten_forest {
+  fill: #2f3d23;
+}
+
+.minimap__region--birchford {
+  fill: #7d9445;
+}
+
+.minimap__region--mirror_lake {
+  fill: #6b863b;
+}
+
+.minimap__region--gloomfen {
+  fill: #474a35;
+}
+
+.minimap__region--greyridge {
+  fill: #77736a;
+}
+
+.minimap__ruins {
+  fill: #7a7660;
+}
+
+.minimap__path {
+  fill: none;
+  stroke: #b08a58;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.minimap__river {
+  fill: none;
+  stroke: #3f7f8f;
+}
+
+.minimap__lake {
+  fill: #2f6a86;
+}
+
+.minimap__square {
+  fill: #a08457;
+}
+
+.minimap__building {
+  fill: #6e2a20;
+}
+
+.minimap__here {
+  fill: none;
+  stroke: #ffd68a;
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+/* Moved by a transform only, so the map under it is not painted again on every frame. */
+.minimap__hero {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  will-change: transform;
+}
+
+.minimap__hero path {
+  fill: #fff3d6;
+  stroke: #2a1c10;
+  stroke-width: 1.2;
 }
 
 .player-hud {
