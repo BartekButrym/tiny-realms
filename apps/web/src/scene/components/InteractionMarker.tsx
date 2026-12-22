@@ -1,5 +1,5 @@
-import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
 import { DoubleSide, type Mesh, type MeshBasicMaterial } from 'three';
 import { getInteractable } from '../../game/interactables';
 import { isCombatShown, screenShown, useGameStore } from '../../store/gameStore';
@@ -23,6 +23,7 @@ export function InteractionMarker() {
       isCombatShown(state) ||
       screenShown(state) !== null,
   );
+  const { gl, camera, scene } = useThree();
   const ring = useRef<Mesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
 
@@ -33,14 +34,20 @@ export function InteractionMarker() {
     ring.current.scale.setScalar(1 + 0.05 * pulse);
   });
 
-  if (!nearbyId || busy) return null;
-  const object = getInteractable(nearbyId);
-  const inner = object.collisionRadius + RING_GAP;
+  // Before anything is near: compiling it on the first meeting would freeze the walk for a moment.
+  useEffect(() => {
+    if (ring.current) gl.compile(ring.current, camera, scene);
+  }, [gl, camera, scene]);
+
+  // The ring stays mounted while hidden, so its shader is kept.
+  const object = nearbyId && !busy ? getInteractable(nearbyId) : null;
+  const inner = (object?.collisionRadius ?? 0) + RING_GAP;
 
   return (
     <mesh
       ref={ring}
-      position={[object.position.x, 0.03, object.position.z]}
+      visible={object !== null}
+      position={[object?.position.x ?? 0, 0.03, object?.position.z ?? 0]}
       rotation-x={-Math.PI / 2}
       renderOrder={1}
     >

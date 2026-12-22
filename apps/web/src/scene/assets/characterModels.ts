@@ -59,6 +59,30 @@ export const RANGER_MODEL: CharacterModel = {
   materialColors: { Skin: SKIN_COLOR },
 };
 
+/** The villagers only stand and talk; they share the hero's skeleton, clips and size. */
+const villager = (file: string, materialColors: Readonly<Record<string, string>> = {}) =>
+  ({
+    url: `/assets/models/characters/${file}.glb`,
+    scale: HERO_SCALE,
+    clips: { idle: 'Idle', walk: 'Walk' },
+    walkClipSpeed: HERO_WALK_CLIP_SPEED,
+    materialColors: { Skin: SKIN_COLOR, ...materialColors },
+  }) satisfies CharacterModel;
+
+/** `Wizard`: blue robe, pointed hat, white beard. */
+export const ELDER_MODEL: CharacterModel = villager('elder-wizard');
+/** `Chef_Female`, dressed in warm browns instead of kitchen whites. */
+export const INNKEEPER_MODEL: CharacterModel = villager('innkeeper-chef', {
+  Clothes: '#a8653a',
+  Band: '#e6d3a8',
+  DarkClothes: '#5a4130',
+  Hair: '#7a4524',
+});
+/** `Viking_Male`: bare arms and a red beard. */
+export const BLACKSMITH_MODEL: CharacterModel = villager('blacksmith-viking');
+/** `Pirate_Male`: a captain's hat and a wooden leg. */
+export const FISHERMAN_MODEL: CharacterModel = villager('fisherman-pirate');
+
 const GOBLIN_SCALE = 0.4;
 
 /** The goblin (`Goblin_Male`): smaller than the hero; its green `Skin` needs no override. */

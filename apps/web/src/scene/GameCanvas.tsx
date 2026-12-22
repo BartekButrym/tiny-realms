@@ -1,6 +1,5 @@
-import { Loader } from '@react-three/drei';
 import { Canvas, type RootState } from '@react-three/fiber';
-import { Suspense } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import type { Bounds, Vec2 } from '@tiny-realms/engine';
 import { WORLD_HALF_SIZE } from '../game/world/regions';
 import { useGameStore } from '../store/gameStore';
@@ -10,6 +9,8 @@ import { IsometricCamera } from './components/IsometricCamera';
 import { Player } from './components/Player';
 import { PlayerController } from './components/PlayerController';
 import { SceneLighting } from './components/SceneLighting';
+import { SceneReady, StartLoader } from './components/StartLoader';
+import { Places } from './Places';
 
 const FOG_COLOR = '#1b2620';
 
@@ -47,6 +48,8 @@ function exposeDebugHandle(state: RootState): void {
  * Main 3D canvas. Renders every frame: the hero is animated and the camera follows it.
  */
 export function GameCanvas() {
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
   return (
     <>
       <Canvas
@@ -71,9 +74,11 @@ export function GameCanvas() {
           <ForestScene />
           <Interactables />
           <Player />
+          <SceneReady onReady={onReady} />
         </Suspense>
+        <Places />
       </Canvas>
-      <Loader />
+      <StartLoader ready={ready} />
     </>
   );
 }

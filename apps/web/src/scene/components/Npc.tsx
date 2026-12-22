@@ -3,12 +3,14 @@ import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Group } from 'three';
 import { facingFromDirection } from '@tiny-realms/engine';
-import type { ForestInteractable } from '../../game/interactables';
+import type { WorldInteractable } from '../../game/interactables';
+import { isInView } from '../../game/world/chunks';
 import { dampAngle } from '../../game/motion/smoothing';
 import { useGameStore } from '../../store/gameStore';
 import type { CharacterModel } from '../assets/characterModels';
 import type { CombatSide } from '../../game/dice/rollDisplay';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
+import { cameraView } from './cameraView';
 import { useCombatAnimations } from './useCombatAnimations';
 
 /** How quickly the character turns towards the hero (1/s); slower than the hero itself. */
@@ -18,15 +20,15 @@ const WATCH_MARGIN = 1;
 
 type Props = {
   readonly model: CharacterModel;
-  readonly object: ForestInteractable;
+  readonly object: WorldInteractable;
   /** Set for a character the hero can fight: it then plays combat clips. */
   readonly combatSide?: CombatSide;
 };
 
 /**
- * A standing character (ranger, goblin) playing its idle clip at its map position. It turns
- * towards the hero when the hero comes close or talks to it, and back to its default heading
- * afterwards. A character the hero can fight also plays combat clips, and once defeated it
+ * A standing character (the ranger, the goblin, a villager) playing its idle clip at its map
+ * position. It turns towards the hero when the hero comes close or talks to it, and back to its
+ * default heading afterwards. A character the hero can fight also plays combat clips, and once defeated it
  * stays lying where it fell. Purely visual: it never changes game state.
  */
 export function Npc({ model, object, combatSide }: Props) {
@@ -48,10 +50,13 @@ export function Npc({ model, object, combatSide }: Props) {
     };
   }, [actions, model]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera, size }, delta) => {
     const group = root.current;
+    if (!group) return;
+    // The shadow camera sees much further than the screen: it would draw the whole village.
+    group.visible = isInView(cameraView(camera, size), object.position);
     // A fallen character no longer turns.
-    if (!group || combat.current.down) return;
+    if (combat.current.down) return;
     const { player, dialogue } = useGameStore.getState();
     const dx = player.position.x - object.position.x;
     const dz = player.position.z - object.position.z;
