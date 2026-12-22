@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@tiny-realms/engine';
 import { getRegion } from '../world/regions';
+import savesV1 from './fixtures/savesV1.json';
 import {
   SAVE_KEY,
   clearSave,
@@ -69,6 +70,12 @@ describe('saved game', () => {
       'forgotten_forest',
       'birchford',
     ]);
+  });
+
+  it.each(Object.entries(savesV1))('loads the version 1 save "%s"', (_, save) => {
+    const loaded = fromSavedGame(save);
+    expect(loaded?.rules.player.coins).toBe(save.rules.player.coins);
+    expect(loaded?.hero).toEqual(save.hero);
   });
 
   it('refuses broken, foreign or impossible saves', () => {
