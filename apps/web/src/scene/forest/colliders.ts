@@ -1,5 +1,5 @@
 import type { Bounds, CircleObstacle } from '@tiny-realms/engine';
-import type { ForestLayout, Placement } from './layout';
+import type { Placement } from './layout';
 
 /**
  * Blocking radius of each tree category at placement scale 1, in map units.
@@ -13,7 +13,14 @@ const TREE_RADIUS_AT_SCALE_1 = {
   pines: 0.8,
   broadleaf: 0.75,
   deadTrees: 0.6,
+  // Tall bare trunks: the lowest branches are above the hero's head.
+  birches: 0.6,
+  maples: 0.65,
 } as const;
+
+type BlockingLayout = { readonly rocks: readonly Placement[] } & {
+  readonly [K in keyof typeof TREE_RADIUS_AT_SCALE_1]?: readonly Placement[];
+};
 
 /**
  * Ground footprint radius of each rock variant (Rock_1 ... Rock_5) at scale 1, measured
@@ -43,11 +50,11 @@ function isNear(p: Placement, bounds: Bounds, margin: number): boolean {
  * layout. Bushes, grass and flowers do not block movement. Objects far outside the bounds
  * can never be reached, so they are left out.
  */
-export function createForestObstacles(layout: ForestLayout, bounds: Bounds): CircleObstacle[] {
+export function createForestObstacles(layout: BlockingLayout, bounds: Bounds): CircleObstacle[] {
   const margin = 2;
   const result: CircleObstacle[] = [];
-  for (const category of ['pines', 'broadleaf', 'deadTrees'] as const) {
-    for (const p of layout[category]) {
+  for (const category of ['pines', 'broadleaf', 'deadTrees', 'birches', 'maples'] as const) {
+    for (const p of layout[category] ?? []) {
       if (isNear(p, bounds, margin)) {
         result.push(obstacle(p, TREE_RADIUS_AT_SCALE_1[category] * p.scale));
       }

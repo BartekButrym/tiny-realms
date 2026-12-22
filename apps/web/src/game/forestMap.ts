@@ -11,11 +11,8 @@ import { createForestObstacles } from '../scene/forest/colliders';
 import { PLAYABLE_HALF_SIZE, generateForestLayout } from '../scene/forest/layout';
 import { PROP_PLACEMENTS, propObstacles } from '../scene/forest/props';
 
-/**
- * Map data of Forgotten Forest shared by the renderer and the movement rules: one
- * deterministic layout, so what the player sees is exactly what blocks movement.
- */
-export const FOREST_LAYOUT = generateForestLayout({
+/** How many model variants each kind of vegetation has. */
+export const VARIANT_COUNTS = {
   pines: NATURE_MODELS.pines.nodes.length,
   broadleaf: NATURE_MODELS.broadleaf.nodes.length,
   deadTrees: NATURE_MODELS.deadTreesA.nodes.length + NATURE_MODELS.deadTreesB.nodes.length,
@@ -23,7 +20,15 @@ export const FOREST_LAYOUT = generateForestLayout({
   bushes: NATURE_MODELS.bushes.nodes.length,
   grass: NATURE_MODELS.grass.nodes.length,
   flowers: NATURE_MODELS.flowers.nodes.length,
-});
+  birches: NATURE_MODELS.birches.nodes.length,
+  maples: NATURE_MODELS.maples.nodes.length,
+} as const;
+
+/**
+ * Map data of Forgotten Forest shared by the renderer and the movement rules: one
+ * deterministic layout, so what the player sees is exactly what blocks movement.
+ */
+export const FOREST_LAYOUT = generateForestLayout(VARIANT_COUNTS);
 
 /** The 24 x 24 tile playable map; the forest beyond it is scenery only. */
 export const PLAYABLE_BOUNDS: Bounds = {

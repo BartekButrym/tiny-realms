@@ -32,6 +32,43 @@ export function distanceToPolyline(p: Vec2, points: readonly Vec2[]): number {
   return best;
 }
 
+/**
+ * Distance to the nearest of several polylines, for asking about many points: the segments are
+ * sorted into cells once, so each question looks at a few of them. Distances beyond `reach`
+ * are returned as `reach`.
+ */
+export function createPolylineField(
+  polylines: readonly (readonly Vec2[])[],
+  reach: number,
+): (p: Vec2) => number {
+  const cells = new Map<string, [Vec2, Vec2][]>();
+  const cellOf = (value: number) => Math.floor(value / reach);
+  for (const points of polylines) {
+    for (let i = 1; i < points.length; i += 1) {
+      const a = points[i - 1];
+      const b = points[i];
+      if (!a || !b) continue;
+      const lastX = cellOf(Math.max(a.x, b.x) + reach);
+      const lastZ = cellOf(Math.max(a.z, b.z) + reach);
+      for (let x = cellOf(Math.min(a.x, b.x) - reach); x <= lastX; x += 1) {
+        for (let z = cellOf(Math.min(a.z, b.z) - reach); z <= lastZ; z += 1) {
+          const key = `${x},${z}`;
+          const cell = cells.get(key);
+          if (cell) cell.push([a, b]);
+          else cells.set(key, [[a, b]]);
+        }
+      }
+    }
+  }
+  return (p) => {
+    let best = reach;
+    for (const [a, b] of cells.get(`${cellOf(p.x)},${cellOf(p.z)}`) ?? []) {
+      best = Math.min(best, distanceToSegment(p, a, b));
+    }
+    return best;
+  };
+}
+
 /** Samples a centripetal-free (uniform) Catmull-Rom spline through `controls`. */
 export function sampleCatmullRom(controls: readonly Vec2[], samplesPerSegment: number): Vec2[] {
   if (controls.length < 2) return [...controls];

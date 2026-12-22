@@ -28,6 +28,14 @@ export const NATURE_MODELS = {
     nodes: ['NormalTree_1', 'NormalTree_2', 'NormalTree_3', 'NormalTree_4', 'NormalTree_5'],
     tints: { NormalTree_Leaves: '#c2d6a0' },
   },
+  birches: {
+    url: `${BASE}/birch-trees.glb`,
+    nodes: ['BirchTree_1', 'BirchTree_2', 'BirchTree_3', 'BirchTree_4', 'BirchTree_5'],
+  },
+  maples: {
+    url: `${BASE}/maple-trees.glb`,
+    nodes: ['MapleTree_1', 'MapleTree_2', 'MapleTree_3', 'MapleTree_4', 'MapleTree_5'],
+  },
   deadTreesA: {
     url: `${BASE}/dead-trees-a.glb`,
     nodes: ['DeadTree_1', 'DeadTree_2', 'DeadTree_3', 'DeadTree_4', 'DeadTree_5'],
