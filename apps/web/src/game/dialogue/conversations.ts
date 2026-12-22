@@ -118,7 +118,8 @@ function goblinConversation(state: GameState): Conversation {
         : g.disposition === 'hostile'
           ? 'Grrr! Thief! Get out of my ruins!'
           : 'Hm? Something went missing… No, nothing. Go away!';
-    return { lines: [goblin(line)], choices: [close('Walk away.')] };
+    // The amulet is gone, so all that is left of `confront` is a fight.
+    return { lines: [goblin(line)], choices: [...confront, close('Walk away.')] };
   }
   if (g.disposition === 'hostile') {
     return {

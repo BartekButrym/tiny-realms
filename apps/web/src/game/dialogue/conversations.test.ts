@@ -54,8 +54,8 @@ describe('conversationFor', () => {
     expect(talk('goblin', hostile)).toEqual(['steal_amulet', 'start_combat', 'close']);
   });
 
-  it('lets a goblin without the amulet be', () => {
-    expect(talk('goblin', withAmulet)).toEqual(['close']);
+  it('offers only a fight with a goblin that no longer has the amulet', () => {
+    expect(talk('goblin', withAmulet)).toEqual(['start_combat', 'close']);
   });
 
   it('opens the chest once', () => {
