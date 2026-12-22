@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  ABILITIES,
   FINAL_QUEST,
   PLAYER_MOVEMENT,
   applyAction,
@@ -8,10 +9,12 @@ import {
   createSeededRng,
   facingFromDirection,
   findNearestInteractable,
+  isActionAllowed,
   isGameOver,
   nearestFreePosition,
   questStatus,
   stepMovement,
+  type Ability,
   type ActionResult,
   type CombatEndReason,
   type ActorMovement,
@@ -115,6 +118,8 @@ export type GameStoreState = {
   readonly mapOpen: boolean;
   /** The quest journal is open. The hero stands still meanwhile. */
   readonly journalOpen: boolean;
+  /** The character panel is open. The hero stands still meanwhile. */
+  readonly characterOpen: boolean;
   /** The regions the hero has been to, in the order they were found; the maps show only these. */
   readonly discoveredRegions: DiscoveredRegions;
   /** The quest the HUD and the world map follow. The player's choice, not part of the rules. */
@@ -162,11 +167,11 @@ export type GameStoreState = {
   /** Shows the next dialogue line, or closes the dialogue after the last one. */
   readonly advanceDialogue: () => void;
   /**
-   * Picks option `index` (0-based) of the combat panel, a reply on the last dialogue line, or the
-   * quest to track in the journal.
+   * Picks option `index` (0-based) of the combat panel, a reply on the last dialogue line, the
+   * quest to track in the journal, or the ability to raise in the character panel.
    */
   readonly chooseOption: (index: number) => void;
-  /** Ends the conversation or closes the map or the journal (Escape); on the combat panel it only leaves a result screen. */
+  /** Ends the conversation or closes the map, the journal or the character panel (Escape); on the combat panel it only leaves a result screen. */
   readonly closeDialogue: () => void;
   /** Uses an item from the inventory (the health potion). */
   readonly applyItem: (itemId: ItemId) => void;
@@ -176,6 +181,10 @@ export type GameStoreState = {
   readonly toggleMap: () => void;
   /** J: opens the quest journal, unless something else is going on, or closes it. */
   readonly toggleJournal: () => void;
+  /** C: opens the character panel, unless something else is going on, or closes it. */
+  readonly toggleCharacter: () => void;
+  /** Raises an ability for one of the hero's points, if the rules allow it. */
+  readonly spendAbilityPoint: (ability: Ability) => void;
   /** Follows another quest, if the hero knows of it and it is not finished. */
   readonly trackQuest: (id: QuestId) => void;
   /** Development only: opens or breaks the bridge, from the browser console. */
@@ -252,11 +261,17 @@ export function isCombatShown(state: Pick<GameStoreState, 'rules' | 'combatResul
   return state.rules.combat !== null || state.combatResult !== null;
 }
 
-/** Something other than walking has the player's attention: talk, dice, a fight, a screen, the map, the journal. */
+/** The map, the journal or the character panel is open; only one at a time. */
+function isPanelOpen(
+  state: Pick<GameStoreState, 'mapOpen' | 'journalOpen' | 'characterOpen'>,
+): boolean {
+  return state.mapOpen || state.journalOpen || state.characterOpen;
+}
+
+/** Something other than walking has the player's attention: talk, dice, a fight, a screen, a panel. */
 export function isBusy(state: GameStoreState): boolean {
   return (
-    state.mapOpen ||
-    state.journalOpen ||
+    isPanelOpen(state) ||
     state.dialogue !== null ||
     state.pendingRolls.length > 0 ||
     isCombatShown(state) ||
@@ -302,6 +317,7 @@ function initialState() {
     endingDismissed: false,
     mapOpen: false,
     journalOpen: false,
+    characterOpen: false,
     bridge: bridgeAtStart(globalThis.location?.search ?? '', import.meta.env.DEV),
     discoveredRegions: START_REGIONS,
     trackedQuest: nextTracked(rules, null),
@@ -506,8 +522,14 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       else if (!isBusy(state)) set({ journalOpen: true });
     },
 
+    toggleCharacter: () => {
+      const state = get();
+      if (state.characterOpen) set({ characterOpen: false });
+      else if (!isBusy(state)) set({ characterOpen: true });
+    },
+
     interact: () => {
-      if (get().mapOpen || get().journalOpen) return;
+      if (isPanelOpen(get())) return;
       if (screenShown(get())) {
         get().advanceDialogue();
         return;
@@ -547,7 +569,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     advanceDialogue: () => {
-      if (get().mapOpen || get().journalOpen) return;
+      if (isPanelOpen(get())) return;
       // E/Space/Enter on a full screen takes its first option.
       if (screenShown(get())) {
         get().chooseOption(0);
@@ -579,6 +601,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       if (state.journalOpen) {
         const id = trackableQuests(state.shownRules)[index];
         if (id !== undefined) state.trackQuest(id);
+        return;
+      }
+      if (state.characterOpen) {
+        const ability = ABILITIES[index];
+        if (ability !== undefined) state.spendAbilityPoint(ability);
         return;
       }
       const screen = screenShown(state);
@@ -665,8 +692,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     closeDialogue: () => {
-      if (get().mapOpen || get().journalOpen) {
-        set({ mapOpen: false, journalOpen: false });
+      if (isPanelOpen(get())) {
+        set({ mapOpen: false, journalOpen: false, characterOpen: false });
         return;
       }
       // Escape leaves the ending to the forest; the title needs a start.
@@ -700,6 +727,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       // Straight back into the forest: the title is only shown once.
       const { gameMaster, bridge } = get();
       set({ ...initialState(), gameMaster, bridge, started: true });
+    },
+
+    spendAbilityPoint: (ability) => {
+      const action = { type: 'spend_ability_point', ability } as const;
+      if (isActionAllowed(get().rules, action)) dispatch(action);
     },
 
     trackQuest: (id) => {

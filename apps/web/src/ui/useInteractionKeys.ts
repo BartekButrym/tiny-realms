@@ -31,16 +31,19 @@ function runCommand(command: InteractionCommand): void {
     case 'journal':
       game.toggleJournal();
       break;
+    case 'character':
+      game.toggleCharacter();
+      break;
   }
 }
 
-/** Connects the interaction keys (E, Space, Enter, Escape, M, J) to the game store. */
+/** Connects the interaction keys (E, Space, Enter, Escape, M, J, C) to the game store. */
 export function useInteractionKeys(): void {
   useEffect(
     () =>
       bindInteractionKeys(
         window,
-        // The panels, the full screens, the map and the journal take the same keys as a dialogue.
+        // The panels, the full screens, the map, the journal and the character panel take the same keys as a dialogue.
         () => isBusy(useGameStore.getState()),
         runCommand,
       ),

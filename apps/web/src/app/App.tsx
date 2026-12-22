@@ -3,6 +3,7 @@ import { useGameAudio } from '../audio/useGameAudio';
 import { useAppStore } from '../store/appStore';
 import { useGamePersistence } from '../store/useGamePersistence';
 import { AdventureScreen } from '../ui/AdventureScreen';
+import { CharacterPanel } from '../ui/CharacterPanel';
 import { CombatPanel } from '../ui/CombatPanel';
 import { DiceRollPanel } from '../ui/DiceRollPanel';
 import { DialogueBox } from '../ui/DialogueBox';
@@ -54,6 +55,7 @@ export function App() {
       <QuestNotice />
       <WorldMap />
       <QuestJournal />
+      <CharacterPanel />
       <AdventureScreen />
     </div>
   );

@@ -1154,6 +1154,88 @@ kbd {
   font-size: 15px;
 }
 
+/* The experience bar and the character panel (C). */
+.xp-bar {
+  background: rgb(24 34 52 / 80%);
+}
+
+.xp-bar__fill {
+  background: linear-gradient(#7fb0e0, #4673a8);
+}
+
+.player-hud__points {
+  width: 100%;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border: 1px solid #ffd68a;
+  border-radius: 4px;
+  background: rgb(110 78 24 / 85%);
+  color: #ffe9bd;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.character:focus {
+  outline: none;
+}
+
+.character__level {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 17px;
+}
+
+.character__derived {
+  display: flex;
+  gap: 24px;
+  margin: 10px 0 0;
+}
+
+.character__derived div {
+  display: flex;
+  gap: 8px;
+}
+
+.character__derived dt {
+  color: #c9b98f;
+}
+
+.character__derived dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.character__points {
+  margin: 12px 0;
+  color: #c9b98f;
+}
+
+.character__points[data-waiting='true'],
+.character__value {
+  color: #ffd68a;
+}
+
+.character__preview {
+  margin: 4px 0 0;
+  color: #a9c88a;
+}
+
+.character__plus {
+  font-weight: 600;
+}
+
+.character__plus:focus-visible {
+  outline: 2px solid #ffd68a;
+}
+
+.character__plus[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .player-hud__hint {
   float: right;
   font-weight: 400;

@@ -1,12 +1,14 @@
 import { isActionAllowed, questStatus } from '@tiny-realms/engine';
 import { questTexts } from '../game/quests/questTexts';
 import { nextStep } from '../game/quests/questView';
-import { ITEM_NAMES, coinsLabel } from '../game/text/labels';
+import { ITEM_NAMES, abilityPointsLabel, coinsLabel } from '../game/text/labels';
 import { useGameStore } from '../store/gameStore';
+import { ExperienceBar } from './ExperienceBar';
 
 /**
- * The hero's state as the engine holds it: hit points, coins, inventory and the tracked quest.
- * Read-only, except the "Use" button, which asks the engine to use the potion.
+ * The hero's state as the engine holds it: hit points, level, coins, inventory and the tracked
+ * quest. Read-only, except the "Use" button, which asks the engine to use the potion, and the hint
+ * about waiting ability points, which opens the character panel.
  */
 export function PlayerHud() {
   // The HUD shows the state as of the last roll seen, so it does not spoil the dice panel.
@@ -14,6 +16,7 @@ export function PlayerHud() {
   const tracked = useGameStore((state) => state.trackedQuest);
   const rolling = useGameStore((state) => state.pendingRolls.length > 0);
   const applyItem = useGameStore((state) => state.applyItem);
+  const toggleCharacter = useGameStore((state) => state.toggleCharacter);
   const { player } = rules;
   const { current, max } = player.hp;
   const percent = Math.round((current / max) * 100);
@@ -38,6 +41,24 @@ export function PlayerHud() {
         <span className="player-hud__value">
           {current}/{max}
         </span>
+      </div>
+      <div>
+        <h2 className="player-hud__heading">
+          Level {player.level}
+          <kbd className="player-hud__hint" title="Character panel">
+            C
+          </kbd>
+        </h2>
+        <div className="player-hud__hp">
+          <ExperienceBar xp={player.xp} />
+        </div>
+        <div role="status">
+          {player.unspentPoints > 0 && (
+            <button type="button" className="player-hud__points" onClick={toggleCharacter}>
+              {abilityPointsLabel(player.unspentPoints)} to spend
+            </button>
+          )}
+        </div>
       </div>
       <p className="player-hud__coins">
         <span className="coin-icon" aria-hidden="true" />

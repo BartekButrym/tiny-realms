@@ -44,6 +44,11 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('KeyJ', true)).toBe('journal');
   });
 
+  it('maps C to the character panel', () => {
+    expect(interactionCommandFromKey('KeyC', false)).toBe('character');
+    expect(interactionCommandFromKey('KeyC', true)).toBe('character');
+  });
+
   it('ignores movement and other keys', () => {
     expect(interactionCommandFromKey('KeyW', true)).toBeNull();
     expect(interactionCommandFromKey('KeyQ', false)).toBeNull();
