@@ -1,5 +1,5 @@
 /** Items of the MVP (GDD 10) and of the later quests. Coins are a separate counter, not an item. */
-export type ItemId = 'ranger_amulet' | 'health_potion' | 'herbs' | 'timber';
+export type ItemId = 'ranger_amulet' | 'health_potion' | 'herbs' | 'timber' | 'medallion';
 
 export type ItemDefinition = {
   readonly id: ItemId;
@@ -14,4 +14,5 @@ export const ITEMS: Readonly<Record<ItemId, ItemDefinition>> = {
   health_potion: { id: 'health_potion', maxQuantity: 5, questItem: false },
   herbs: { id: 'herbs', maxQuantity: 20, questItem: false },
   timber: { id: 'timber', maxQuantity: 3, questItem: true },
+  medallion: { id: 'medallion', maxQuantity: 1, questItem: true },
 };

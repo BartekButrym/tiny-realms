@@ -9,4 +9,5 @@ export const SPEAKER_NAMES: Readonly<Record<Exclude<DialogueSpeaker, 'narrator'>
   blacksmith: 'Blacksmith',
   fisherman: 'Fisherman',
   mira: 'Mira',
+  ghost: 'Ghost',
 };

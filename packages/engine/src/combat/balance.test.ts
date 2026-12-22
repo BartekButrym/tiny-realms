@@ -31,7 +31,6 @@ const planned = (id: string, ...kinds: [EnemyKind, ...EnemyKind[]]): EncounterCa
 };
 const CATALOG: EncounterCatalog = {
   ...ENCOUNTERS,
-  ...planned('fen_ghost', 'ghost'),
   ...planned('silent_mine', 'cyclops', 'skull', 'skull'),
 };
 

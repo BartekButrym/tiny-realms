@@ -18,6 +18,7 @@ import {
   GRAVE_OBSTACLES,
   GRAVEYARD,
   ISLAND,
+  MEDALLION_SPOT,
   poolDistance,
   type Circle,
 } from './gloomfen';
@@ -73,6 +74,7 @@ const KEEP_FREE: readonly Circle[] = [
   { center: { x: PIER.x, z: PIER.shoreZ + 0.6 }, radius: 0.9 },
   { center: MIRA_INN_SPOT, radius: 0.4 },
   { center: CROWN_SPOT, radius: 0.6 },
+  { center: MEDALLION_SPOT, radius: 0.6 },
   // Grass may grow on the island, but no tree.
   { center: ISLAND.center, radius: 0.1 },
   ...bridgePlacements('open').map(({ x, z }) => ({ center: { x, z }, radius: 1.9 })),

@@ -578,6 +578,9 @@ on the fly, so there is no separate package build step.
     island is put in front of them (`heroPositionFrom`), as the island has no other exit.
 116. **Mira is two objects.** `mira_trapped` is on the island until the quest is turned in, `mira` at the inn from
     then on, so she never vanishes in view. All ways of `lost_healer` get rid of the mushrooms (`mira_free`).
+117. **The ghost is there from the start, but waits for its quest.** While `fen_lights` is locked, its conversation
+    offers nothing, not even the fight that the engine would allow, so nobody uses up the quest unheard. The
+    medallion can be taken at any time, as every pickup. `QuestGroup.sinksInto` says how those who leave vanish.
 
 ## Tools
 

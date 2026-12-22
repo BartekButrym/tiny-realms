@@ -11,7 +11,7 @@ import {
   type PatrolRoute,
   type Vec2,
 } from '@tiny-realms/engine';
-import { GUARD_EXIT, GUARD_SIDE, GUARD_SPOT } from './gloomfen';
+import { GHOST_GRAVE, GHOST_SPOT, GUARD_EXIT, GUARD_SIDE, GUARD_SPOT } from './gloomfen';
 import { CRAB_SPOT } from './mirrorLake';
 import type { PlaceId } from './places';
 
@@ -39,6 +39,8 @@ export type QuestGroup = EnemyGroup & {
   readonly spot: Vec2;
   /** Where they go, out of sight, when they leave without a fight. */
   readonly exit: Vec2;
+  /** What closes over them on the way: the water they walk into, or the ground at the exit. */
+  readonly sinksInto: 'water' | 'ground';
 };
 
 const member = (id: EnemyId, x: number, z: number) => ({ id, offset: { x, z } });
@@ -112,6 +114,7 @@ export const QUEST_GROUPS: readonly QuestGroup[] = [
     place: 'mirror_lake',
     spot: CRAB_SPOT,
     exit: { x: 40.3, z: -24.5 },
+    sinksInto: 'water',
     members: [member('pier_crab_1', -0.55, 0.15), member('pier_crab_2', 0.6, -0.25)],
   },
   {
@@ -120,10 +123,20 @@ export const QUEST_GROUPS: readonly QuestGroup[] = [
     place: 'gloomfen',
     spot: GUARD_SPOT,
     exit: GUARD_EXIT,
+    sinksInto: 'water',
     members: [
       member('island_mushroom_1', GUARD_SIDE.x, GUARD_SIDE.z),
       member('island_mushroom_2', -GUARD_SIDE.x, -GUARD_SIDE.z),
     ],
+  },
+  {
+    // In the graveyard. It goes back into its grave.
+    encounterId: 'fen_ghost',
+    place: 'gloomfen',
+    spot: GHOST_SPOT,
+    exit: GHOST_GRAVE,
+    sinksInto: 'ground',
+    members: [member('fen_ghost', 0, 0)],
   },
 ];
 
@@ -137,12 +150,15 @@ export const enemiesAt = (place: PlaceId): readonly EnemyId[] =>
     .filter((group) => group.place === place)
     .flatMap(({ members }) => members.map(({ id }) => id));
 
-/** Where an enemy of a quest goes when it leaves, or null for one that never does. */
-export function exitOf(id: EnemyId): Vec2 | null {
+/** Where an enemy of a quest goes when it leaves, and into what; null for one that never does. */
+export function exitOf(
+  id: EnemyId,
+): { readonly at: Vec2; readonly sinksInto: QuestGroup['sinksInto'] } | null {
   const found = QUEST_GROUP_OF.get(id);
   if (!found) return null;
   const { group, one } = found;
-  return { x: group.exit.x + one.offset.x, z: group.exit.z + one.offset.z };
+  const { exit, sinksInto } = group;
+  return { at: { x: exit.x + one.offset.x, z: exit.z + one.offset.z }, sinksInto };
 }
 
 const GROUP_OF = new Map(

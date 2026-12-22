@@ -15,6 +15,7 @@ export const ITEM_NAMES: Readonly<Record<ItemId, string>> = {
   health_potion: 'Healing potion',
   herbs: 'Herbs',
   timber: 'Bundle of timber',
+  medallion: 'Tarnished medallion',
 };
 
 export const REGION_NAMES: Readonly<Record<RegionId, string>> = {
@@ -41,6 +42,7 @@ const CHECK_NAMES: Readonly<Record<string, string>> = {
   lure_crabs: 'Luring the crabs',
   sneak_past: 'Sneaking',
   heave_trunk: 'Heaving the tree',
+  comfort_ghost: 'Comforting the ghost',
   flee: 'Escape',
 };
 

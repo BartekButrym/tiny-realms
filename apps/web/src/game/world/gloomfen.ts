@@ -196,6 +196,13 @@ export const GRAVES: readonly Grave[] = [
 /** Half the width and depth of a stone's collider. The mound in front of it can be walked over. */
 const STONE = { halfX: 0.36, halfZ: 0.18 };
 
+/** Over the graves, off the path that leads in: where the ghost drifts. */
+export const GHOST_SPOT: Vec2 = { x: -41.6, z: 25.4 };
+/** The mound before the cross by the broken wall (`GRAVES`): the grave of the ghost. */
+export const GHOST_GRAVE: Vec2 = { x: -41.6, z: 22.25 };
+/** Where the ghost lost its medallion: south of the graveyard, where the long pool ends. */
+export const MEDALLION_SPOT: Vec2 = { x: -40.1, z: 35.2 };
+
 export const GRAVE_OBSTACLES: readonly BoxObstacle[] = GRAVES.map(({ x, z, rotation }) => ({
   kind: 'box',
   x,

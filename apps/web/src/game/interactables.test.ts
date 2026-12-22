@@ -46,9 +46,12 @@ describe('interactable objects of the world', () => {
       fallen_trunk: 'thing',
       mira_trapped: 'npc',
       mira: 'npc',
+      fen_ghost: 'enemy',
+      ghost_grave: 'thing',
       timber_bridge: 'item',
       timber_ruins: 'item',
       timber_road: 'item',
+      ghost_medallion: 'item',
     });
   });
 

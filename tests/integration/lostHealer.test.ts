@@ -55,7 +55,8 @@ async function turnIn(approach: string) {
   expect(isInWorld('mira_trapped')).toBe(false);
   await talkTo('mira');
   expect(dialogueText()).toContain('dry bed');
-  expect(choiceLabels()).toEqual(['Farewell.']);
+  // And she has a quest of her own.
+  expect(choiceLabels()).toEqual(['I will look into the lights.', 'Maybe later.']);
   expect(journalPage(QUEST)).toMatchObject({ section: 'completed', target: null });
 }
 

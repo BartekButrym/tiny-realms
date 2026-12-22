@@ -116,6 +116,11 @@ export const SNEAK_TO_MIRA_DC = 13;
 export const HEAVE_TRUNK_DC = 13;
 export const LOST_HEALER_XP = 150;
 
+/** Fen lights: a Charisma check to talk the ghost into leaving. */
+export const COMFORT_GHOST_DC = 13;
+export const FEN_LIGHTS_COINS = 15;
+export const FEN_LIGHTS_XP = 125;
+
 /** A health potion restores d6 + 2 HP. */
 export const HEALTH_POTION_HEALING = { dice: 1, modifier: 2 } as const;
 

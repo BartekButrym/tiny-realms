@@ -12,11 +12,11 @@ import { coinsLabel } from '../text/labels';
 import { brokenBridgeConversation, elderConversation } from './brokenBridge';
 import { close, isBridgeOpen, narrator, offer, says, type Conversation } from './conversation';
 import { crabsConversation, fishermanConversation } from './crabTrouble';
+import { ghostConversation, ghostGraveConversation, miraConversation } from './fenLights';
 import {
   fallenTrunkConversation,
   innkeeperNews,
   islandMushroomsConversation,
-  miraConversation,
   trappedMiraConversation,
 } from './lostHealer';
 
@@ -241,7 +241,11 @@ export function conversationFor(objectId: ConversationId, state: GameState): Con
     case 'mira_trapped':
       return trappedMiraConversation(state);
     case 'mira':
-      return miraConversation();
+      return miraConversation(state);
+    case 'fen_ghost':
+      return ghostConversation(state);
+    case 'ghost_grave':
+      return ghostGraveConversation(state);
     case 'blacksmith':
       return blacksmithConversation(state);
   }

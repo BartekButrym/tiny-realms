@@ -57,7 +57,10 @@ function isThere(object: WorldInteractable, state: GameState): boolean {
       return bridgeOf(state) === 'broken';
     case 'pier_crabs':
     case 'island_mushrooms':
+    case 'fen_ghost':
       return standingEnemies(state, object.id).length > 0;
+    case 'ghost_grave':
+      return standingEnemies(state, 'fen_ghost').length > 0;
     case 'fallen_trunk':
       return standingEnemies(state, 'island_mushrooms').length > 0;
     case 'mira_trapped':

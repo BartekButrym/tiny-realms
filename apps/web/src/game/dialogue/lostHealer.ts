@@ -192,18 +192,3 @@ export function trappedMiraConversation(state: GameState): Conversation {
     choices: [close('See you at the inn.')],
   };
 }
-
-/** Mira back at the inn. */
-export function miraConversation(): Conversation {
-  return {
-    lines: [
-      mira(
-        'There you are! I have had three bowls of soup and slept in a dry bed. All thanks to you.',
-      ),
-      mira(
-        'If you ever go near Gloomfen again, mind the mushrooms. But you know that better than I do.',
-      ),
-    ],
-    choices: [close('Farewell.')],
-  };
-}

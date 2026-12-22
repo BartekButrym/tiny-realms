@@ -49,6 +49,14 @@ const ISLAND_TARGET: QuestTarget = {
   name: 'The island in Gloomfen',
   position: getInteractable('island_mushrooms').position,
 };
+const GRAVEYARD_TARGET: QuestTarget = {
+  name: 'The graveyard in Gloomfen',
+  position: getInteractable('fen_ghost').position,
+};
+const GRAVE_TARGET: QuestTarget = {
+  name: 'The nameless grave',
+  position: getInteractable('ghost_grave').position,
+};
 const CRATES: QuestTarget = {
   name: 'The crates by the pier',
   position: getInteractable('pier_crabs').position,
@@ -152,6 +160,34 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
       fight_mushrooms: 'You beat the mushrooms that kept Mira on her island.',
     },
     ending: 'Mira is back at the inn, and Birchford has its healer again.',
+  },
+  fen_lights: {
+    title: 'Lights over the Fen',
+    giver: { name: 'Mira at the inn', position: getInteractable('mira').position },
+    offer: 'Talk to Mira at the inn in Birchford.',
+    started: 'Find out who haunts the graveyard in Gloomfen.',
+    ready: 'Tell Mira that the ghost is gone.',
+    completed: 'Completed: the fen is dark and quiet at night.',
+    objectives: {
+      lay_ghost: { text: 'Bring peace to the graveyard in Gloomfen.', target: GRAVEYARD_TARGET },
+    },
+    ways: {
+      comfort_ghost: { text: 'Talk to the ghost and comfort it.' },
+      bury_medallion: {
+        text: 'Bury the lost medallion of the ghost in its grave. It was lost south of the graveyard, where the long pool ends.',
+        ready: {
+          text: 'Bury the medallion in the grave by the broken wall of the graveyard.',
+          target: GRAVE_TARGET,
+        },
+      },
+      fight_ghost: { text: 'Fight the ghost.' },
+    },
+    approaches: {
+      comfort_ghost: 'You listened to the ghost, and it found its way to rest.',
+      bury_medallion: 'You found the medallion and gave it back to the grave it belongs to.',
+      fight_ghost: 'You drove the ghost out of the graveyard by force.',
+    },
+    ending: 'No lights wander over Gloomfen at night any more.',
   },
 };
 

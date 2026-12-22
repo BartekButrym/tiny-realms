@@ -6,3 +6,5 @@ export const BRIDGE_OPEN = 'bridge_open';
 export const CRABS_GONE = 'crabs_gone';
 /** Nothing keeps Mira on her island in Gloomfen any more. */
 export const MIRA_FREE = 'mira_free';
+/** The ghost has left the graveyard of Gloomfen. */
+export const GHOST_AT_REST = 'ghost_at_rest';

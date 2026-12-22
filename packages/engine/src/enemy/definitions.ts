@@ -1,5 +1,5 @@
 import { ROAMING_ENEMY_XP } from '../game/config';
-import { CRABS_GONE, MIRA_FREE } from '../quest/flags';
+import { CRABS_GONE, GHOST_AT_REST, MIRA_FREE } from '../quest/flags';
 import type { EncounterCatalog, EncounterDefinition, EnemyDefinition, EnemyKind } from './types';
 
 export const MAX_ENEMIES_IN_ENCOUNTER = 3;
@@ -65,6 +65,8 @@ const LIST: readonly EncounterDefinition[] = [
     roaming('fen_bat_2', 'bat'),
     roaming('fen_bat_3', 'bat'),
   ),
+  // Fen lights: it haunts the graveyard.
+  { ...encounter('fen_ghost', questEnemy('fen_ghost', 'ghost')), leavesWith: GHOST_AT_REST },
   // Greyridge: the woods before the canyon, and the side chamber of the mine.
   encounter(
     'ridge_bats',

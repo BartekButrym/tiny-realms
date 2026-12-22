@@ -222,7 +222,7 @@ for the fighter is 75–95%; the goblin keeps its old numbers and stays above it
 | 3 bats | Gloomfen, behind the graveyard | 3 | 87% | 70% |
 | skull and 2 bats | the woods before the canyon of Greyridge | 4 | 89% | 64% |
 | 2 skulls and a bat | the side chamber of the mine | 4 | 86% | 56% |
-| ghost | stage 14 | 3 | 82% | 63% |
+| ghost | the graveyard of Gloomfen (`fen_lights`) | 3 | 82% | 63% |
 | cyclops and 2 skulls | stage 14 | 5 | 77% | 33% |
 
 - The 13 free-roaming enemies never respawn and give 195 XP in all.

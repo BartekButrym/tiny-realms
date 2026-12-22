@@ -1,6 +1,7 @@
 import type { QuestCatalog, QuestId } from '../types';
 import { BROKEN_BRIDGE } from './brokenBridge';
 import { CRAB_TROUBLE } from './crabTrouble';
+import { FEN_LIGHTS } from './fenLights';
 import { LOST_AMULET } from './lostAmulet';
 import { LOST_HEALER } from './lostHealer';
 
@@ -12,6 +13,7 @@ export const QUESTS: QuestCatalog = {
   [BROKEN_BRIDGE.id]: BROKEN_BRIDGE,
   [CRAB_TROUBLE.id]: CRAB_TROUBLE,
   [LOST_HEALER.id]: LOST_HEALER,
+  [FEN_LIGHTS.id]: FEN_LIGHTS,
 };
 
 /** The quest that ends the story with the ending screen (stage 14 moves it to `silent_mine`). */

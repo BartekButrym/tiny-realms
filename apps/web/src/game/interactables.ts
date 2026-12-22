@@ -6,7 +6,14 @@ import {
 } from '@tiny-realms/engine';
 import { CAMPFIRE_POSITION } from '../scene/forest/props';
 import { MIRA_INN_SPOT } from './world/birchford';
-import { CROWN_SPOT, GUARD_SPOT, MIRA_SPOT } from './world/gloomfen';
+import {
+  CROWN_SPOT,
+  GHOST_GRAVE,
+  GHOST_SPOT,
+  GUARD_SPOT,
+  MEDALLION_SPOT,
+  MIRA_SPOT,
+} from './world/gloomfen';
 import { CRAB_SPOT, FISHING_SPOT } from './world/mirrorLake';
 import { BRIDGE } from './world/water';
 
@@ -26,10 +33,12 @@ export type ConversationId =
   /** Mira on her island; back at the inn she is `mira`. */
   | 'mira_trapped'
   | 'mira'
+  | 'fen_ghost'
+  | 'ghost_grave'
   | VillagerId;
 
 /** What E simply takes; the ids are those of the engine's `QuestPickup`. */
-export type PickupObjectId = 'timber_bridge' | 'timber_ruins' | 'timber_road';
+export type PickupObjectId = 'timber_bridge' | 'timber_ruins' | 'timber_road' | 'ghost_medallion';
 
 /** Every interactive object of the world has exactly one of these ids. */
 export type InteractableId = ConversationId | PickupObjectId;
@@ -49,7 +58,10 @@ type WorldObject<Id extends InteractableId> = Interactable<Id> & {
 };
 
 /** Something to take from the ground for a quest. */
-export type PickupObject = WorldObject<PickupObjectId> & { readonly questId: QuestId };
+export type PickupObject = WorldObject<PickupObjectId> & {
+  readonly questId: QuestId;
+  readonly looks: 'timber' | 'medallion';
+};
 
 export type WorldInteractable = WorldObject<ConversationId> | PickupObject;
 
@@ -90,6 +102,7 @@ const timber = (id: PickupObjectId, position: Vec2, facing: number): PickupObjec
   name: 'Bundle of timber',
   promptLabel: 'Take',
   questId: 'broken_bridge',
+  looks: 'timber',
   position,
   facing,
   interactionRange: 1.3,
@@ -97,7 +110,7 @@ const timber = (id: PickupObjectId, position: Vec2, facing: number): PickupObjec
   footprint: 0.65,
 });
 
-/** They lie beside the paths, where no tree stands between them and the camera (tested). */
+/** They lie where no tree stands between them and the camera (tested). */
 export const PICKUP_OBJECTS: readonly PickupObject[] = [
   // On this bank of the river, a few steps from the bridge.
   timber('timber_bridge', { x: -15, z: -20 }, 0.5),
@@ -105,6 +118,20 @@ export const PICKUP_OBJECTS: readonly PickupObject[] = [
   timber('timber_ruins', { x: -13.5, z: -7.5 }, 1.9),
   // By the road from the camp to Birchford.
   timber('timber_road', { x: 16.5, z: 12 }, -0.6),
+  // In the south-west of Gloomfen, off the paths; the ghost says where.
+  {
+    id: 'ghost_medallion',
+    type: 'item',
+    name: 'Tarnished medallion',
+    promptLabel: 'Take',
+    questId: 'fen_lights',
+    looks: 'medallion',
+    position: MEDALLION_SPOT,
+    facing: facingFromDirection({ x: 1, z: 1 }),
+    interactionRange: 1.3,
+    collisionRadius: 0,
+    footprint: 0.45,
+  },
 ];
 
 const PICKUP_IDS: ReadonlySet<string> = new Set(PICKUP_OBJECTS.map(({ id }) => id));
@@ -239,6 +266,30 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     facing: facingFromDirection({ x: 0.3, z: 1 }),
     interactionRange: 1.6,
     collisionRadius: 0.35,
+  },
+  {
+    id: 'fen_ghost',
+    type: 'enemy',
+    name: 'Ghost',
+    promptLabel: 'Approach',
+    position: GHOST_SPOT,
+    facing: facingFromDirection({ x: 1, z: 1 }),
+    interactionRange: 1.8,
+    // Nobody bumps into a ghost.
+    collisionRadius: 0,
+    footprint: 0.6,
+  },
+  {
+    id: 'ghost_grave',
+    type: 'thing',
+    name: 'Nameless grave',
+    promptLabel: 'Examine',
+    position: GHOST_GRAVE,
+    facing: 0,
+    interactionRange: 1.4,
+    // The cross blocks already, and the mound can be walked over.
+    collisionRadius: 0,
+    footprint: 0.6,
   },
   ...PICKUP_OBJECTS,
 ];

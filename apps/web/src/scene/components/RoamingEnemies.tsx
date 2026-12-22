@@ -7,6 +7,7 @@ import {
   hasEnemyLeft,
   isEnemyStanding,
   type EnemyId,
+  type Vec2,
 } from '@tiny-realms/engine';
 import { enemyInfo } from '../../game/combat/enemyInfo';
 import { dampAngle } from '../../game/motion/smoothing';
@@ -34,6 +35,10 @@ const STANDING_SPEED = 0.05;
 /** How steeply and how far an enemy that leaves through the water goes under. */
 const SINK_SLOPE = 0.6;
 const SINK_DEPTH = 0.8;
+/** A ghost goes slowly, and into the ground: from this far from its grave, down to over its head. */
+const GHOST_SPEED = 1.1;
+const GROUND_SINK_FROM = 1.3;
+const GROUND_SINK_DEPTH = 1.3;
 
 /** The hero has made it go, and has seen the roll that did it. */
 const isLeaving = ({ shownRules }: GameStoreState, id: EnemyId) =>
@@ -43,7 +48,18 @@ const isLeaving = ({ shownRules }: GameStoreState, id: EnemyId) =>
 function placeOf(state: GameStoreState, id: EnemyId) {
   const { stances, rules, worldClock } = state;
   const exit = isLeaving(state, id) ? exitOf(id) : null;
-  return exit ?? stances[id] ?? enemyPosition(rules, id, worldClock) ?? { x: 0, z: 0 };
+  return exit?.at ?? stances[id] ?? enemyPosition(rules, id, worldClock) ?? { x: 0, z: 0 };
+}
+
+/** How far under the water or the ground an enemy is on its way out. */
+function sunkDepth(id: EnemyId, p: Vec2): number {
+  const exit = exitOf(id);
+  if (exit?.sinksInto === 'ground') {
+    const left = Math.hypot(exit.at.x - p.x, exit.at.z - p.z) / GROUND_SINK_FROM;
+    return Math.max(0, 1 - left) * GROUND_SINK_DEPTH;
+  }
+  const depth = -Math.min(waterDistance(p), poolDistance(p));
+  return Math.min(SINK_DEPTH, Math.max(0, depth) * SINK_SLOPE);
 }
 
 /**
@@ -94,18 +110,16 @@ function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: Cha
     const dx = at.x - group.position.x;
     const dz = at.z - group.position.z;
     const distance = Math.hypot(dx, dz);
-    const step = Math.min(distance, STEP_UP_SPEED * delta);
+    const leaving = isLeaving(state, id);
+    const slow = leaving && exitOf(id)?.sinksInto === 'ground';
+    const step = Math.min(distance, (slow ? GHOST_SPEED : STEP_UP_SPEED) * delta);
     if (distance > 0) {
       group.position.x += (dx / distance) * step;
       group.position.z += (dz / distance) * step;
     }
-    const leaving = isLeaving(state, id);
     if (leaving && step === distance) group.visible = false;
     const { x, z } = group.position;
-    const depth = leaving
-      ? Math.max(0, -Math.min(waterDistance({ x, z }), poolDistance({ x, z })))
-      : 0;
-    group.position.y = -Math.min(SINK_DEPTH, depth * SINK_SLOPE);
+    group.position.y = leaving ? -sunkDepth(id, { x, z }) : 0;
     const speed = step / delta;
     const walking = speed > STANDING_SPEED;
 
