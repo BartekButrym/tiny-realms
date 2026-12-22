@@ -1,4 +1,4 @@
-import { FINAL_QUEST, questState, type GameState } from '@tiny-realms/engine';
+import { FINAL_QUEST, QUESTS, questState, questStatus, type GameState } from '@tiny-realms/engine';
 import { questTexts } from '../quests/questTexts';
 
 /**
@@ -38,10 +38,17 @@ export function endingSummary(state: GameState): EndingSummary {
   const { hp, coins } = state.player;
   const { title, approaches, ending } = questTexts(FINAL_QUEST);
   const { approach } = questState(state, FINAL_QUEST);
+  const all = Object.keys(QUESTS);
+  const done = all.filter((id) => questStatus(state, id) === 'completed');
   const way = approach === null ? undefined : approaches[approach];
   return {
     title: `Quest completed: ${title}`,
-    lines: [...(way ? [way] : []), ending, `Health: ${hp.current}/${hp.max} · Coins: ${coins}`],
+    lines: [
+      ...(way ? [way] : []),
+      ending,
+      `Quests completed: ${done.length} of ${all.length}`,
+      `Health: ${hp.current}/${hp.max} · Coins: ${coins}`,
+    ],
   };
 }
 
@@ -56,6 +63,6 @@ export function titleChoices(hasSave: boolean): readonly ScreenChoice[] {
 }
 
 export const ENDING_CHOICES: readonly ScreenChoice[] = [
-  { label: 'Stay in the forest', key: '1' },
+  { label: 'Keep exploring', key: '1' },
   { label: 'New adventure', key: '2' },
 ];

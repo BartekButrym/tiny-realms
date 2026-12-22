@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { countItem, createActorMovement, questState } from '@tiny-realms/engine';
 import { BRIDGE } from '../../apps/web/src/game/world/water';
-import { bridgeShown, screenShown, useGameStore } from '../../apps/web/src/store/gameStore';
+import { bridgeShown, useGameStore } from '../../apps/web/src/store/gameStore';
 import {
   choiceLabels,
   choose,
@@ -50,7 +50,6 @@ async function earnCoins() {
   await talkTo('ranger');
   await choose('Here is your amulet');
   game().closeDialogue();
-  if (screenShown(game()) === 'ending') game().dismissEnding();
   await talkTo('camp_chest');
   await choose('Open', [
     { sides: 3, value: 1 },

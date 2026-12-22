@@ -17,7 +17,7 @@ const OUT: Vec2 = { x: 0.73, z: 0.68 };
 /** Where the canyon ends and the mine begins. */
 const MINE_GATE: Vec2 = { x: -29.4, z: -38.7 };
 
-/** Where the last fight of the story will be (stage 14). */
+/** Where the cyclops of the last quest is, and the shaft it came out of. */
 export const ARENA = { center: { x: -41, z: -46.4 }, radius: 4.8 } as const;
 /** A side chamber for the miners' things. */
 const STORE = { center: { x: -32.4, z: -42.8 }, radius: 2.1 } as const;
@@ -221,19 +221,23 @@ function support(index: number): PlacePlacement {
   };
 }
 
-/** Something on the edge of a round space, facing its middle; 0 degrees is up the screen. */
+/** A direction on the map; 0 degrees is up the screen, and they go clockwise on it. */
+function screenDirection(degrees: number): Vec2 {
+  const angle = (degrees * Math.PI) / 180;
+  return {
+    x: UP.x * Math.cos(angle) - UP.z * Math.sin(angle),
+    z: UP.z * Math.cos(angle) + UP.x * Math.sin(angle),
+  };
+}
+
+/** Something on the edge of a round space, facing its middle. */
 function aroundEdge(
   model: PlaceModelId,
   { center }: { readonly center: Vec2 },
   degrees: number,
   fromCenter: number,
 ): PlacePlacement {
-  const angle = (degrees * Math.PI) / 180;
-  // Up the screen, turned clockwise on the screen.
-  const direction = {
-    x: UP.x * Math.cos(angle) - UP.z * Math.sin(angle),
-    z: UP.z * Math.cos(angle) + UP.x * Math.sin(angle),
-  };
+  const direction = screenDirection(degrees);
   return {
     model,
     x: center.x + direction.x * fromCenter,
@@ -241,6 +245,28 @@ function aroundEdge(
     rotation: facing({ x: -direction.x, z: -direction.z }),
   };
 }
+
+const inArena = (degrees: number, fromCenter: number): Vec2 => {
+  const direction = screenDirection(degrees);
+  return {
+    x: ARENA.center.x + direction.x * fromCenter,
+    z: ARENA.center.z + direction.z * fromCenter,
+  };
+};
+
+/** The frame of the old shaft, between two torches at the back of the arena. */
+const SHAFT_DEGREES = 30;
+export const SHAFT_FRAME = aroundEdge('timberSupport', ARENA, SHAFT_DEGREES, 4.5);
+/** The ground before it, and where the monsters go down into it. */
+export const SHAFT_SPOT = inArena(SHAFT_DEGREES, 3.7);
+export const SHAFT_EXIT = inArena(SHAFT_DEGREES, 4.4);
+/** The cyclops, up the screen from the end of the rails. */
+export const CYCLOPS_SPOT = inArena(-30, 2.2);
+/** So far beside and before the cyclops, as the camera sees it. */
+export const besideCyclops = (right: number, down: number): Vec2 => ({
+  x: Math.SQRT1_2 * (right + down),
+  z: Math.SQRT1_2 * (down - right),
+});
 
 export const GREYRIDGE_PLACEMENTS: readonly PlacePlacement[] = [
   support(1),
@@ -254,6 +280,7 @@ export const GREYRIDGE_PLACEMENTS: readonly PlacePlacement[] = [
   aroundEdge('mineCrates', STORE, 15, 1.35),
   aroundEdge('mineBarrels', STORE, 95, 1.45),
   aroundEdge('mineCart', STORE, -75, 1.2),
+  SHAFT_FRAME,
   // The arena; its middle is left free for the fight.
   aroundEdge('mineBarrels', ARENA, 100, 4.25),
   aroundEdge('mineCart', ARENA, -100, 3.95),

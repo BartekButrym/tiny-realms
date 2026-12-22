@@ -210,8 +210,6 @@ describe('the journal through the lost amulet', () => {
     talkTo('ranger');
     choose('Here is your amulet');
     act(() => game().closeDialogue());
-    expect(screenShown(game())).toBe('ending');
-    act(() => game().dismissEnding());
     reload();
     expect(screenShown(game())).toBeNull();
     expectJournal('Completed', '✓', 'Completed: the ranger has the amulet back.', how);

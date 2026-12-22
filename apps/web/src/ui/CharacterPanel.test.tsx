@@ -197,7 +197,6 @@ describe('the reward for the amulet', () => {
     act(() => {
       readOn();
       game().closeDialogue();
-      game().dismissEnding();
     });
     press('KeyC');
     press('Digit1');

@@ -5,28 +5,28 @@ import { useGameStore } from '../store/gameStore';
 import { BANNER_MS } from './RegionBanner';
 
 /** The quest that these events completed, unless it is the final one: that has the ending screen. */
-function completedQuest(events: readonly GameEvent[], finalQuest: QuestId): QuestId | null {
+function completedQuest(events: readonly GameEvent[]): QuestId | null {
   for (const event of events) {
     if (event.type !== 'quest_status_changed' || event.to !== 'completed') continue;
-    if (event.questId !== finalQuest) return event.questId;
+    if (event.questId !== FINAL_QUEST) return event.questId;
   }
   return null;
 }
 
 type Shown = { readonly id: QuestId; readonly key: number };
 
-/** "Quest completed", for a moment. Tests choose another final quest. */
-export function QuestNotice({ finalQuest = FINAL_QUEST }: { readonly finalQuest?: QuestId }) {
+/** "Quest completed", for a moment. */
+export function QuestNotice() {
   const [shown, setShown] = useState<Shown | null>(null);
 
   useEffect(
     () =>
       useGameStore.subscribe(({ shownEvents }, previous) => {
         if (!shownEvents || shownEvents.id === previous.shownEvents?.id) return;
-        const id = completedQuest(shownEvents.events, finalQuest);
+        const id = completedQuest(shownEvents.events);
         if (id !== null) setShown({ id, key: shownEvents.id });
       }),
-    [finalQuest],
+    [],
   );
 
   useEffect(() => {

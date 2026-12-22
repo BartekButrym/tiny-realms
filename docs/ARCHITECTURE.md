@@ -320,10 +320,10 @@ on the fly, so there is no separate package build step.
 56. **The chest lid reads `shownRules`.** It opens once, when the player sees the loot; in every
     other case (restart, a loaded save) it is shown open or closed at once.
 57. **Screens (GDD 12, stage 6).** `screenShown` in the store works out the screen: the title before
-    the start, and the summary after the final quest (`FINAL_QUEST`) is completed, once the conversation with the ranger
-    is closed. On a screen the hero stands still and the keys work as in a dialogue (E, digits,
-    Esc). The summary is computed from the engine state (`game/screens/screens.ts`): how the amulet
-    was won back is the approach the quest recorded (until stage 11: the goblin's fate). "Stay in the forest" hides the summary for good,
+    the start, and the summary after the final quest (`FINAL_QUEST`) is completed, once the conversation that
+    completed it is closed. On a screen the hero stands still and the keys work as in a dialogue (E, digits,
+    Esc). The summary is computed from the engine state (`game/screens/screens.ts`): how the
+    quest was done is the approach it recorded. "Keep exploring" hides the summary for good,
     and "New adventure" goes straight back to the forest, without the title screen.
 58. **Saves in localStorage (`tiny-realms.save`).** Only the changing parts of the rules state, the
     hero's position and whether the summary was closed are saved. Starting stats, max HP and loot tables
@@ -341,7 +341,7 @@ on the fly, so there is no separate package build step.
     client to the Fastify app (`buildApp`) and `GameMasterService`. The client's `fetch` goes
     through `app.inject`, so no network is needed, and only the model provider is scripted. The
     three GDD 14 scenarios: a check proposed by the GM → the engine's roll → narration of the
-    result; a fight with the goblin → the amulet → back to the ranger → the ending screen; a failing
+    result; a fight with the goblin → the amulet → back to the ranger; a failing
     or dishonest model answer and an unreachable backend → fallback → a completed quest. The tests
     import web and server code by relative paths; a separate `tsconfig.json` type-checks them.
 
@@ -581,6 +581,9 @@ on the fly, so there is no separate package build step.
 117. **The ghost is there from the start, but waits for its quest.** While `fen_lights` is locked, its conversation
     offers nothing, not even the fight that the engine would allow, so nobody uses up the quest unheard. The
     medallion can be taken at any time, as every pickup. `QuestGroup.sinksInto` says how those who leave vanish.
+118. **The finale is `silent_mine`** (`FINAL_QUEST`). The cyclops blocks the way, its skulls do not. `leavesWith` works for
+    roaming enemies too: `mine_skulls` leave with `mine_open`, which only the finished quest sets, so `groupNear`
+    skips whoever has left. Enemies in a fight keep apart by their size (`roomOf`), as a cyclops is twice as wide.
 
 ## Tools
 

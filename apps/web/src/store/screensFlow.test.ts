@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createActorMovement, rngForRolls, questStatus } from '@tiny-realms/engine';
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { getInteractable, type InteractableId } from '../game/interactables';
+import { beforeTheEnding } from '../test/quests';
 import { screenShown, useGameStore } from './gameStore';
 
 const initialState = useGameStore.getState();
@@ -38,15 +39,16 @@ function choose(prefix: string, d20?: number) {
   readOn();
 }
 
-/** Plays the whole quest the peaceful way and reads the ranger's last words. */
+/** Brings the blacksmith the news that the mine is free, as far as the last words. */
+function reportToBlacksmith() {
+  const rules = beforeTheEnding();
+  useGameStore.setState({ rules, shownRules: rules });
+  talkTo('blacksmith');
+  choose('It is over');
+}
+
 function completeQuest() {
-  talkTo('ranger');
-  choose('I will help you');
-  talkTo('goblin');
-  choose('Try to persuade', 20);
-  game().closeDialogue();
-  talkTo('ranger');
-  choose('Here is your amulet');
+  reportToBlacksmith();
   game().closeDialogue();
 }
 
@@ -76,16 +78,22 @@ describe('quest-complete screen', () => {
     useGameStore.setState(initialState, true);
   });
 
-  it('shows once the ranger has the amulet and the talk is over', () => {
+  it('shows once the blacksmith has the news and the talk is over', () => {
     completeQuest();
-    expect(questStatus(game().rules, 'lost_amulet')).toBe('completed');
+    expect(questStatus(game().rules, 'silent_mine')).toBe('completed');
     expect(screenShown(game())).toBe('ending');
     const before = game().player.position;
     game().movePlayer({ x: 1, z: 0 }, 0.5);
     expect(game().player.position).toEqual(before);
   });
 
-  it('waits for the last words of the ranger', () => {
+  it('waits for the last words of the blacksmith', () => {
+    reportToBlacksmith();
+    expect(game().dialogue).not.toBeNull();
+    expect(screenShown(game())).toBeNull();
+  });
+
+  it('does not show for any other quest', () => {
     talkTo('ranger');
     choose('I will help you');
     talkTo('goblin');
@@ -93,15 +101,22 @@ describe('quest-complete screen', () => {
     game().closeDialogue();
     talkTo('ranger');
     choose('Here is your amulet');
-    expect(game().dialogue).not.toBeNull();
+    game().closeDialogue();
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('completed');
     expect(screenShown(game())).toBeNull();
   });
 
-  it('lets the hero stay in the forest, for good', () => {
+  it('shows also to those who closed the ending of the amulet, which it used to be', () => {
+    useGameStore.setState({ dismissedEnding: 'lost_amulet' });
+    completeQuest();
+    expect(screenShown(game())).toBe('ending');
+  });
+
+  it('lets the hero keep exploring, for good', () => {
     completeQuest();
     game().chooseOption(0);
     expect(screenShown(game())).toBeNull();
-    talkTo('ranger');
+    talkTo('blacksmith');
     game().closeDialogue();
     expect(screenShown(game())).toBeNull();
   });
@@ -109,7 +124,7 @@ describe('quest-complete screen', () => {
   it('starts a new adventure straight in the forest', () => {
     completeQuest();
     game().chooseOption(1);
-    expect(questStatus(game().rules, 'lost_amulet')).toBe('available');
+    expect(questStatus(game().rules, 'silent_mine')).toBe('locked');
     expect(screenShown(game())).toBeNull();
   });
 });

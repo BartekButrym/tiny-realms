@@ -43,6 +43,7 @@ const CHECK_NAMES: Readonly<Record<string, string>> = {
   sneak_past: 'Sneaking',
   heave_trunk: 'Heaving the tree',
   comfort_ghost: 'Comforting the ghost',
+  collapse_shaft: 'Bringing down the shaft',
   flee: 'Escape',
 };
 

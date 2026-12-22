@@ -57,6 +57,10 @@ const GRAVE_TARGET: QuestTarget = {
   name: 'The nameless grave',
   position: getInteractable('ghost_grave').position,
 };
+const MINE_TARGET: QuestTarget = {
+  name: 'The end of the mine in Greyridge',
+  position: getInteractable('silent_mine').position,
+};
 const CRATES: QuestTarget = {
   name: 'The crates by the pier',
   position: getInteractable('pier_crabs').position,
@@ -188,6 +192,32 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
       fight_ghost: 'You drove the ghost out of the graveyard by force.',
     },
     ending: 'No lights wander over Gloomfen at night any more.',
+  },
+  silent_mine: {
+    title: 'The Silent Mine',
+    giver: {
+      name: 'The blacksmith in Birchford',
+      position: getInteractable('blacksmith').position,
+    },
+    offer: 'Talk to the blacksmith in Birchford.',
+    started: 'Find out why the mine in Greyridge has gone silent.',
+    ready: 'Tell the blacksmith that the mine is free.',
+    completed: 'Completed: the hammers ring in Greyridge again.',
+    objectives: {
+      free_mine: { text: 'Get the monsters out of the mine in Greyridge.', target: MINE_TARGET },
+    },
+    ways: {
+      collapse_shaft: {
+        text: 'Steal past the cyclops and bring down the old shaft behind it, to scare the monsters off.',
+      },
+      fight_cyclops: { text: 'Fight the wounded cyclops and its two skulls.' },
+    },
+    approaches: {
+      collapse_shaft:
+        'You brought down the old shaft, and the monsters fled into the deep before it shut.',
+      fight_cyclops: 'You beat the cyclops and its skulls at the end of the mine.',
+    },
+    ending: 'The hammers ring in Greyridge again, and the forge of Birchford burns day and night.',
   },
 };
 

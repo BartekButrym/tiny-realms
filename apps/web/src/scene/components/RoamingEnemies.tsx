@@ -35,10 +35,10 @@ const STANDING_SPEED = 0.05;
 /** How steeply and how far an enemy that leaves through the water goes under. */
 const SINK_SLOPE = 0.6;
 const SINK_DEPTH = 0.8;
-/** A ghost goes slowly, and into the ground: from this far from its grave, down to over its head. */
-const GHOST_SPEED = 1.1;
-const GROUND_SINK_FROM = 1.3;
-const GROUND_SINK_DEPTH = 1.3;
+/** Into a grave or a shaft: how fast it goes, and how deep it is at the exit (over its head). */
+const HOLES = { grave: { speed: 1.1, depth: 1.3 }, shaft: { speed: 3.2, depth: 1.9 } } as const;
+/** So far from the exit it begins to go down. */
+const HOLE_REACH = 1.3;
 
 /** The hero has made it go, and has seen the roll that did it. */
 const isLeaving = ({ shownRules }: GameStoreState, id: EnemyId) =>
@@ -54,9 +54,9 @@ function placeOf(state: GameStoreState, id: EnemyId) {
 /** How far under the water or the ground an enemy is on its way out. */
 function sunkDepth(id: EnemyId, p: Vec2): number {
   const exit = exitOf(id);
-  if (exit?.sinksInto === 'ground') {
-    const left = Math.hypot(exit.at.x - p.x, exit.at.z - p.z) / GROUND_SINK_FROM;
-    return Math.max(0, 1 - left) * GROUND_SINK_DEPTH;
+  if (exit && exit.sinksInto !== 'water') {
+    const left = Math.hypot(exit.at.x - p.x, exit.at.z - p.z) / HOLE_REACH;
+    return Math.max(0, 1 - left) * HOLES[exit.sinksInto].depth;
   }
   const depth = -Math.min(waterDistance(p), poolDistance(p));
   return Math.min(SINK_DEPTH, Math.max(0, depth) * SINK_SLOPE);
@@ -111,8 +111,8 @@ function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: Cha
     const dz = at.z - group.position.z;
     const distance = Math.hypot(dx, dz);
     const leaving = isLeaving(state, id);
-    const slow = leaving && exitOf(id)?.sinksInto === 'ground';
-    const step = Math.min(distance, (slow ? GHOST_SPEED : STEP_UP_SPEED) * delta);
+    const into = leaving ? (exitOf(id)?.sinksInto ?? 'water') : 'water';
+    const step = Math.min(distance, (into === 'water' ? STEP_UP_SPEED : HOLES[into].speed) * delta);
     if (distance > 0) {
       group.position.x += (dx / distance) * step;
       group.position.z += (dz / distance) * step;

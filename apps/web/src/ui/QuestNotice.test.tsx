@@ -1,16 +1,16 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GameEvent, QuestStatus } from '@tiny-realms/engine';
+import { FINAL_QUEST, type GameEvent, type QuestStatus } from '@tiny-realms/engine';
 import { useGameStore } from '../store/gameStore';
 import { QuestNotice } from './QuestNotice';
 import { BANNER_MS } from './RegionBanner';
 
 const initialState = useGameStore.getState();
 let id = 1000;
-const show = (to: QuestStatus) => {
+const show = (to: QuestStatus, questId = 'lost_amulet') => {
   const event: GameEvent = {
     type: 'quest_status_changed',
-    questId: 'lost_amulet',
+    questId,
     from: 'active',
     to,
   };
@@ -26,7 +26,7 @@ describe('QuestNotice', () => {
   afterEach(() => vi.useRealTimers());
 
   it('names a completed quest for a moment', () => {
-    render(<QuestNotice finalQuest="another_quest" />);
+    render(<QuestNotice />);
     show('ready_to_turn_in');
     expect(notice()).not.toBeInTheDocument();
     show('completed');
@@ -38,7 +38,7 @@ describe('QuestNotice', () => {
 
   it('leaves the final quest to the ending screen', () => {
     render(<QuestNotice />);
-    show('completed');
+    show('completed', FINAL_QUEST);
     expect(notice()).not.toBeInTheDocument();
   });
 });

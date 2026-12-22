@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createInitialGameState } from '@tiny-realms/engine';
+import { questState } from '@tiny-realms/engine';
 import { useGameStore } from '../store/gameStore';
-import { withAmuletQuest } from '../test/quests';
+import { beforeTheEnding } from '../test/quests';
 import { AdventureScreen } from './AdventureScreen';
 
 const initialState = useGameStore.getState();
@@ -23,12 +23,13 @@ describe('AdventureScreen', () => {
   });
 
   it('sums up the completed quest', () => {
-    const rules = createInitialGameState();
-    const completed = withAmuletQuest(rules, { status: 'completed' });
+    const rules = beforeTheEnding();
+    const silent_mine = { ...questState(rules, 'silent_mine'), status: 'completed' as const };
+    const completed = { ...rules, quests: { ...rules.quests, silent_mine } };
     useGameStore.setState({ rules: completed, shownRules: completed });
     render(<AdventureScreen />);
     expect(screen.getByRole('heading', { name: /Quest completed/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Stay in the forest/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Keep exploring/ }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

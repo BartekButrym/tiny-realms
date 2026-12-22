@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ENCOUNTERS,
+  MINE_OPEN,
   QUESTS,
   createInitialGameState,
   enemyState,
@@ -167,6 +168,12 @@ describe('groupNear', () => {
     expect(groupNear(fresh, away(9), 0)).toBeNull();
     expect(groupNear(fresh, away(3.2), 0)).toEqual({ encounterId: 'lake_crabs', noticed: false });
     expect(groupNear(fresh, away(2), 0)).toEqual({ encounterId: 'lake_crabs', noticed: true });
+  });
+
+  it('forgets the monsters of the mine once the finale has made them leave', () => {
+    const chamber = { x: -31.5, z: -42.75 };
+    expect(groupNear(fresh, chamber, 0)?.encounterId).toBe('mine_skulls');
+    expect(groupNear({ ...fresh, flags: [MINE_OPEN] }, chamber, 0)).toBeNull();
   });
 
   it('forgets a group once all of it is down', () => {

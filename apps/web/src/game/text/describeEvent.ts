@@ -127,6 +127,7 @@ export function describeEvent(event: GameEvent): string | null {
         persuasion_backfired: 'The goblin flies into a rage and lunges at you. Fight!',
         theft_noticed: 'The goblin catches you red-handed. Fight!',
         lure_failed: 'The crabs lose interest in the bait and turn on you. Fight!',
+        shaft_noticed: 'The prop cracks too early, and the cyclops turns around. Fight!',
         sneak_noticed: 'A twig snaps, and both mushrooms turn towards you. Fight!',
       }[event.reason];
     case 'enemy_fallen':

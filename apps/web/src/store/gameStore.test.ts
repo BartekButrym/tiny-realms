@@ -518,7 +518,7 @@ describe('talking to the villagers', () => {
           known: true,
         });
       } else {
-        // No promise of a quest that does not exist yet: the only reply ends the talk.
+        // The mine cannot be reached before the bridge is mended: the only reply ends the talk.
         expect(choiceLabels()).toEqual(['Farewell.']);
         choose('Farewell');
         expect(game().rules).toBe(before);

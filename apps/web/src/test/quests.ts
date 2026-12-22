@@ -1,4 +1,6 @@
 import {
+  BRIDGE_OPEN,
+  MINE_FREE,
   createInitialGameState,
   questState,
   type GameState,
@@ -15,6 +17,28 @@ export function withAmuletQuest(state: GameState, patch: Partial<QuestState>): G
 /** A new adventure in a world where quests have already set these flags. */
 export function withFlags(...flags: WorldFlag[]): GameState {
   return { ...createInitialGameState(), flags };
+}
+
+/** The mine is free, and only the blacksmith does not know yet: one talk before the ending. */
+export function beforeTheEnding(state: GameState = createInitialGameState()): GameState {
+  const quest = (id: string, patch: Partial<QuestState>) => ({
+    ...questState(state, id),
+    ...patch,
+  });
+  return {
+    ...state,
+    flags: [BRIDGE_OPEN, MINE_FREE],
+    quests: {
+      ...state.quests,
+      broken_bridge: quest('broken_bridge', { status: 'completed', progress: { mend: 1 } }),
+      silent_mine: quest('silent_mine', {
+        status: 'ready_to_turn_in',
+        known: true,
+        progress: { free_mine: 1 },
+        approach: 'collapse_shaft',
+      }),
+    },
+  };
 }
 
 export const AMULET_FOUND: Partial<QuestState> = {

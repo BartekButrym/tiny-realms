@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENCOUNTERS } from '../enemy/definitions';
 import { enemyState, isEnemyStanding } from '../enemy/enemies';
-import type { EncounterCatalog, EnemyKind } from '../enemy/types';
 import { applyAction } from '../game/applyAction';
 import { LEVEL_XP } from '../game/config';
 import { createInitialGameState, isHeroFallen, isInCombat } from '../game/state';
@@ -17,28 +15,11 @@ import type { Ability } from '../stats/stats';
  */
 const FIGHTS = 10_000;
 
-/** The fights of the quests of stage 14, which are not in the world yet. */
-const planned = (id: string, ...kinds: [EnemyKind, ...EnemyKind[]]): EncounterCatalog => {
-  const [first, ...rest] = kinds.map((kind, i) => ({
-    id: `${id}_${i}`,
-    kind,
-    xp: 0,
-    disposition: 'hostile' as const,
-    items: [],
-  }));
-  if (!first) throw new Error('An encounter needs an enemy');
-  return { [id]: { id, enemies: [first, ...rest] } };
-};
-const CATALOG: EncounterCatalog = {
-  ...ENCOUNTERS,
-  ...planned('silent_mine', 'cyclops', 'skull', 'skull'),
-};
-
 const FIGHTER: readonly Ability[] = ['strength', 'dexterity', 'strength', 'dexterity'];
 const TALKER: readonly Ability[] = ['charisma', 'charisma', 'charisma', 'charisma'];
 
 function heroAt(level: number, points: readonly Ability[]): GameState {
-  const start = createInitialGameState(undefined, undefined, CATALOG);
+  const start = createInitialGameState();
   let player = gainXp(start.player, LEVEL_XP[level - 1] ?? 0);
   for (const ability of points.slice(0, level - 1)) player = raiseAbility(player, ability);
   return { ...start, player };

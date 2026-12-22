@@ -1,5 +1,5 @@
 import { ROAMING_ENEMY_XP } from '../game/config';
-import { CRABS_GONE, GHOST_AT_REST, MIRA_FREE } from '../quest/flags';
+import { CRABS_GONE, GHOST_AT_REST, MINE_FREE, MINE_OPEN, MIRA_FREE } from '../quest/flags';
 import type { EncounterCatalog, EncounterDefinition, EnemyDefinition, EnemyKind } from './types';
 
 export const MAX_ENEMIES_IN_ENCOUNTER = 3;
@@ -74,12 +74,25 @@ const LIST: readonly EncounterDefinition[] = [
     roaming('ridge_bat_1', 'bat'),
     roaming('ridge_bat_2', 'bat'),
   ),
-  encounter(
-    'mine_skulls',
-    roaming('mine_skull_1', 'skull'),
-    roaming('mine_skull_2', 'skull'),
-    roaming('mine_bat', 'bat'),
-  ),
+  {
+    ...encounter(
+      'mine_skulls',
+      roaming('mine_skull_1', 'skull'),
+      roaming('mine_skull_2', 'skull'),
+      roaming('mine_bat', 'bat'),
+    ),
+    leavesWith: MINE_OPEN,
+  },
+  // The silent mine: they hold the arena at the end of it.
+  {
+    ...encounter(
+      'silent_mine',
+      questEnemy('mine_cyclops', 'cyclops'),
+      questEnemy('arena_skull_1', 'skull'),
+      questEnemy('arena_skull_2', 'skull'),
+    ),
+    leavesWith: MINE_FREE,
+  },
 ];
 
 /** Every encounter of the world. A new one needs its place and looks in the web app. */

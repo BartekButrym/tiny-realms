@@ -48,6 +48,8 @@ describe('interactable objects of the world', () => {
       mira: 'npc',
       fen_ghost: 'enemy',
       ghost_grave: 'thing',
+      silent_mine: 'enemy',
+      mine_shaft: 'thing',
       timber_bridge: 'item',
       timber_ruins: 'item',
       timber_road: 'item',

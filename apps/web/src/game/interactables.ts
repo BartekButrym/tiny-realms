@@ -14,6 +14,7 @@ import {
   MEDALLION_SPOT,
   MIRA_SPOT,
 } from './world/gloomfen';
+import { CYCLOPS_SPOT, SHAFT_SPOT } from './world/greyridge';
 import { CRAB_SPOT, FISHING_SPOT } from './world/mirrorLake';
 import { BRIDGE } from './world/water';
 
@@ -35,6 +36,8 @@ export type ConversationId =
   | 'mira'
   | 'fen_ghost'
   | 'ghost_grave'
+  | 'silent_mine'
+  | 'mine_shaft'
   | VillagerId;
 
 /** What E simply takes; the ids are those of the engine's `QuestPickup`. */
@@ -288,6 +291,28 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     facing: 0,
     interactionRange: 1.4,
     // The cross blocks already, and the mound can be walked over.
+    collisionRadius: 0,
+    footprint: 0.6,
+  },
+  {
+    // The cyclops with its two skulls.
+    id: 'silent_mine',
+    type: 'enemy',
+    name: 'Wounded cyclops',
+    promptLabel: 'Approach',
+    position: CYCLOPS_SPOT,
+    facing: 0,
+    interactionRange: 2.3,
+    collisionRadius: 0.8,
+  },
+  {
+    id: 'mine_shaft',
+    type: 'thing',
+    name: 'Old shaft',
+    promptLabel: 'Examine',
+    position: SHAFT_SPOT,
+    facing: 0,
+    interactionRange: 1.4,
     collisionRadius: 0,
     footprint: 0.6,
   },

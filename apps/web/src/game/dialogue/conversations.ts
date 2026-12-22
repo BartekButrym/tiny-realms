@@ -19,6 +19,7 @@ import {
   islandMushroomsConversation,
   trappedMiraConversation,
 } from './lostHealer';
+import { blacksmithConversation, cyclopsConversation, mineShaftConversation } from './silentMine';
 
 /**
  * Static conversations that follow the game state (Stage 3 scripts, extended with replies).
@@ -143,25 +144,6 @@ function chestConversation(state: GameState): Conversation {
   };
 }
 
-/** The blacksmith has no quest yet, only worries. */
-function blacksmithConversation(state: GameState): Conversation {
-  const blacksmith = says('blacksmith');
-  return {
-    lines: [
-      blacksmith('Mind the sparks. And the anvil. Mostly the anvil.'),
-      blacksmith(
-        'All my iron came from the mine in Greyridge. Then, one night, the hammers up there went silent.',
-      ),
-      blacksmith(
-        isBridgeOpen(state)
-          ? 'Now the bridge is mended, and still no cart comes down from the ridge. I do not like it.'
-          : 'I am down to old horseshoes now. Good thing nobody here is in a hurry.',
-      ),
-    ],
-    choices: [close('Farewell.')],
-  };
-}
-
 /** Whether a rest there would change anything: the HP, or where the hero wakes up. */
 const restHelps = (state: GameState, place: RestPlace) =>
   isWounded(state.player.hp) || state.restPlace !== place;
@@ -246,6 +228,10 @@ export function conversationFor(objectId: ConversationId, state: GameState): Con
       return ghostConversation(state);
     case 'ghost_grave':
       return ghostGraveConversation(state);
+    case 'silent_mine':
+      return cyclopsConversation(state);
+    case 'mine_shaft':
+      return mineShaftConversation(state);
     case 'blacksmith':
       return blacksmithConversation(state);
   }

@@ -148,7 +148,8 @@ describe('GDD 14: goblin → fight → amulet → back to the ranger', () => {
     expect(dialogueText()).toContain('I do not know how to thank you.');
 
     game().closeDialogue();
-    expect(screenShown(game())).toBe('ending');
+    // The ending screen waits for the finale (silentMine.test.ts).
+    expect(screenShown(game())).toBeNull();
     // The start_combat option opened no Game Master turn: five turns in all.
     expect(backend.modelCalls()).toBe(5);
   });

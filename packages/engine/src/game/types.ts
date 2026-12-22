@@ -127,7 +127,8 @@ export type CombatStartReason =
   | 'persuasion_backfired'
   | 'theft_noticed'
   | 'lure_failed'
-  | 'sneak_noticed';
+  | 'sneak_noticed'
+  | 'shaft_noticed';
 export type CombatEndReason = 'victory' | 'defeat' | 'fled';
 
 /**

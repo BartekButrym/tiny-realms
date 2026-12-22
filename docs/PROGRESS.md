@@ -13,7 +13,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 11 Quest engine and journal | done |
 | 12 Levels | done |
 | 13 Enemies and party-ready combat | done |
-| 14 New quests | in progress: `broken_bridge`, `crab_trouble`, `lost_healer` and `fen_lights` done |
+| 14 New quests | done |
 | 15 Companion | not started |
 | 16 AI Game Master for the new world | not started |
 | 17 Polish | not started |
@@ -198,21 +198,26 @@ the one attacked. The monster voices were chosen by file name and have not been 
 
 ## Stage 14 — new quests
 
-**Status:** in progress. Done: `broken_bridge`, `crab_trouble`, `lost_healer`, `fen_lights`. Next, after the user
-has played it: `silent_mine` with the new ending.
+**Status:** done, 2026-12-22.
 
-**Built:** approaches with a price, closed approaches, fights that count as a whole encounter, pickups, save
-version 5 with a migration, the ways in the journal, the bridge that follows the quest; enemies of a quest with
-a spot of their own, who can leave without a fight. Architecture decisions 107–117.
+**Built:** quests 2–6: `broken_bridge`, `crab_trouble`, `lost_healer`, `fen_lights`, `silent_mine`, with the
+ending screen after the last one; approaches with a price, closed approaches, fights that count as a whole
+encounter, pickups, save version 5 with a migration, the ways in the journal, the bridge that follows its
+quest, enemies of a quest with a spot of their own who can leave. Architecture decisions 107–118.
 
-**Placeholders:** the timber and the medallion (`Pickups.tsx`) are built from simple shapes, as no pack has them.
+**Placeholders:** the timber and the medallion (`Pickups.tsx`) and the dark shaft with its boulders
+(`MineShaft.tsx`) are built from simple shapes, as no pack has them.
 
 **Decisions:** a failed lure, sneak or collapse closes the approach and starts the fight; a failed show of
 strength or talk with the ghost only closes it. The monsters of the mine's side chamber leave after the
-finale, without XP. The finale needs only quest 2, so the ending may list others as unfinished.
-`FINAL_QUEST` stays `lost_amulet` until `silent_mine` exists.
+finale, without XP. The finale needs only quest 2, so the ending says how many quests are done.
 
-**Known issues:** a level 1 hero without points beats the two crabs of `crab_trouble` in 67% of the fights (82% at
-level 2 with the point in Strength), and the two mushrooms of `lost_healer` in 58% (80% at level 2). The hero
-beats the ghost of `fen_lights` in 74% at level 2, the lowest level the quest opens at, and in 82% at level 3.
-How the ghost sinks into its grave and how well the medallion shows have not been judged by eye.
+**Known issues:** fights won by a fighter alone at a low level: two crabs 67% (level 1), two mushrooms 58%
+(level 1), the ghost 74% (level 2), the finale 35% (level 2), 45% (3), 68% (4) and 77% (5); a talker wins the
+finale in 33% even at level 5. Mira (stage 15) and stage 17 should help. The flight down the shaft and its
+fall, the ghost's way into its grave and the medallion have not been judged by eye by the author.
+
+**Notes for the next stages:**
+
+- Stage 15: `mira` (at the inn) and `mira_trapped` are two objects. Add `treat its wound` to `SILENT_MINE`, and DC 10 to
+  `comfort_ghost`; the conversations are in `silentMine.ts` and `fenLights.ts`.

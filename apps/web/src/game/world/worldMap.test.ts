@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MINE_FREE,
   MIRA_FREE,
   PLAYER_MOVEMENT,
   createActorMovement,
@@ -38,9 +39,11 @@ import { GUARD_SPOT, ISLAND_LANDING, ISLAND_NECK, MIRA_SPOT } from './gloomfen';
 import { withFlags } from '../../test/quests';
 
 const { radius } = PLAYER_MOVEMENT;
-/** With the bridge mended and nobody on the way to Mira's island. */
-const freed = withFlags(MIRA_FREE);
+/** With the bridge mended and nobody in the way to Mira's island or in the mine. */
+const freed = withFlags(MIRA_FREE, MINE_FREE);
 const OPEN_MAP = createWorldCollisionMap('open', activeInteractables(freed));
+
+const IN_THE_MINE = ['silent_mine', 'mine_shaft'];
 
 const STEP = 0.25;
 const SIZE = (WORLD_HALF_SIZE * 2) / STEP + 1;
@@ -105,8 +108,18 @@ describe('reaching the regions from the camp', () => {
 
   it('reaches everything there is to talk to, to look at and to take, without the bridge', () => {
     for (const { id, position, interactionRange } of WORLD_INTERACTABLES) {
-      // Mira has to be freed first.
-      expect(closed(position, interactionRange - 0.4), id).toBe(id !== 'mira_trapped');
+      // Mira has to be freed first, and the mine is beyond the river.
+      const later = id === 'mira_trapped' || IN_THE_MINE.includes(id);
+      expect(closed(position, interactionRange - 0.4), id).toBe(!later);
+    }
+  });
+
+  it('reaches the cyclops, and the shaft behind it, over the open bridge', () => {
+    const reached = floodFill(createWorldCollisionMap('open'));
+    for (const { id, position, interactionRange } of WORLD_INTERACTABLES) {
+      if (IN_THE_MINE.includes(id)) {
+        expect(reached(position, interactionRange - 0.4), id).toBe(true);
+      }
     }
   });
 

@@ -161,7 +161,7 @@ Coins are a proposal, to be tuned in stage 17.
 | | find and bury its medallion | — |
 | | fight the ghost | — |
 | `silent_mine` | fight | 1 cyclops and 2 skulls |
-| | collapse the tunnel | Dexterity DC 15 |
+| | bring down the old shaft | Dexterity DC 15 |
 | | treat its wound | only with Mira in the party |
 
 ### 8.4. Story and results
@@ -223,7 +223,7 @@ for the fighter is 75–95%; the goblin keeps its old numbers and stays above it
 | skull and 2 bats | the woods before the canyon of Greyridge | 4 | 89% | 64% |
 | 2 skulls and a bat | the side chamber of the mine | 4 | 86% | 56% |
 | ghost | the graveyard of Gloomfen (`fen_lights`) | 3 | 82% | 63% |
-| cyclops and 2 skulls | stage 14 | 5 | 77% | 33% |
+| cyclops and 2 skulls | the end of the mine (`silent_mine`) | 5 | 77% | 33% |
 
 - The 13 free-roaming enemies never respawn and give 195 XP in all.
 - They attack a hero who comes closer than about 2.5 units. After an escape or a wake-up nobody does for

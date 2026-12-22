@@ -205,7 +205,8 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 
 The world is much larger than the forest: paths lead from the camp to Birchford, Mirror Lake and
 Gloomfen. In the village of Birchford you can talk to the elder, the innkeeper and the blacksmith, and
-on the pier of Mirror Lake to the fisherman. The elder, the fisherman and the innkeeper have a quest, and so has Mira once she is back; the blacksmith only talks so far. Their
+on the pier of Mirror Lake to the fisherman. The elder, the fisherman and the innkeeper have a quest, and so have Mira, once she is back, and the blacksmith,
+once the bridge is mended. His is the finale: after it comes the ending screen, and you can keep exploring. Their
 lines are always static. Gloomfen is a swamp: its dark pools block the way, and a safe path winds to an old graveyard and
 a small island. A building that stands between you and the camera turns see-through.
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MINE_FREE,
   PLAYER_MOVEMENT,
   createActorMovement,
   isPositionFree,
@@ -20,11 +21,18 @@ import {
 } from './greyridge';
 import { PATHS } from './paths';
 import { hidesTheMine } from './places';
-import { WORLD_COLLISION_MAP, WORLD_VEGETATION, createWorldCollisionMap } from './worldMap';
+import { withFlags } from '../../test/quests';
+import {
+  WORLD_COLLISION_MAP,
+  WORLD_VEGETATION,
+  activeInteractables,
+  createWorldCollisionMap,
+} from './worldMap';
 
 const { radius } = PLAYER_MOVEMENT;
 const DT = 1 / 60;
-const OPEN_MAP = createWorldCollisionMap('open');
+/** Over the bridge, and with the cyclops gone. */
+const OPEN_MAP = createWorldCollisionMap('open', activeInteractables(withFlags(MINE_FREE)));
 
 function walk(points: readonly Vec2[], map: CollisionMap): Vec2 {
   let hero = createActorMovement(PLAYER_SPAWN);
@@ -109,7 +117,8 @@ describe('the walls', () => {
 describe('the mine', () => {
   it('has supports, carts and torches, and no tree in front of it', () => {
     const count = (model: string) => GREYRIDGE_PLACEMENTS.filter((p) => p.model === model).length;
-    expect(count('timberSupport')).toBe(3);
+    // Three over the rails, and the frame of the shaft.
+    expect(count('timberSupport')).toBe(4);
     expect(count('mineCart')).toBeGreaterThan(0);
     expect(count('mineTorch')).toBeGreaterThan(4);
     const { pines, broadleaf, deadTrees, birches, maples } = WORLD_VEGETATION;

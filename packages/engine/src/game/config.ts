@@ -121,6 +121,11 @@ export const COMFORT_GHOST_DC = 13;
 export const FEN_LIGHTS_COINS = 15;
 export const FEN_LIGHTS_XP = 125;
 
+/** The silent mine: a Dexterity check to bring down the old shaft unseen. */
+export const COLLAPSE_SHAFT_DC = DIFFICULTY.hard;
+export const SILENT_MINE_COINS = 30;
+export const SILENT_MINE_XP = 250;
+
 /** A health potion restores d6 + 2 HP. */
 export const HEALTH_POTION_HEALING = { dice: 1, modifier: 2 } as const;
 

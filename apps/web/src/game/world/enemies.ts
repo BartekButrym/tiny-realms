@@ -1,6 +1,7 @@
 import {
   ENEMY_PROFILES,
   enemyState,
+  hasEnemyLeft,
   isEnemyStanding,
   patrolPosition,
   standingEnemies,
@@ -12,6 +13,7 @@ import {
   type Vec2,
 } from '@tiny-realms/engine';
 import { GHOST_GRAVE, GHOST_SPOT, GUARD_EXIT, GUARD_SIDE, GUARD_SPOT } from './gloomfen';
+import { CYCLOPS_SPOT, SHAFT_EXIT, besideCyclops } from './greyridge';
 import { CRAB_SPOT } from './mirrorLake';
 import type { PlaceId } from './places';
 
@@ -39,8 +41,8 @@ export type QuestGroup = EnemyGroup & {
   readonly spot: Vec2;
   /** Where they go, out of sight, when they leave without a fight. */
   readonly exit: Vec2;
-  /** What closes over them on the way: the water they walk into, or the ground at the exit. */
-  readonly sinksInto: 'water' | 'ground';
+  /** What closes over them: the water on the way, or the grave or the shaft at the exit. */
+  readonly sinksInto: 'water' | 'grave' | 'shaft';
 };
 
 const member = (id: EnemyId, x: number, z: number) => ({ id, offset: { x, z } });
@@ -135,8 +137,21 @@ export const QUEST_GROUPS: readonly QuestGroup[] = [
     place: 'gloomfen',
     spot: GHOST_SPOT,
     exit: GHOST_GRAVE,
-    sinksInto: 'ground',
+    sinksInto: 'grave',
     members: [member('fen_ghost', 0, 0)],
+  },
+  {
+    // At the end of the mine. They flee down the shaft they came from.
+    encounterId: 'silent_mine',
+    place: 'greyridge',
+    spot: CYCLOPS_SPOT,
+    exit: SHAFT_EXIT,
+    sinksInto: 'shaft',
+    members: [
+      member('mine_cyclops', 0, 0),
+      { id: 'arena_skull_1', offset: besideCyclops(-1.45, 0.6) },
+      { id: 'arena_skull_2', offset: besideCyclops(1.45, 0.4) },
+    ],
   },
 ];
 
@@ -158,6 +173,8 @@ export function exitOf(
   if (!found) return null;
   const { group, one } = found;
   const { exit, sinksInto } = group;
+  // A shaft is narrow: one after another, all go down in the same place.
+  if (sinksInto !== 'water') return { at: exit, sinksInto };
   return { at: { x: exit.x + one.offset.x, z: exit.z + one.offset.z }, sinksInto };
 }
 
@@ -215,7 +232,7 @@ export function groupNear(state: GameState, hero: Vec2, clock: number): GroupNea
     if (Math.hypot(hero.x - start.x, hero.z - start.z) > GROUP_REACH) continue;
     const { noticeRange } = groupBehaviour(state, group);
     for (const { id } of group.members) {
-      if (!isEnemyStanding(state, id)) continue;
+      if (!isEnemyStanding(state, id) || hasEnemyLeft(state, id)) continue;
       const at = enemyPosition(state, id, clock);
       const distance = at ? Math.hypot(hero.x - at.x, hero.z - at.z) : Infinity;
       if (distance > noticeRange + FIRST_STRIKE_MARGIN || distance >= nearestDistance) continue;
@@ -232,6 +249,9 @@ const FIGHT_SPREAD = 0.95;
 /** Enemies of a quest who are this far from the hero already fight from where they stand. */
 const CLOSE_ENOUGH = { min: 1.1, max: 2.2 } as const;
 const FULL_TURN = Math.PI * 2;
+/** How much room a cyclops and anybody else takes in a fight, as a radius. */
+const CYCLOPS_ROOM = 0.8;
+const ROOM = 0.45;
 
 export type Stances = Readonly<Record<EnemyId, Vec2>>;
 
@@ -263,7 +283,8 @@ export function fightStances(
   // In the order they already stand in, so that nobody walks through another.
   const ordered = [...from].sort((a, b) => side(a.position) - side(b.position));
 
-  const taken: Vec2[] = [];
+  const roomOf = (id: EnemyId) => (enemyState(state, id).kind === 'cyclops' ? CYCLOPS_ROOM : ROOM);
+  const taken: { readonly at: Vec2; readonly room: number }[] = [];
   const stances: Record<EnemyId, Vec2> = {};
   ordered.forEach(({ id, position }, index) => {
     const wanted = middle + (index - (ordered.length - 1) / 2) * FIGHT_SPREAD;
@@ -276,7 +297,8 @@ export function fightStances(
       };
     });
     const away = Math.hypot(position.x - hero.x, position.z - hero.z);
-    const apart = (p: Vec2) => taken.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > 0.9);
+    const apart = (p: Vec2) =>
+      taken.every(({ at, room }) => Math.hypot(at.x - p.x, at.z - p.z) > room + roomOf(id));
     const stays =
       QUEST_GROUP_OF.has(id) &&
       away >= CLOSE_ENOUGH.min &&
@@ -284,7 +306,7 @@ export function fightStances(
       isFree(position) &&
       apart(position);
     const spot = (stays ? null : spots.find((p) => isFree(p) && apart(p))) ?? position;
-    taken.push(spot);
+    taken.push({ at: spot, room: roomOf(id) });
     stances[id] = spot;
   });
   return stances;

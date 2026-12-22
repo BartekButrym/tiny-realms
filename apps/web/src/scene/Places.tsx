@@ -24,6 +24,7 @@ import { FallenTrunk } from './components/FallenTrunk';
 import { FlickeringLight } from './components/FlickeringLight';
 import { Gravestones } from './components/Gravestones';
 import { MineRails } from './components/MineRails';
+import { MineShaft } from './components/MineShaft';
 import { Npc } from './components/Npc';
 import { Pier } from './components/Pier';
 import { PlaceProps } from './components/PlaceProps';
@@ -120,6 +121,7 @@ export function Places() {
       />
       <Place id="greyridge" placements={GREYRIDGE_PLACEMENTS} characters={RIDGE_CHARACTERS}>
         <MineRails />
+        <MineShaft />
         <RoamingEnemies place="greyridge" />
       </Place>
       <FlickeringLight at={ARENA_LIGHT} height={2.4} color="#ff9d4d" intensity={34} distance={13} />

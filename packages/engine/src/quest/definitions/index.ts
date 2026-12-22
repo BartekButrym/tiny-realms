@@ -4,6 +4,7 @@ import { CRAB_TROUBLE } from './crabTrouble';
 import { FEN_LIGHTS } from './fenLights';
 import { LOST_AMULET } from './lostAmulet';
 import { LOST_HEALER } from './lostHealer';
+import { SILENT_MINE } from './silentMine';
 
 export * from '../flags';
 
@@ -14,7 +15,8 @@ export const QUESTS: QuestCatalog = {
   [CRAB_TROUBLE.id]: CRAB_TROUBLE,
   [LOST_HEALER.id]: LOST_HEALER,
   [FEN_LIGHTS.id]: FEN_LIGHTS,
+  [SILENT_MINE.id]: SILENT_MINE,
 };
 
-/** The quest that ends the story with the ending screen (stage 14 moves it to `silent_mine`). */
-export const FINAL_QUEST: QuestId = LOST_AMULET.id;
+/** The quest that ends the story with the ending screen. */
+export const FINAL_QUEST: QuestId = SILENT_MINE.id;

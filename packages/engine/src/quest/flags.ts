@@ -8,3 +8,7 @@ export const CRABS_GONE = 'crabs_gone';
 export const MIRA_FREE = 'mira_free';
 /** The ghost has left the graveyard of Gloomfen. */
 export const GHOST_AT_REST = 'ghost_at_rest';
+/** The cyclops and its skulls no longer hold the mine. */
+export const MINE_FREE = 'mine_free';
+/** The miners are back at work, so the last monsters of the mine are gone too. */
+export const MINE_OPEN = 'mine_open';
