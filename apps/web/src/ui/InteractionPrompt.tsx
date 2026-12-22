@@ -1,16 +1,10 @@
 import { getInteractable } from '../game/interactables';
-import { isCombatShown, screenShown, useGameStore } from '../store/gameStore';
+import { isBusy, useGameStore } from '../store/gameStore';
 
-/** "E — Talk · Ranger": shown while an object is in range and no dialogue is open. */
+/** "E — Talk · Ranger": shown while an object is in range and nothing else is open. */
 export function InteractionPrompt() {
   const nearbyId = useGameStore((state) => state.nearbyInteractableId);
-  const busy = useGameStore(
-    (state) =>
-      state.dialogue !== null ||
-      state.pendingRolls.length > 0 ||
-      isCombatShown(state) ||
-      screenShown(state) !== null,
-  );
+  const busy = useGameStore(isBusy);
 
   if (!nearbyId || busy) return null;
   const object = getInteractable(nearbyId);

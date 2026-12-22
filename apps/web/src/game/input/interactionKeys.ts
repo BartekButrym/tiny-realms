@@ -5,14 +5,15 @@ import { isTypingTarget } from './keyboard';
  * the reply with index i (keys 1–9).
  */
 export type InteractionCommand =
-  'interact' | 'advance' | 'close' | 'jump' | { readonly choose: number };
+  'interact' | 'advance' | 'close' | 'jump' | 'map' | { readonly choose: number };
 
 const CHOICE_KEY = /^(?:Digit|Numpad)([1-9])$/;
 
 /**
  * Maps a key code to an interaction command. E interacts with the nearest object, or moves
  * an open dialogue forward. Space and Enter also move a dialogue forward, Escape closes it,
- * and the number keys pick a reply. Without a dialogue, Space makes the hero jump.
+ * and the number keys pick a reply. Without a dialogue, Space makes the hero jump. M opens and
+ * closes the world map; the game decides whether this is a moment for it.
  */
 export function interactionCommandFromKey(
   code: string,
@@ -21,6 +22,8 @@ export function interactionCommandFromKey(
   switch (code) {
     case 'KeyE':
       return 'interact';
+    case 'KeyM':
+      return 'map';
     case 'Space':
       return dialogueOpen ? 'advance' : 'jump';
     case 'Enter':

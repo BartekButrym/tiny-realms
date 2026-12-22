@@ -238,59 +238,64 @@ kbd {
 }
 
 /* Muted versions of the ground colours (scene/components/Ground.tsx). */
-.minimap__wilds {
+.map__wilds {
   fill: #3d4d29;
 }
 
-.minimap__region--forgotten_forest {
+.map__region--forgotten_forest {
   fill: #2f3d23;
 }
 
-.minimap__region--birchford {
+.map__region--birchford {
   fill: #7d9445;
 }
 
-.minimap__region--mirror_lake {
+.map__region--mirror_lake {
   fill: #6b863b;
 }
 
-.minimap__region--gloomfen {
+.map__region--gloomfen {
   fill: #474a35;
 }
 
-.minimap__region--greyridge {
+.map__region--greyridge {
   fill: #77736a;
 }
 
-.minimap__ruins {
+.map__ruins {
   fill: #7a7660;
 }
 
-.minimap__path {
+.map__path {
   fill: none;
   stroke: #b08a58;
   stroke-width: 1.8;
   stroke-linejoin: round;
 }
 
-.minimap__river {
+.map__river {
   fill: none;
   stroke: #3f7f8f;
 }
 
-.minimap__lake {
+.map__bridge polyline {
+  stroke: #d8c39a;
+  stroke-width: 3;
+}
+
+.map__lake {
   fill: #2f6a86;
 }
 
-.minimap__square {
+.map__square {
   fill: #a08457;
 }
 
-.minimap__building {
+.map__building {
   fill: #6e2a20;
 }
 
-.minimap__here {
+.map__here {
   fill: none;
   stroke: #ffd68a;
   stroke-width: 1;
@@ -902,4 +907,110 @@ kbd {
   margin: 18px 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* The world map (M), drawn from the same data as the minimap. */
+.world-map__card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* The map is √3 times wider than high; the header takes about 90 px. */
+  width: min(100%, 1200px, calc((100vh - 170px) * 1.732 + 48px));
+  padding: 16px 24px 24px;
+  border: 1px solid #8a7348;
+  border-top: 3px solid #ffd68a;
+  border-radius: 10px;
+  background: linear-gradient(rgb(34 27 17 / 96%), rgb(22 17 11 / 96%));
+  box-shadow: 0 10px 40px rgb(0 0 0 / 55%);
+}
+
+.world-map__header {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+}
+
+.world-map__title {
+  margin: 0;
+  color: #ffd68a;
+  font-size: 26px;
+}
+
+.world-map__count {
+  flex: 1;
+  color: #c9b98f;
+  font-size: 15px;
+}
+
+.world-map__header .screen__choice {
+  padding: 4px 12px;
+  font-size: 15px;
+}
+
+.world-map__view {
+  display: block;
+  width: 100%;
+}
+
+.world-map__view .map__path {
+  stroke-width: 1.1;
+}
+
+.world-map__name {
+  fill: #fff3d6;
+  stroke: rgb(20 16 10 / 85%);
+  stroke-width: 0.9;
+  paint-order: stroke;
+  font-size: 4.2px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.world-map__hero {
+  fill: #fff3d6;
+  stroke: #2a1c10;
+  stroke-width: 1.2;
+}
+
+/* The name of a region, for a moment after entering it. As long as BANNER_MS. */
+.region-banner {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  padding: 10px 56px 12px;
+  background: radial-gradient(ellipse closest-side, rgb(12 10 6 / 72%), transparent);
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: region-banner 3.6s ease both;
+}
+
+.region-banner__name {
+  margin: 0;
+  color: #ffe3a8;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 80%);
+  white-space: nowrap;
+}
+
+.region-banner__note {
+  margin: 2px 0 0;
+  color: #d9ccae;
+  font-size: 15px;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 90%);
+}
+
+@keyframes region-banner {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  12%,
+  78% {
+    opacity: 1;
+  }
 }

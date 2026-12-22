@@ -37,6 +37,20 @@ export function getRegion(id: RegionId): Region {
   return region;
 }
 
+/** How far outside a region the hero still counts as being in it, for `regionEntered`. */
+const LEAVE_MARGIN = 3;
+
+/**
+ * The region the hero counts as being in, given the one before. Leaving takes a few steps more
+ * than entering, so walking along the edge does not announce the region again and again.
+ */
+export function regionEntered(before: RegionId | null, p: Vec2): RegionId | null {
+  const inside = regionAt(p);
+  if (inside !== null || before === null) return inside;
+  const { center, radius } = getRegion(before);
+  return Math.hypot(p.x - center.x, p.z - center.z) <= radius + LEAVE_MARGIN ? before : null;
+}
+
 /** The region that `p` is in, or null in the woods between the regions. */
 export function regionAt(p: Vec2): RegionId | null {
   const region = REGIONS.find(

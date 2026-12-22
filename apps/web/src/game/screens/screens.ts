@@ -18,8 +18,9 @@ export const TITLE_TEXT = {
   controls: [
     ['W A S D', 'move'],
     ['E', 'talk, continue'],
+    ['M', 'open the world map'],
     ['1–4', 'choose a reply'],
-    ['Esc', 'close the conversation'],
+    ['Esc', 'close the conversation or the map'],
   ],
 } as const;
 

@@ -34,6 +34,11 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('Digit0', true)).toBeNull();
   });
 
+  it('maps M to the world map', () => {
+    expect(interactionCommandFromKey('KeyM', false)).toBe('map');
+    expect(interactionCommandFromKey('KeyM', true)).toBe('map');
+  });
+
   it('ignores movement and other keys', () => {
     expect(interactionCommandFromKey('KeyW', true)).toBeNull();
     expect(interactionCommandFromKey('KeyQ', false)).toBeNull();

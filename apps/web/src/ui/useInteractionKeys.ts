@@ -4,7 +4,7 @@ import {
   releaseClickedButtons,
   type InteractionCommand,
 } from '../game/input/interactionKeys';
-import { isCombatShown, screenShown, useGameStore } from '../store/gameStore';
+import { isBusy, useGameStore } from '../store/gameStore';
 
 function runCommand(command: InteractionCommand): void {
   const game = useGameStore.getState();
@@ -25,25 +25,20 @@ function runCommand(command: InteractionCommand): void {
     case 'jump':
       game.jump();
       break;
+    case 'map':
+      game.toggleMap();
+      break;
   }
 }
 
-/** Connects the interaction keys (E, Space, Enter, Escape) to the game store. */
+/** Connects the interaction keys (E, Space, Enter, Escape, M) to the game store. */
 export function useInteractionKeys(): void {
   useEffect(
     () =>
       bindInteractionKeys(
         window,
-        () => {
-          // The dice and combat panels and the full screens take the same keys as a dialogue.
-          const state = useGameStore.getState();
-          return (
-            state.dialogue !== null ||
-            state.pendingRolls.length > 0 ||
-            isCombatShown(state) ||
-            screenShown(state) !== null
-          );
-        },
+        // The panels, the full screens and the map take the same keys as a dialogue.
+        () => isBusy(useGameStore.getState()),
         runCommand,
       ),
     [],

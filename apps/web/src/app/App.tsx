@@ -10,8 +10,10 @@ import { EventLog } from '../ui/EventLog';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
 import { Minimap } from '../ui/Minimap';
 import { PlayerHud } from '../ui/PlayerHud';
+import { RegionBanner } from '../ui/RegionBanner';
 import { ServerStatus } from '../ui/ServerStatus';
 import { SoundToggles } from '../ui/SoundToggles';
+import { WorldMap } from '../ui/WorldMap';
 import { useInteractionKeys } from '../ui/useInteractionKeys';
 import { GameCanvas } from '../scene/GameCanvas';
 
@@ -46,6 +48,8 @@ export function App() {
         <CombatPanel />
         <DiceRollPanel />
       </div>
+      <RegionBanner />
+      <WorldMap />
       <AdventureScreen />
     </div>
   );

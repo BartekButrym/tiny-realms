@@ -107,6 +107,8 @@ export type GameStoreState = {
   readonly endingDismissed: boolean;
   /** Whether the bridge can be crossed. Broken for players, until stage 14 lets a quest decide. */
   readonly bridge: BridgeState;
+  /** The world map is open. The hero stands still meanwhile. */
+  readonly mapOpen: boolean;
   /** The regions the hero has been to, in the order they were found; the maps show only these. */
   readonly discoveredRegions: DiscoveredRegions;
   /** The open conversation, or null. While it is open the hero does not move. */
@@ -153,12 +155,14 @@ export type GameStoreState = {
   readonly advanceDialogue: () => void;
   /** Picks option `index` (0-based) of the combat panel, or a reply on the last dialogue line. */
   readonly chooseOption: (index: number) => void;
-  /** Ends the conversation (Escape); on the combat panel it only leaves a result screen. */
+  /** Ends the conversation or closes the map (Escape); on the combat panel it only leaves a result screen. */
   readonly closeDialogue: () => void;
   /** Uses an item from the inventory (the health potion). */
   readonly applyItem: (itemId: ItemId) => void;
   /** Starts the adventure over: fresh rules state, hero back at the spawn point. */
   readonly restart: () => void;
+  /** M: opens the world map, unless something else is going on, or closes it. */
+  readonly toggleMap: () => void;
   /** Development only: opens or breaks the bridge, from the browser console. */
   readonly setBridge: (bridge: BridgeState) => void;
   /** Leaves the title screen for a new adventure (a saved one is dropped). */
@@ -233,6 +237,17 @@ export function isCombatShown(state: Pick<GameStoreState, 'rules' | 'combatResul
   return state.rules.combat !== null || state.combatResult !== null;
 }
 
+/** Something other than walking has the player's attention: talk, dice, a fight, a screen, the map. */
+export function isBusy(state: GameStoreState): boolean {
+  return (
+    state.mapOpen ||
+    state.dialogue !== null ||
+    state.pendingRolls.length > 0 ||
+    isCombatShown(state) ||
+    screenShown(state) !== null
+  );
+}
+
 /** What the last action led to, as text; the dice panel shows the rolls themselves. */
 function outcomeTexts(events: readonly GameEvent[]): string[] {
   return describeEvents(events.filter((event) => !isRollEvent(event)));
@@ -269,6 +284,7 @@ function initialState() {
     started: false,
     savedGame: null as LoadedGame | null,
     endingDismissed: false,
+    mapOpen: false,
     bridge: bridgeAtStart(globalThis.location?.search ?? '', import.meta.env.DEV),
     discoveredRegions: START_REGIONS,
     dialogue: null,
@@ -426,13 +442,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
     movePlayer: (direction, deltaSeconds, sprint = false) => {
       const state = get();
-      const { player: current, dialogue, nearbyInteractableId, rules, pendingRolls } = state;
-      const busy =
-        dialogue !== null ||
-        pendingRolls.length > 0 ||
-        isCombatShown(state) ||
-        isGameOver(rules) ||
-        screenShown(state) !== null;
+      const { player: current, nearbyInteractableId, rules } = state;
+      const busy = isBusy(state) || isGameOver(rules);
       const next = stepMovement(
         current,
         busy ? STAND_STILL : direction,
@@ -462,7 +473,14 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       if (get().jumping) set({ jumping: false });
     },
 
+    toggleMap: () => {
+      const state = get();
+      if (state.mapOpen) set({ mapOpen: false });
+      else if (!isBusy(state)) set({ mapOpen: true });
+    },
+
     interact: () => {
+      if (get().mapOpen) return;
       if (screenShown(get())) {
         get().advanceDialogue();
         return;
@@ -500,6 +518,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     advanceDialogue: () => {
+      if (get().mapOpen) return;
       // E/Space/Enter on a full screen takes its first option.
       if (screenShown(get())) {
         get().chooseOption(0);
@@ -526,6 +545,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     chooseOption: (index) => {
+      if (get().mapOpen) return;
       const state = get();
       const screen = screenShown(state);
       if (screen === 'title') {
@@ -611,6 +631,10 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     },
 
     closeDialogue: () => {
+      if (get().mapOpen) {
+        set({ mapOpen: false });
+        return;
+      }
       // Escape leaves the ending to the forest; the title needs a start.
       if (screenShown(get()) === 'ending') {
         get().dismissEnding();
