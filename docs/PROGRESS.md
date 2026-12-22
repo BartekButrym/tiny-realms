@@ -11,7 +11,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 9 Village and lake | done |
 | 10 Swamp, mountains and world map | done |
 | 11 Quest engine and journal | done |
-| 12 Levels | not started |
+| 12 Levels | done |
 | 13 Enemies and party-ready combat | not started |
 | 14 New quests | not started |
 | 15 Companion | not started |
@@ -149,3 +149,26 @@ tried in a browser by script; how they look has not been judged by eye.
 - Stage 14: a new quest needs a definition, an entry in `QUESTS` and its texts. The store has to dispatch
   `reach_place` when the hero arrives somewhere. A failed check does not close its approach by itself
   (section 8.2): the goblin does it by turning hostile. Move `FINAL_QUEST` to `silent_mine`.
+
+## Stage 12 — levels
+
+**Status:** done, 2026-12-22.
+
+**Built:** XP, levels and ability points in the engine (`packages/engine/src/progression`, numbers in
+`game/config.ts`), XP in the quest rewards, `spend_ability_point`, save version 3 with a migration, the
+level and the XP bar in the HUD, the character panel on `C`, a level-up sound. Architecture decisions
+93–98.
+
+**Decisions:** rest and defeat moved to stage 13 (EXPANSION sections 2 and 17). A living goblin without
+the amulet can now be attacked from the static conversation too: without that no ability roll would be
+left after the amulet quest.
+
+**Known issues:** after winning the amulet by a fight there is still no roll left to feel the new
+ability, until stage 13. Losing that late fight with the goblin deletes the save, as every defeat does
+until then. The panel was tried in a browser by script; its look and the sound have not been judged by a person.
+
+**Notes for the next stages:**
+
+- Stage 13: build rest and defeat before the free-roaming enemies. XP for an enemy goes through
+  `giveXp` in `applyAction.ts`; in a fight the level then shows after the dice by itself (`shownRules`).
+  `GOBLIN_PROFILE` was balanced against a level 1 hero.

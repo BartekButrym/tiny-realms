@@ -24,8 +24,8 @@ finished without AI at every stage.
 | 9 | Birchford and Mirror Lake | 3, 4, 5 |
 | 10 | Gloomfen, Greyridge with the mine, the world map | 3, 4, 5, 7 |
 | 11 | Quest engine and journal; `lost_amulet` moved onto the engine | 7, 8, 15 |
-| 12 | Levels, XP, rest and defeat | 8.1, 9, 12, 15 |
-| 13 | Enemies and party-ready combat, free-roaming enemies | 9, 10, 11, 15 |
+| 12 | Levels, XP | 8.1, 9, 15 |
+| 13 | Rest and defeat, enemies and party-ready combat, free-roaming enemies | 9, 10, 11, 12, 15 |
 | 14 | New quests 2–6 without the companion parts; the ending screen moves to `silent_mine` | 4, 8, 10, 15 |
 | 15 | Companion: Mira in the party, companion-only approaches | 8, 11, 12, 13, 15 |
 | 16 | AI Game Master for the new world | 8, 13, 14 |
@@ -194,6 +194,7 @@ Coins are a proposal, to be tuned in stage 17.
 | Free-roaming enemies reachable before the finale | at least 10 |
 
 - Gained max HP is also added to current HP, including the HP gained by raising Constitution.
+- Points are spent in the character panel (`C`), outside combat, and cannot be taken back.
 - The quests before the finale give 550 XP. Ten free-roaming enemies add the 150 XP needed to
   reach level 5 before it.
 
@@ -318,7 +319,7 @@ Agreed on 2026-12-22, before this document was written:
 | Bridge before stage 14 | a development-only switch | 2 |
 | Level 5 before the finale | at least 10 free-roaming enemies reachable | 9 |
 | Ending screen | moves from `lost_amulet` to `silent_mine` in stage 14 | 2 |
-| Rest and defeat | assigned to stage 12; the first resting place is the camp | 2, 12 |
+| Rest and defeat | moved from stage 12 to 13, before the free-roaming enemies; the first resting place is the camp | 2, 12 |
 | Old saves | 100 XP for a completed `lost_amulet` | 15 |
 | Mira's HP and attack | fixed values, not the hero's formulas | 13 |
 | World map and journal | keys and contents defined | 7 |

@@ -112,7 +112,7 @@ on the fly, so there is no separate package build step.
 20. **Stats are modifiers.** `strength: 2` means "+2 to the roll", as in the sample character of
     GDD 4.1, not a D&D-style ability score. Modifiers are a list of `{ source, value }`, so the UI
     can show the whole sum (GDD 11.1). From the modifiers: max HP = 16 + 2 × CON (the GDD hero has
-    20) and AC = 10 + DEX.
+    20) and AC = 10 + DEX. Since stage 12 levels add to max HP (decision 93).
 21. **Criticals.** A natural 20 always succeeds and a natural 1 always fails, whatever the DC/AC
     and the modifiers. In combat a critical hit doubles the damage dice (2 × d6). A hit deals at
     least 1 damage.
@@ -328,8 +328,8 @@ on the fly, so there is no separate package build step.
     and "New adventure" and the restart after a defeat go straight back to the forest, without the
     title screen.
 58. **Saves in localStorage (`tiny-realms.save`).** Only the changing parts of the rules state, the
-    hero's position and whether the summary was closed are saved. Stats, max HP and loot tables
-    always come from the engine. Reading goes through Zod and the engine limits (HP, item
+    hero's position and whether the summary was closed are saved. Starting stats, max HP and loot tables
+    always come from the engine (levels: decision 95). Reading goes through Zod and the engine limits (HP, item
     quantities, quests, save version). Older versions are migrated first (decision 89). A bad save is skipped and the game starts fresh. A dialogue or a roll
     in progress is not saved. The `useGamePersistence` hook only listens to the store: it saves
     after every rules change, at the start and when the summary closes, and when the tab is hidden
@@ -497,6 +497,29 @@ on the fly, so there is no separate package build step.
 92. **Hearing of a quest.** Opening a conversation dispatches `talk_to`, before the lines are built. That
     makes the giver's open quests `known`, and the journal shows only those. `knownFromStart` is for the
     lost amulet, which the title screen tells about.
+
+## Levels (expansion, stage 12)
+
+93. **XP is the source, the rest follows.** `progression/progression.ts` has pure functions: the level
+    from the XP table, max HP = 16 + 2 × CON + 2 × (level − 1), several levels at once. `PlayerState`
+    keeps `xp`, `level`, `unspentPoints` and the raised `stats`; only `gainXp` and `raiseAbility` change
+    them. All numbers are in `game/config.ts`. `raiseMaxHitPoints` adds gained max HP to current HP, but
+    never brings back a fallen hero.
+94. **Rewards and events.** `rewards.xp` sits next to the coins. `xp_gained` comes with every gain, and one
+    `level_up` covers all the levels of that gain. `spend_ability_point` is refused with
+    `no_ability_points`, `ability_at_cap` or, like everything else in a fight, `in_combat`.
+95. **Save version 3 keeps only the XP and the points spent per ability.** `restoreProgress` works out the
+    level, the points left, the abilities and max HP, and refuses what no hero could have, so a save cannot
+    contradict itself, and new starting stats would reach old saves. The migration from version 2 gives a
+    completed `lost_amulet` 100 XP and the 2 HP of level 2. Its fixtures (`savesV2.json`) were written by the
+    game before this stage; do not regenerate them.
+96. **The preview is the rule.** The character panel gets "AC 12 → 13" by applying `raiseAbility` and
+    comparing (`game/character/characterView.ts`), so it cannot drift from the engine. It is always written
+    out, not shown on hover, because a point cannot be taken back.
+97. **Keyboard.** `C` opens the panel and moves the focus into it; `1`–`4` or Tab and Enter spend a point. The
+    plus buttons use `aria-disabled` instead of `disabled`, so the focus is not lost with the last point.
+98. **The HUD and the panel read `shownRules`**, so a level is never seen before the dice that brought it.
+    The hint about waiting points is a button and a live region; there is no separate level-up banner.
 
 ## Tools
 

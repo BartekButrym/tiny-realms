@@ -199,7 +199,8 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | `1`–`9` | choose a reply (or click it) |
 | `M` | open or close the world map |
 | `J` | open or close the quest journal |
-| `Esc` | close the dialogue (or the `×` button), the world map or the journal |
+| `C` | open or close the character panel |
+| `Esc` | close the dialogue (or the `×` button), the world map, the journal or the character panel |
 
 The world is much larger than the forest: paths lead from the camp to Birchford, Mirror Lake and
 Gloomfen. In the village of Birchford you can talk to the elder, the innkeeper and the blacksmith, and
@@ -232,7 +233,10 @@ and a ring lights up under the object. The hero stands still during a dialogue.
 - `J` opens the quest journal: active, available (once the hero has heard of them) and completed quests,
   with their objectives, where to go next and how they were done. A click or `1`–`9` picks the tracked
   quest: the HUD shows its next step and `M` marks its target.
-- The HUD below it shows health, coins, the inventory, the tracked quest and the latest
+- Completed quests give experience (XP). Every new level brings an ability point and 2 health. `C` opens the
+  character panel: what each ability is good for and what a point would change. A click or `1`–`4` spends
+  the point for good; not during a fight.
+- The HUD below it shows health, the level with the XP so far, waiting ability points, coins, the inventory, the tracked quest and the latest
   events. A healing potion can be drunk with its "Use" button, outside combat.
 - With the AI Game Master on, lines it wrote carry an "AI" badge. While it thinks, the dialogue
   shows "…", and `E` ("Skip") switches to the static conversation at once. Its options are only
