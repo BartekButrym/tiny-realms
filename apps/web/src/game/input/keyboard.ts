@@ -10,11 +10,13 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 /**
  * Tracks which movement keys are held. Read it once per frame with `keys()`; it never
- * triggers React renders. Keys are released when the window loses focus, so the hero does
- * not keep walking after Alt+Tab.
+ * triggers React renders. Of two opposite keys the one pressed last wins, so the hero turns
+ * around at once even if the other key is still down. Keys are released when the window loses
+ * focus or a context menu opens, so the hero does not keep walking after Alt+Tab.
  */
 export class KeyboardMovementInput {
-  private readonly pressed = new Set<keyof MovementKeys>();
+  /** Codes of the held keys, in the order they were pressed. */
+  private readonly pressed = new Set<string>();
   private readonly target: Window;
 
   constructor(target: Window = window) {
@@ -22,15 +24,25 @@ export class KeyboardMovementInput {
     target.addEventListener('keydown', this.onKeyDown);
     target.addEventListener('keyup', this.onKeyUp);
     target.addEventListener('blur', this.releaseAll);
+    target.addEventListener('contextmenu', this.releaseAll);
   }
 
   keys(): MovementKeys {
+    let vertical: 'up' | 'down' | null = null;
+    let horizontal: 'left' | 'right' | null = null;
+    let sprint = false;
+    for (const code of this.pressed) {
+      const key = MOVEMENT_KEY_CODES[code];
+      if (key === 'up' || key === 'down') vertical = key;
+      else if (key === 'left' || key === 'right') horizontal = key;
+      else if (key === 'sprint') sprint = true;
+    }
     return {
-      up: this.pressed.has('up'),
-      down: this.pressed.has('down'),
-      left: this.pressed.has('left'),
-      right: this.pressed.has('right'),
-      sprint: this.pressed.has('sprint'),
+      up: vertical === 'up',
+      down: vertical === 'down',
+      left: horizontal === 'left',
+      right: horizontal === 'right',
+      sprint,
     };
   }
 
@@ -38,6 +50,7 @@ export class KeyboardMovementInput {
     this.target.removeEventListener('keydown', this.onKeyDown);
     this.target.removeEventListener('keyup', this.onKeyUp);
     this.target.removeEventListener('blur', this.releaseAll);
+    this.target.removeEventListener('contextmenu', this.releaseAll);
     this.pressed.clear();
   }
 
@@ -48,12 +61,13 @@ export class KeyboardMovementInput {
     }
     // Arrow keys would otherwise scroll the page.
     event.preventDefault();
-    this.pressed.add(key);
+    // A new press goes to the end of the order; auto-repeat of a held key does not.
+    if (!event.repeat) this.pressed.delete(event.code);
+    this.pressed.add(event.code);
   };
 
   private readonly onKeyUp = (event: KeyboardEvent): void => {
-    const key = MOVEMENT_KEY_CODES[event.code];
-    if (key) this.pressed.delete(key);
+    this.pressed.delete(event.code);
   };
 
   private readonly releaseAll = (): void => {

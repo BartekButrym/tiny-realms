@@ -31,8 +31,8 @@ describe('KeyboardMovementInput', () => {
   let input: KeyboardMovementInput | undefined;
   afterEach(() => input?.dispose());
 
-  const press = (code: string, type: 'keydown' | 'keyup' = 'keydown') => {
-    const event = new KeyboardEvent(type, { code, cancelable: true });
+  const press = (code: string, type: 'keydown' | 'keyup' = 'keydown', repeat = false) => {
+    const event = new KeyboardEvent(type, { code, repeat, cancelable: true });
     window.dispatchEvent(event);
     return event;
   };
@@ -65,6 +65,45 @@ describe('KeyboardMovementInput', () => {
     input = new KeyboardMovementInput();
     press('KeyA');
     window.dispatchEvent(new Event('blur'));
+    expect(input.keys()).toEqual(NO_MOVEMENT);
+  });
+
+  it.each([
+    ['KeyW', 'KeyS', { up: true }, { down: true }],
+    ['ArrowDown', 'ArrowUp', { down: true }, { up: true }],
+    ['KeyA', 'KeyD', { left: true }, { right: true }],
+    ['ArrowRight', 'KeyA', { right: true }, { left: true }],
+  ])('with %s still held, %s turns the hero around', (held, pressed, before, after) => {
+    input = new KeyboardMovementInput();
+    press(held);
+    press(pressed);
+    expect(input.keys()).toEqual(keys(after));
+    press(held, 'keydown', true);
+    expect(input.keys()).toEqual(keys(after));
+    press(pressed, 'keyup');
+    expect(input.keys()).toEqual(keys(before));
+  });
+
+  it('keeps going while one of two keys for the same direction is held', () => {
+    input = new KeyboardMovementInput();
+    press('KeyS');
+    press('ArrowDown');
+    press('ArrowDown', 'keyup');
+    expect(input.keys()).toEqual(keys({ down: true }));
+  });
+
+  it('obeys a key pressed again after its release got lost', () => {
+    input = new KeyboardMovementInput();
+    press('KeyW');
+    press('KeyS');
+    press('KeyW');
+    expect(input.keys()).toEqual(keys({ up: true }));
+  });
+
+  it('releases all keys when a context menu opens, which swallows their keyup', () => {
+    input = new KeyboardMovementInput();
+    press('KeyW');
+    window.dispatchEvent(new Event('contextmenu'));
     expect(input.keys()).toEqual(NO_MOVEMENT);
   });
 
