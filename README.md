@@ -198,9 +198,11 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | `1`–`9` | choose a reply (or click it) |
 | `Esc` | close the dialogue (or the `×` button) |
 
-The world is much larger than the forest: paths lead from the camp to Birchford, Gloomfen and Mirror
-Lake. These places have no buildings, characters or quests yet. The river in the north cannot be
-crossed for now.
+The world is much larger than the forest: paths lead from the camp to Birchford, Mirror Lake and
+Gloomfen. In the village of Birchford you can talk to the elder, the innkeeper and the blacksmith, and
+on the pier of Mirror Lake to the fisherman; they have no quests yet, and their lines are always
+static. Gloomfen is still empty. The bridge over the river in the north is broken, so the river cannot
+be crossed for now. A building that stands between you and the camera turns see-through.
 
 Directions follow the screen, not the world axes. Two keys at once move diagonally at the same
 speed.
@@ -285,7 +287,7 @@ tiny-realms/
 │   │       ├── api/        # HTTP client for the backend (Zod validation)
 │   │       ├── audio/      # sound cues and Howler playback
 │   │       ├── game/       # map data, interactive objects, dialogues, input, texts — no React
-│   │       ├── scene/      # R3F components: forest, characters, NPCs, chest, camp, ruins, camera, light
+│   │       ├── scene/      # R3F components: forest, village, lake, characters, chest, camp, ruins, camera, light
 │   │       ├── store/      # Zustand: adapters of the app state and the game state, saving
 │   │       ├── ui/         # HUD components
 │   │       └── test/       # test setup (jsdom, jest-dom)

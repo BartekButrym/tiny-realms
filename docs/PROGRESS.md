@@ -8,7 +8,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 0–6 MVP | done |
 | 7 Docs | done |
 | 8 Large world | done |
-| 9 Village and lake | not started |
+| 9 Village and lake | done |
 | 10 Swamp, mountains and world map | not started |
 | 11 Quest engine and journal | not started |
 | 12 Levels | not started |
@@ -73,3 +73,28 @@ only the Forgotten Forest, and its ambient sound plays everywhere.
 - Stage 9: `OPEN_CENTRES` in `vegetation.ts` keeps trees and rocks off radius 8 in Birchford.
   Buildings can block as `kind: 'box'` obstacles; grass still has to be kept off them.
 - Stage 10: `createWorldCollisionMap('open')` opens the bridge; the development switch is still to do.
+
+## Stage 9 — village and lake
+
+**Status:** done, 2026-12-22.
+
+**Built:** Birchford (6 buildings, square, well, stall, fences), Mirror Lake (pier, fisherman's corner,
+reeds, rocks), the bridge in two states, four villagers with static lines, fading buildings, loading by
+place, `scripts/fbx-to-glb.mjs`. Architecture decisions 68–73.
+
+**Placeholders:** the pier with its fishing rod (`Pier.tsx`) and the reeds (`Reeds.tsx`) are built from
+boxes, cylinders and cones, as no pack has them.
+
+**Measured** (stage 8 set-up, same route and method before → after): draw calls at most 172 → 188;
+triangles 2.58 M → 2.50 M; median frame 8.3 ms in both. p99: 9.4 ms in both from village to lake, 9.7 →
+11.3 ms from camp to village, where loading costs a few frames of 13–35 ms (stage 8 noted 8.5 ms).
+
+**Decisions:** the innkeeper is `Chef_Female` in browns. The pier can be walked on. Trees do not fade.
+
+**Known issues:** title, HUD and ambient sound as in stage 8.
+
+**Notes for the next stages:**
+
+- Stage 10: a new place needs its placements, an entry in `PLACE_AREAS` and a `Place` in `Places.tsx`.
+- Stage 14: `BRIDGE_PLACEMENTS` (`Places.tsx`) and `collisionMapFor` always use `broken`; both have to
+  follow the quest. Water shows through the joints of the intact bridge.

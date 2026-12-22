@@ -400,6 +400,32 @@ on the fly, so there is no separate package build step.
     (2.05 units/s) was measured from the foot movement like the Walk clip's. Switching between walk
     and run keeps the point of the stride.
 
+## Birchford, Mirror Lake and the bridge (expansion, stage 9)
+
+68. **Placements are data.** `world/birchford.ts`, `mirrorLake.ts` and `bridge.ts` list a model, a
+    position and a rotation. `world/placeModels.ts` holds what each model needs apart from its looks:
+    the blocking boxes, the spot in front of its door and its storeys, all measured from the GLB
+    files. Collisions, doors, fading and the gaps in the vegetation come from these; the renderer
+    adds only the file and the scale (`scene/assets/placeModels.ts`). A change of scale there needs
+    new measurements here.
+69. **Vegetation makes room.** `builtDistance` and `wallDistance` (`world/places.ts`) filter the finished
+    vegetation, like the paths do (64). An old save can hold a position where a building stands now:
+    `nearestFreePosition` in the engine moves the hero to the closest free ground on "Continue". The
+    save format did not change.
+70. **The pier is a hole in the lake.** The lake collision is a round middle, a ring of capsules and a
+    few boxes, which leave a strip free under the planks. The hero always walks at height 0, so the
+    pier and the bridge lie as low as the water allows.
+71. **Fading.** `isHiddenBy` (`world/occlusion.ts`) tests rays from the hero to the camera against the
+    storeys of a building, without Three.js. Compared in the browser with the real triangles at 4074
+    reachable spots, it never missed a building that hides the hero. The materials are always in the
+    transparent pass: switching them would compile a shader in the middle of a walk.
+72. **Places load on approach.** `Places.tsx` mounts a place once the hero is within 22 units of its
+    edge, behind its own `Suspense`, and keeps it. `ShowWhenReady` hides it until its textures and
+    shaders are on the graphics card. The full-screen loading bar is only for the start of the game.
+    Characters outside the view are hidden, as the shadow camera would still draw them.
+73. **Villagers are outside the Game Master contract.** They are `DialogueSpeaker`s of the web app only;
+    `gameMasterNpc` returns null for them, so no request is made (tested with a Game Master present).
+
 ## Tools
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Version 7.x is not supported by
