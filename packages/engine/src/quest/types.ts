@@ -1,0 +1,118 @@
+import type { CombatStartReason, GoblinDisposition } from '../game/types';
+import type { ItemId } from '../inventory/items';
+import type { Ability } from '../stats/stats';
+
+/**
+ * Quests as data (docs/EXPANSION.md, section 8). A definition says what a quest needs and gives;
+ * `QuestState` says how far the hero is. Names, texts and map positions belong to the web app.
+ *
+ * Ids are plain strings, so that tests can bring their own quests. Asking for one that does not
+ * exist is a programmer error and throws.
+ */
+export type QuestId = string;
+/** A lasting fact about the world, set by a quest and never taken back. */
+export type WorldFlag = string;
+
+/**
+ * locked (its prerequisites are not completed) → available → active → ready_to_turn_in (every
+ * objective is done) → completed. A quest goes back to active if a needed item is lost.
+ */
+export type QuestStatus = 'locked' | 'available' | 'active' | 'ready_to_turn_in' | 'completed';
+
+/** One step of a quest. Its id is unique within the quest. */
+export type QuestObjective = { readonly id: string } & (
+  | /** Handed over to the giver when the quest is turned in. */
+    { readonly type: 'have_item'; readonly itemId: ItemId; readonly quantity: number }
+  | { readonly type: 'reach_place'; readonly placeId: string }
+  | { readonly type: 'talk_to'; readonly characterId: string }
+  | { readonly type: 'defeat'; readonly enemyId: string; readonly quantity: number }
+  | { readonly type: 'flag'; readonly flag: WorldFlag }
+);
+
+/** The ability check an action is resolved by, as the UI and the Game Master show it. */
+export type ActionCheck = { readonly ability: Ability; readonly difficultyClass: number };
+
+/**
+ * What has to be true to try an approach. Until stage 13 the goblin is the only enemy, so it is
+ * named here as it is in the game state.
+ */
+export type ApproachRequirement = 'goblin_holds_amulet' | 'goblin_not_hostile';
+
+/** What an approach changes. The reducer applies the effects in order. */
+export type ApproachEffect =
+  | { readonly type: 'goblin_disposition'; readonly to: GoblinDisposition }
+  | { readonly type: 'goblin_loses_amulet' }
+  | { readonly type: 'start_combat'; readonly reason: CombatStartReason }
+  | { readonly type: 'set_flag'; readonly flag: WorldFlag };
+
+/** A way to get a quest done by one ability check. */
+export type CheckApproach = {
+  readonly id: string;
+  readonly type: 'check';
+  readonly check: ActionCheck;
+  readonly requires: readonly ApproachRequirement[];
+  readonly onSuccess: readonly ApproachEffect[];
+  readonly onFailure: readonly ApproachEffect[];
+  readonly onCriticalFailure: readonly ApproachEffect[];
+};
+
+/** Beating the enemy; the fight itself is started by `start_combat`. */
+export type CombatApproach = {
+  readonly id: string;
+  readonly type: 'combat';
+  readonly enemyId: string;
+};
+
+export type QuestApproach = CheckApproach | CombatApproach;
+
+export type QuestDefinition = {
+  readonly id: QuestId;
+  /** The character who gives the quest and takes it back. */
+  readonly giver: string;
+  /** The hero knows of the quest from the start; otherwise the giver has to tell. */
+  readonly knownFromStart: boolean;
+  /** Quests to complete before this one can be accepted. */
+  readonly prerequisites: readonly QuestId[];
+  /** In the order they are shown and done; at least one. */
+  readonly objectives: readonly [QuestObjective, ...QuestObjective[]];
+  readonly approaches: readonly QuestApproach[];
+  readonly rewards: { readonly coins: number };
+  /** World flags set on completion. */
+  readonly setsFlags: readonly WorldFlag[];
+};
+
+/** Quests by id, in the order the journal lists them. */
+export type QuestCatalog = Readonly<Record<QuestId, QuestDefinition>>;
+
+export type QuestState = {
+  readonly status: QuestStatus;
+  /** The hero has heard of the quest, so the journal may show it. */
+  readonly known: boolean;
+  /** How far each objective is, by its id; it is done at `objectiveTarget`. */
+  readonly progress: Readonly<Record<string, number>>;
+  /** The approach that worked, or null so far. Kept from before the quest was accepted. */
+  readonly approach: string | null;
+};
+
+/** The part of the game state that belongs to the quests. */
+export type QuestLog = {
+  readonly quests: Readonly<Record<QuestId, QuestState>>;
+  readonly flags: readonly WorldFlag[];
+};
+
+/** What quests report; part of `GameEvent`. */
+export type QuestEvent =
+  | {
+      readonly type: 'quest_status_changed';
+      readonly questId: QuestId;
+      readonly from: QuestStatus;
+      readonly to: QuestStatus;
+    }
+  /** An active quest moved on without changing its status. */
+  | {
+      readonly type: 'quest_objective_progressed';
+      readonly questId: QuestId;
+      readonly objectiveId: string;
+      readonly current: number;
+      readonly required: number;
+    };
