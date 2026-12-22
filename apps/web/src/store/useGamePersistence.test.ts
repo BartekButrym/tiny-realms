@@ -1,6 +1,13 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { PLAYER_MOVEMENT, createInitialGameState, isPositionFree } from '@tiny-realms/engine';
+import {
+  PLAYER_MOVEMENT,
+  createActorMovement,
+  createInitialGameState,
+  isPositionFree,
+} from '@tiny-realms/engine';
+import { START_REGIONS } from '../game/world/discovery';
+import { getRegion } from '../game/world/regions';
 import { WORLD_COLLISION_MAP } from '../game/world/worldMap';
 import { SAVE_KEY, readSave, toSavedGame, writeSave, fromSavedGame } from '../game/save/saveGame';
 import { screenShown, useGameStore } from './gameStore';
@@ -25,8 +32,19 @@ describe('saving the adventure', () => {
     expect(readSave()?.hero).toMatchObject(game().player.position);
   });
 
+  it('saves as soon as the hero enters a region for the first time', () => {
+    renderHook(() => useGamePersistence());
+    const { center, radius } = getRegion('gloomfen');
+    // Just outside the edge, on the path; one step leads in.
+    const edge = { x: center.x + radius - 1, z: center.z - 8 };
+    useGameStore.setState({ player: createActorMovement(edge) });
+    for (let i = 0; i < 90; i += 1) game().movePlayer({ x: -1, z: 0.4 }, 1 / 60);
+    expect(game().discoveredRegions).toEqual(['forgotten_forest', 'gloomfen']);
+    expect(readSave()?.discoveredRegions).toEqual(['forgotten_forest', 'gloomfen']);
+  });
+
   it('drops the save when the hero falls', () => {
-    writeSave(toSavedGame(looted, { x: 0, z: 0, facing: 0 }, false));
+    writeSave(toSavedGame(looted, { x: 0, z: 0, facing: 0 }, false, START_REGIONS));
     renderHook(() => useGamePersistence());
     const fallen = {
       ...looted,
@@ -45,11 +63,13 @@ describe('saving the adventure', () => {
 });
 
 describe('the title screen with a saved adventure', () => {
-  const saved = fromSavedGame(toSavedGame(looted, { x: -2, z: -3, facing: 0.5 }, false));
+  const saved = fromSavedGame(
+    toSavedGame(looted, { x: -2, z: -3, facing: 0.5 }, false, START_REGIONS),
+  );
 
   beforeEach(() => {
     localStorage.clear();
-    writeSave(toSavedGame(looted, { x: -2, z: -3, facing: 0.5 }, false));
+    writeSave(toSavedGame(looted, { x: -2, z: -3, facing: 0.5 }, false, START_REGIONS));
     useGameStore.setState({ ...initialState, started: false, savedGame: saved }, true);
   });
 
@@ -60,6 +80,7 @@ describe('the title screen with a saved adventure', () => {
     expect(game().shownRules).toEqual(looted);
     expect(game().player.position).toEqual({ x: -2, z: -3 });
     expect(game().player.facing).toBe(0.5);
+    expect(game().discoveredRegions).toEqual(START_REGIONS);
   });
 
   it('starts a new adventure and forgets the old one', () => {
@@ -72,7 +93,7 @@ describe('the title screen with a saved adventure', () => {
   it('puts a hero saved where a building stands now on free ground beside it', () => {
     // In the middle of the inn; before Birchford was built, this was a meadow.
     const inside = { x: 29.6, z: 16.2, facing: 0 };
-    const old = fromSavedGame(toSavedGame(looted, inside, false));
+    const old = fromSavedGame(toSavedGame(looted, inside, false, START_REGIONS));
     useGameStore.setState({ ...initialState, started: false, savedGame: old }, true);
     game().continueAdventure();
     const { position } = game().player;

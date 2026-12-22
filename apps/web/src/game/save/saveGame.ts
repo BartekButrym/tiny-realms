@@ -6,6 +6,8 @@ import {
   type ItemId,
   type Vec2,
 } from '@tiny-realms/engine';
+import { START_REGIONS, discoverAt, type DiscoveredRegions } from '../world/discovery';
+import { REGION_IDS } from '../world/regions';
 
 /**
  * The adventure kept between visits (GDD stage 6: session saved in localStorage).
@@ -45,6 +47,11 @@ const SavedGameSchema = z.object({
   }),
   hero: z.object({ x: finite, z: finite, facing: finite }),
   endingDismissed: z.boolean(),
+  /** Optional: saves from before the world map have none (docs/ARCHITECTURE.md, decision 76). */
+  discoveredRegions: z
+    .array(z.enum(REGION_IDS))
+    .max(REGION_IDS.length)
+    .default([...START_REGIONS]),
 });
 
 export type SavedGame = z.infer<typeof SavedGameSchema>;
@@ -54,12 +61,14 @@ export type LoadedGame = {
   readonly rules: GameState;
   readonly hero: Vec2 & { readonly facing: number };
   readonly endingDismissed: boolean;
+  readonly discoveredRegions: DiscoveredRegions;
 };
 
 export function toSavedGame(
   rules: GameState,
   hero: Vec2 & { readonly facing: number },
   endingDismissed: boolean,
+  discoveredRegions: DiscoveredRegions,
 ): SavedGame {
   return {
     version: SAVE_VERSION,
@@ -81,6 +90,7 @@ export function toSavedGame(
     },
     hero: { x: hero.x, z: hero.z, facing: hero.facing },
     endingDismissed,
+    discoveredRegions: [...discoveredRegions],
   };
 }
 
@@ -121,7 +131,9 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
     chest: { ...fresh.chest, opened: saved.chestOpened },
     combat: saved.combatRound === null ? null : { round: saved.combatRound },
   };
-  return { rules, hero, endingDismissed };
+  // Whoever saved in a region has been there, even if the save does not say so.
+  const discoveredRegions = discoverAt([...new Set(parsed.data.discoveredRegions)], hero);
+  return { rules, hero, endingDismissed, discoveredRegions };
 }
 
 /** A fallen hero leaves no save: a reload must not undo the defeat. */

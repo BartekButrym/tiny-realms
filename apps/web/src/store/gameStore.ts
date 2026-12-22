@@ -43,6 +43,7 @@ import {
   type DialogueState,
 } from '../game/dialogue/dialogue';
 import { PLAYER_SPAWN, PLAYER_SPAWN_FACING } from '../game/forestMap';
+import { START_REGIONS, discoverAt, type DiscoveredRegions } from '../game/world/discovery';
 import { activeInteractables, collisionMapFor } from '../game/world/worldMap';
 import type { InteractableId } from '../game/interactables';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
@@ -102,6 +103,8 @@ export type GameStoreState = {
   readonly savedGame: LoadedGame | null;
   /** The quest-complete screen was closed to keep exploring; it does not come back. */
   readonly endingDismissed: boolean;
+  /** The regions the hero has been to, in the order they were found; the maps show only these. */
+  readonly discoveredRegions: DiscoveredRegions;
   /** The open conversation, or null. While it is open the hero does not move. */
   readonly dialogue: DialogueState<InteractableId> | null;
   /**
@@ -260,6 +263,7 @@ function initialState() {
     started: false,
     savedGame: null as LoadedGame | null,
     endingDismissed: false,
+    discoveredRegions: START_REGIONS,
     dialogue: null,
     shownRules: rules,
     combatResult: null,
@@ -435,7 +439,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         next.position === current.position
           ? nearbyInteractableId
           : nearestInteractableId(next.position, rules);
-      set({ player: next, nearbyInteractableId: nearby });
+      set({
+        player: next,
+        nearbyInteractableId: nearby,
+        discoveredRegions: discoverAt(state.discoveredRegions, next.position),
+      });
     },
 
     jump: () => {
@@ -637,7 +645,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     continueAdventure: () => {
       const { started, savedGame } = get();
       if (started || !savedGame) return;
-      const { rules, hero, endingDismissed } = savedGame;
+      const { rules, hero, endingDismissed, discoveredRegions } = savedGame;
       // A building may stand by now where the hero was when the game was saved.
       const position = nearestFreePosition(hero, PLAYER_MOVEMENT.radius, collisionMapFor(rules));
       set({
@@ -646,6 +654,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         player: createActorMovement(position, hero.facing),
         nearbyInteractableId: nearestInteractableId(position, rules),
         endingDismissed,
+        discoveredRegions,
         started: true,
         savedGame: null,
       });

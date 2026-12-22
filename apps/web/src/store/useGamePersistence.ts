@@ -9,12 +9,19 @@ function save(state: GameStoreState): void {
     return;
   }
   const { position, facing } = state.player;
-  writeSave(toSavedGame(state.rules, { ...position, facing }, state.endingDismissed));
+  writeSave(
+    toSavedGame(
+      state.rules,
+      { ...position, facing },
+      state.endingDismissed,
+      state.discoveredRegions,
+    ),
+  );
 }
 
 /**
  * Keeps the adventure in localStorage: after every change of the rules state (each action),
- * when the adventure starts or its ending is left, and when the page is hidden or closed (for
+ * when the adventure starts or its ending is left, when a new region is found, and when the page is hidden or closed (for
  * the hero's latest position). It only reads the store; loading happens on the title screen.
  */
 export function useGamePersistence(): void {
@@ -23,7 +30,8 @@ export function useGamePersistence(): void {
       if (
         state.rules !== previous.rules ||
         state.started !== previous.started ||
-        state.endingDismissed !== previous.endingDismissed
+        state.endingDismissed !== previous.endingDismissed ||
+        state.discoveredRegions !== previous.discoveredRegions
       ) {
         save(state);
       }

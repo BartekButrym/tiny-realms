@@ -10,7 +10,14 @@ export const WORLD_BOUNDS: Bounds = {
   maxZ: WORLD_HALF_SIZE,
 };
 
-export type RegionId = 'forgotten_forest' | 'birchford' | 'mirror_lake' | 'gloomfen' | 'greyridge';
+export const REGION_IDS = [
+  'forgotten_forest',
+  'birchford',
+  'mirror_lake',
+  'gloomfen',
+  'greyridge',
+] as const;
+export type RegionId = (typeof REGION_IDS)[number];
 
 export type Region = { readonly id: RegionId; readonly center: Vec2; readonly radius: number };
 
