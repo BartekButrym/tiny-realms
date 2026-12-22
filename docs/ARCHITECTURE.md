@@ -43,6 +43,8 @@ on the fly, so there is no separate package build step.
    obstacle. Movement is computed in steps of ≤ 0.1 units, so the character cannot pass through an
    obstacle even on a long frame. It stays within the 24 × 24 map bounds.
    - Engine: `packages/engine/src/movement/` (`stepMovement`, `isPositionFree`, `PLAYER_MOVEMENT`).
+   - Since stage 8 of the expansion the world is 108 × 108 with more obstacle shapes (decisions
+     62–64); the principles here still hold.
    - Map data: `apps/web/src/game/forestMap.ts`. The same deterministic forest layout is used for
      rendering and for collisions, so "what you see is what blocks". Tree and rock collision radii
      are in `apps/web/src/scene/forest/colliders.ts`. The model trunks are about 0.1 units thick,
@@ -214,7 +216,7 @@ on the fly, so there is no separate package build step.
 37. **Combat has its own panel** (decisions 42–44). A conversation does not pretend to be a fight:
     when a dialogue action starts a fight, the dialogue closes and the combat panel takes its place.
 38. **A defeated goblin does not block the way.** `activeInteractables(state)` and
-    `collisionMapFor(state)` (`game/forestMap.ts`) leave out a dead goblin. Both collision maps are
+    `collisionMapFor(state)` (`game/world/worldMap.ts`) leave out a dead goblin. Both collision maps are
     built up front, so movement allocates nothing per frame. The goblin model stays in the scene and
     lies where it fell (decision 44), but it can no longer be talked to.
 
@@ -366,6 +368,37 @@ on the fly, so there is no separate package build step.
     The hero has no stated gender: static texts address the hero as "you" or "traveller", and the
     prompt tells the model to do the same and never to use gendered words for the hero. Dice use
     English notation (d20, d6, DC, AC, HP).
+
+## Large world (expansion, stage 8)
+
+62. **Capsules, boxes and a grid in the engine.** Obstacles are circles, capsules (river reaches) or
+    turned rectangles (`movement/obstacles.ts`). A box's `rotation` has the sign of Three.js'
+    `rotation.y`. `createCollisionMap` adds a uniform grid of 4-unit cells (`movement/grid.ts`); a
+    step checks only the obstacles of its own cell. The order of the pushes affects the result, so
+    each cell keeps the list order, and a push into another cell continues from the same index: the
+    result is exactly that of a full scan, which a test compares on 20,000 steps. A map without a
+    grid still works, by scanning everything.
+63. **World data in `apps/web/src/game/world/`.** `regions`, `paths` and `water` are plain typed data
+    and distance functions. The ground colours, the vegetation, the water surface and the collisions
+    all read them. `waterObstacles('broken' | 'open')` leaves a square-ended gap in the river at the
+    bridge; the broken bridge is one more box in that gap. The game always uses `broken`.
+64. **The old forest is filtered, not regenerated.** `generateForestLayout` runs unchanged and
+    `world/vegetation.ts` only removes what stands on the new paths. Everything outside comes from a
+    second generator with its own seed and a look per region (`LOOKS`). No tree or rock is added
+    inside the old 24 × 24 map, so a hero from an old save always stands on free ground (tested).
+65. **Vegetation by chunks.** The world is cut into 6 × 6 unit chunks (`world/chunks.ts`). There is one
+    `InstancedMesh` per part of a model variant for the whole world; when the visible chunks change,
+    `InstancedModel` packs their instances into its buffers. The number of draw calls therefore does
+    not grow with the world. The margins cover tall trees below the screen and shadows falling into
+    it, so nothing pops at the edge (tested against every tree). Textures are uploaded at load time.
+66. **Ground, water, shadows.** The ground is 6 × 6 tiles with the vertex spacing of the old plane
+    (0.4), so tiles out of view are culled. Its speckle depends only on the position: no seams. Water
+    is one opaque mesh with a standard material extended by a small shader, so it takes light, shadows
+    and fog like the ground. The shadow camera follows the middle of the view and moves in whole
+    texels of the shadow map, otherwise the shadow edges shimmer. `cameraFocus` gives that middle.
+67. **Sprint.** `stepMovement` takes a `sprint` flag and reports `sprinting`. The Run clip's own speed
+    (2.05 units/s) was measured from the foot movement like the Walk clip's. Switching between walk
+    and run keeps the point of the stride.
 
 ## Tools
 

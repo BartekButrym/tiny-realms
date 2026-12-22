@@ -3,7 +3,7 @@
 A record of where every file used in the game (`apps/web/public/assets/`) comes from and which pack it belongs to.
 The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASSET_CATALOG.md).
 
-**As of:** 2026-12-21. Rows marked ✔ _in the game_ in section 2 are used by the game; the other rows are a planned selection.
+**As of:** 2026-12-22. Rows marked ✔ _in the game_ in section 2 are used by the game; the other rows are a planned selection.
 
 **Licenses:** the project is local-only, so licenses are neither verified nor used to limit the selection (decision of 2026-12-15). The "License (info)" column only records what the pack or its page says, in case the game is ever published.
 
@@ -41,6 +41,8 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `models/ruins/*.glb` (12 files, kebab-case names) | `OBJ/{Wall, Wall_Half, Wall_Broken, Wall_Overgrown, Wall_ArchRound_Overgrown_Broken, Column_Round, Column_Round_Short, Floor_Standard, Bricks, Pot1_Broken, Statue_Fox, Skull}.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
 | `models/nature/pine-trees.glb` | `Pine Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/trees.glb` | `Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/birch-trees.glb` | `Birch Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/maple-trees.glb` | `Maple Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/dead-trees-a.glb` | `Dead Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/dead-trees-b.glb` | `Dead Trees-F5I0Q7TwO5.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/rocks.glb` | `Rocks.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |

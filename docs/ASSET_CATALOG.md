@@ -243,7 +243,8 @@ The same author and style as the nature and the characters. The pack preview sho
 - Dead trees: `DeadTree_1–10` (around the ruins).
 - `Rock_1–5`; bushes: `Bush`, `Bush_Flowers`, `Plant_1`.
 - `Grass_Small`, `Grass_Large_Extruded`; flowers: `Flower_*_Clump`.
-- Skipped: `Palm Trees`, `Maple Trees`, `Birch Trees` (maybe later) and the whole `-zip` folder (an FBX duplicate).
+- `Birch Trees` and `Maple Trees` were added in stage 8 of the expansion.
+- Skipped: `Palm Trees` and the whole `-zip` folder (an FBX duplicate).
 
 ### 8.7. Sounds
 

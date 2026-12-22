@@ -192,10 +192,15 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | `S` / `↓` | move down the screen |
 | `A` / `←` | move left |
 | `D` / `→` | move right |
+| `Shift` (held) | sprint |
 | `E` | talk to or use the nearest object; in a dialogue: next line |
 | `Space` / `Enter` | next dialogue line |
 | `1`–`9` | choose a reply (or click it) |
 | `Esc` | close the dialogue (or the `×` button) |
+
+The world is much larger than the forest: paths lead from the camp to Birchford, Gloomfen and Mirror
+Lake. These places have no buildings, characters or quests yet. The river in the north cannot be
+crossed for now.
 
 Directions follow the screen, not the world axes. Two keys at once move diagonally at the same
 speed.
