@@ -12,8 +12,6 @@ import { SceneLighting } from './components/SceneLighting';
 import { SceneReady, StartLoader } from './components/StartLoader';
 import { Places } from './Places';
 
-const FOG_COLOR = '#1b2620';
-
 /** Close enough to read the hero, far enough to see the way ahead. */
 const VIEW_HEIGHT = 13;
 const CAMERA_SHARPNESS = 5;
@@ -61,8 +59,6 @@ export function GameCanvas() {
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={exposeDebugHandle}
       >
-        <color attach="background" args={[FOG_COLOR]} />
-        <fog attach="fog" args={[FOG_COLOR, 44, 72]} />
         <IsometricCamera
           follow={followPlayer}
           viewHeight={VIEW_HEIGHT}
