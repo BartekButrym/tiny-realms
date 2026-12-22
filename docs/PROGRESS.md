@@ -80,7 +80,7 @@ only the Forgotten Forest, and its ambient sound plays everywhere.
 
 **Built:** Birchford (6 buildings, square, well, stall, fences), Mirror Lake (pier, fisherman's corner,
 reeds, rocks), the bridge in two states, four villagers with static lines, fading buildings, loading by
-place, `scripts/fbx-to-glb.mjs`, a minimap (added at the end). Architecture decisions 68–74.
+place, `scripts/fbx-to-glb.mjs`, a minimap and a jump (added at the end). Architecture decisions 68–75.
 
 **Placeholders:** the pier with its fishing rod (`Pier.tsx`) and the reeds (`Reeds.tsx`) are built from
 boxes, cylinders and cones, as no pack has them.

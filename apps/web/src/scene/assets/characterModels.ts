@@ -20,9 +20,12 @@ export type CharacterModel = {
   readonly materialColors?: Readonly<Record<string, string>>;
 };
 
-/** A character that also runs; `clipSpeed` is to `clip` what `walkClipSpeed` is to the walk. */
-export type RunningCharacterModel = CharacterModel & {
+/** The hero also runs and jumps. */
+export type HeroModel = CharacterModel & {
+  /** `clipSpeed` is to `clip` what `walkClipSpeed` is to the walk. */
   readonly run: { readonly clip: string; readonly clipSpeed: number };
+  /** The part of the clip to play, in seconds: from `takeOff` until the feet are down again. */
+  readonly jump: { readonly clip: string; readonly takeOff: number; readonly landing: number };
 };
 
 export type CombatClips = {
@@ -40,13 +43,15 @@ const HERO_WALK_CLIP_SPEED = 0.85;
 const HERO_RUN_CLIP_SPEED = 2.05;
 const SKIN_COLOR = '#c98f6b';
 
-export const HERO_MODEL: RunningCharacterModel = {
+export const HERO_MODEL: HeroModel = {
   url: '/assets/models/characters/hero-knight.glb',
   scale: HERO_SCALE,
   clips: { idle: 'Idle', walk: 'Walk' },
   combatClips: { attack: 'SwordSlash', hit: 'RecieveHit', down: 'Death', victory: 'Victory' },
   walkClipSpeed: HERO_WALK_CLIP_SPEED,
   run: { clip: 'Run', clipSpeed: HERO_RUN_CLIP_SPEED },
+  // Without the long crouch before and after: the hero does not stop for a jump.
+  jump: { clip: 'Jump', takeOff: 0.13, landing: 0.7 },
   materialColors: { Skin: SKIN_COLOR },
 };
 

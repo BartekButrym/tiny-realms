@@ -92,6 +92,8 @@ export type GameStoreState = {
   /** The current Game Master conversation so far; only its last lines are sent (GDD 5.6). */
   readonly gmTranscript: readonly GameMasterLine[];
   readonly player: ActorMovement;
+  /** The hero is in the middle of a hop: for the animation and the footsteps, never for the rules. */
+  readonly jumping: boolean;
   /** The object E would interact with right now, or null when none is in range. */
   readonly nearbyInteractableId: InteractableId | null;
   /** The title screen has been left. Before that the hero does not move. */
@@ -134,6 +136,10 @@ export type GameStoreState = {
   readonly rollPhase: RollPhase;
   /** Advances the hero by one frame; the engine decides where it ends up. */
   readonly movePlayer: (direction: Vec2, deltaSeconds: number, sprint?: boolean) => void;
+  /** Space: a hop while walking or running. Only for the eye: the engine never knows. */
+  readonly jump: () => void;
+  /** The hop is over; the hero's model reports it. */
+  readonly land: () => void;
   /** E: moves an open dialogue forward, otherwise interacts with the nearest object. */
   readonly interact: () => void;
   /** Shows the next dialogue line, or closes the dialogue after the last one. */
@@ -249,6 +255,7 @@ function initialState() {
     gameMaster: defaultGameMaster(),
     gmTranscript: [] as readonly GameMasterLine[],
     player: createActorMovement(PLAYER_SPAWN, PLAYER_SPAWN_FACING),
+    jumping: false,
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
     started: false,
     savedGame: null as LoadedGame | null,
@@ -429,6 +436,15 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
           ? nearbyInteractableId
           : nearestInteractableId(next.position, rules);
       set({ player: next, nearbyInteractableId: nearby });
+    },
+
+    jump: () => {
+      const { player, jumping } = get();
+      if (player.moving && !jumping) set({ jumping: true });
+    },
+
+    land: () => {
+      if (get().jumping) set({ jumping: false });
     },
 
     interact: () => {

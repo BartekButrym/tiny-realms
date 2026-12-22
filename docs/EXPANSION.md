@@ -102,6 +102,7 @@ broken arch or go around them.
 | Walking speed (unchanged) | 2.2 units/s |
 | Sprint factor, while Shift is held | 1.6 |
 | Sprint speed | 3.52 units/s |
+| Jump, with Space while moving | only an animation: it crosses no obstacle and has no effect on the rules |
 
 ## 7. World map and journal
 

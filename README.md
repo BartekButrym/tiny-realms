@@ -193,8 +193,9 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | `A` / `←` | move left |
 | `D` / `→` | move right |
 | `Shift` (held) | sprint |
+| `Space` while walking or running | jump, just for fun: it does not clear obstacles |
 | `E` | talk to or use the nearest object; in a dialogue: next line |
-| `Space` / `Enter` | next dialogue line |
+| `Space` / `Enter` in a dialogue | next dialogue line |
 | `1`–`9` | choose a reply (or click it) |
 | `Esc` | close the dialogue (or the `×` button) |
 

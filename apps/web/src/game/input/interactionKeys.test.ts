@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   bindInteractionKeys,
   interactionCommandFromKey,
+  releaseClickedButtons,
   type InteractionCommand,
 } from './interactionKeys';
 
@@ -11,9 +12,14 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('KeyE', true)).toBe('interact');
   });
 
-  it.each(['Space', 'Enter', 'NumpadEnter'])('maps %s to advance only in a dialogue', (code) => {
+  it.each(['Enter', 'NumpadEnter'])('maps %s to advance only in a dialogue', (code) => {
     expect(interactionCommandFromKey(code, true)).toBe('advance');
     expect(interactionCommandFromKey(code, false)).toBeNull();
+  });
+
+  it('maps Space to advance in a dialogue and to a jump outside it', () => {
+    expect(interactionCommandFromKey('Space', true)).toBe('advance');
+    expect(interactionCommandFromKey('Space', false)).toBe('jump');
   });
 
   it('maps Escape to close only in a dialogue', () => {
@@ -63,7 +69,7 @@ describe('bindInteractionKeys', () => {
 
   it('leaves unhandled keys alone', () => {
     const onCommand = bind(false);
-    expect(press('Space').defaultPrevented).toBe(false);
+    expect(press('Enter').defaultPrevented).toBe(false);
     expect(onCommand).not.toHaveBeenCalled();
   });
 
@@ -94,5 +100,24 @@ describe('bindInteractionKeys', () => {
     unbind?.();
     press('KeyE');
     expect(onCommand).not.toHaveBeenCalled();
+  });
+});
+
+describe('releaseClickedButtons', () => {
+  let release: (() => void) | undefined;
+  afterEach(() => {
+    release?.();
+    document.body.innerHTML = '';
+  });
+
+  it.each([
+    ['mouse', 1, false],
+    ['keyboard', 0, true],
+  ] as const)('after a click with the %s', (_, detail, keepsFocus) => {
+    release = releaseClickedButtons(window);
+    const button = document.body.appendChild(document.createElement('button'));
+    button.focus();
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+    expect(document.activeElement === button).toBe(keepsFocus);
   });
 });

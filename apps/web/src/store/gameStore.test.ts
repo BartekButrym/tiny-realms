@@ -502,3 +502,40 @@ describe('talking to the villagers', () => {
     },
   );
 });
+
+describe('jumping', () => {
+  beforeEach(() => {
+    useGameStore.setState(initialState, true);
+  });
+
+  it('needs a moving hero, and one jump ends before the next', () => {
+    game().jump();
+    expect(game().jumping).toBe(false);
+    game().movePlayer({ x: -1, z: 0 }, 0.05);
+    game().jump();
+    expect(game().jumping).toBe(true);
+    game().land();
+    expect(game().jumping).toBe(false);
+  });
+
+  it('changes neither the way of the hero nor the rules', () => {
+    const walk = (jump: boolean) => {
+      useGameStore.setState(initialState, true);
+      const { rules } = game();
+      for (let i = 0; i < 60; i += 1) {
+        game().movePlayer({ x: -1, z: -0.4 }, 1 / 60);
+        if (jump) game().jump();
+      }
+      expect(game().rules).toBe(rules);
+      return game().player;
+    };
+    expect(walk(true)).toEqual(walk(false));
+  });
+
+  it('is not possible in a conversation', () => {
+    game().movePlayer({ x: -1, z: 0 }, 0.05);
+    talkTo('ranger');
+    game().jump();
+    expect(game().jumping).toBe(false);
+  });
+});

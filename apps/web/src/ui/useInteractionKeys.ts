@@ -1,5 +1,9 @@
 import { useEffect } from 'react';
-import { bindInteractionKeys, type InteractionCommand } from '../game/input/interactionKeys';
+import {
+  bindInteractionKeys,
+  releaseClickedButtons,
+  type InteractionCommand,
+} from '../game/input/interactionKeys';
 import { isCombatShown, screenShown, useGameStore } from '../store/gameStore';
 
 function runCommand(command: InteractionCommand): void {
@@ -17,6 +21,9 @@ function runCommand(command: InteractionCommand): void {
       break;
     case 'close':
       game.closeDialogue();
+      break;
+    case 'jump':
+      game.jump();
       break;
   }
 }
@@ -41,4 +48,5 @@ export function useInteractionKeys(): void {
       ),
     [],
   );
+  useEffect(() => releaseClickedButtons(window), []);
 }

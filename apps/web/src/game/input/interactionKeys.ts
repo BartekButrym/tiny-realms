@@ -4,14 +4,15 @@ import { isTypingTarget } from './keyboard';
  * What a key press asks the game to do with interactions and dialogue. `{ choose: i }` picks
  * the reply with index i (keys 1–9).
  */
-export type InteractionCommand = 'interact' | 'advance' | 'close' | { readonly choose: number };
+export type InteractionCommand =
+  'interact' | 'advance' | 'close' | 'jump' | { readonly choose: number };
 
 const CHOICE_KEY = /^(?:Digit|Numpad)([1-9])$/;
 
 /**
  * Maps a key code to an interaction command. E interacts with the nearest object, or moves
  * an open dialogue forward. Space and Enter also move a dialogue forward, Escape closes it,
- * and the number keys pick a reply.
+ * and the number keys pick a reply. Without a dialogue, Space makes the hero jump.
  */
 export function interactionCommandFromKey(
   code: string,
@@ -21,6 +22,7 @@ export function interactionCommandFromKey(
     case 'KeyE':
       return 'interact';
     case 'Space':
+      return dialogueOpen ? 'advance' : 'jump';
     case 'Enter':
     case 'NumpadEnter':
       return dialogueOpen ? 'advance' : null;
@@ -61,4 +63,20 @@ export function bindInteractionKeys(
   };
   target.addEventListener('keydown', onKeyDown);
   return () => target.removeEventListener('keydown', onKeyDown);
+}
+
+/**
+ * Takes the focus off a button once it is clicked with the mouse. It would otherwise keep Space
+ * for itself, and jumping would switch the sound off again. Buttons used from the keyboard keep
+ * their focus: such clicks have no `detail`.
+ *
+ * @returns a function that removes the listener.
+ */
+export function releaseClickedButtons(target: Window): () => void {
+  const onClick = (event: MouseEvent): void => {
+    if (event.detail === 0 || !(event.target instanceof Element)) return;
+    event.target.closest('button')?.blur();
+  };
+  target.addEventListener('click', onClick);
+  return () => target.removeEventListener('click', onClick);
 }

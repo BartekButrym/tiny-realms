@@ -429,6 +429,9 @@ on the fly, so there is no separate package build step.
     second 3D render. One matrix gives it the projection of the camera, so directions on the map and on
     the screen agree. The hero's arrow is a separate element moved by a CSS transform straight from
     the store; React renders only when the hero enters another region.
+75. **Jump.** Space sets `jumping` in the web store, and only for a moving hero. `Player` plays the airborne
+    part of the pack's `Jump` clip and calls `land()` when it is over; footsteps pause meanwhile. The
+    engine, the collisions and the save know nothing about it.
 
 ## Tools
 

@@ -36,8 +36,9 @@ export function useGameAudio(): void {
     const stopGame = useGameStore.subscribe((state, previous) => {
       for (const sound of soundsForChange(state, previous)) player.play(sound);
       const { moving, sprinting } = state.player;
+      // Silent in the air; starting again plays a step at once, which is the landing.
       const running = sprinting ? SPRINT_FOOTSTEP_INTERVAL_MS : FOOTSTEP_INTERVAL_MS;
-      const nextPace = moving ? running : 0;
+      const nextPace = moving && !state.jumping ? running : 0;
       if (nextPace === pace) return;
       window.clearInterval(footsteps);
       if (pace === 0) player.play('footstep');
