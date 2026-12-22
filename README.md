@@ -197,13 +197,18 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | `E` | talk to or use the nearest object; in a dialogue: next line |
 | `Space` / `Enter` in a dialogue | next dialogue line |
 | `1`–`9` | choose a reply (or click it) |
-| `Esc` | close the dialogue (or the `×` button) |
+| `M` | open or close the world map |
+| `Esc` | close the dialogue (or the `×` button), or the world map |
 
 The world is much larger than the forest: paths lead from the camp to Birchford, Mirror Lake and
 Gloomfen. In the village of Birchford you can talk to the elder, the innkeeper and the blacksmith, and
 on the pier of Mirror Lake to the fisherman; they have no quests yet, and their lines are always
-static. Gloomfen is still empty. The bridge over the river in the north is broken, so the river cannot
-be crossed for now. A building that stands between you and the camera turns see-through.
+static. Gloomfen is a swamp: its dark pools block the way, and a safe path winds to an old graveyard and
+a small island. A building that stands between you and the camera turns see-through.
+
+The bridge over the river in the north is broken, so Greyridge and its mine cannot be reached for now.
+For testing, a development build (`npm run dev`) opens it: add `?bridge=open` to the address, or call
+`__tinyRealms.setBridge('open')` in the browser console.
 
 Directions follow the screen, not the world axes. Two keys at once move diagonally at the same
 speed.
@@ -219,8 +224,10 @@ and a ring lights up under the object. The hero stands still during a dialogue.
 - The fight has its own panel: both sides with HP and AC, and the actions `1` Attack and `2` Flee,
   each with its dice. You cannot leave a fight with `Esc`, only by fleeing successfully. After a
   victory or an escape, `E` ("Continue") returns to the forest; after a defeat, "Start over".
-- The minimap in the top-right corner shows the whole world as the camera sees it, the hero as an
-  arrow, and the name of the region the hero is in.
+- The minimap in the top-right corner shows the world as the camera sees it, the hero as an arrow, and
+  the name of the region the hero is in. `M` opens a large map; the hero stands still meanwhile.
+- Regions appear on both maps once you have been there. A banner shows the name on entering, and the
+  save remembers them.
 - The HUD below it shows health, coins, the inventory, the quest log and the latest
   events. A healing potion can be drunk with its "Use" button, outside combat.
 - With the AI Game Master on, lines it wrote carry an "AI" badge. While it thinks, the dialogue

@@ -9,7 +9,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 7 Docs | done |
 | 8 Large world | done |
 | 9 Village and lake | done |
-| 10 Swamp, mountains and world map | not started |
+| 10 Swamp, mountains and world map | done |
 | 11 Quest engine and journal | not started |
 | 12 Levels | not started |
 | 13 Enemies and party-ready combat | not started |
@@ -98,3 +98,29 @@ triangles 2.58 M → 2.50 M; median frame 8.3 ms in both. p99: 9.4 ms in both fr
 - Stage 10: the world map can reuse `MapPicture` (`Minimap.tsx`). A new place needs its placements, an entry in `PLACE_AREAS` and a `Place` in `Places.tsx`.
 - Stage 14: `BRIDGE_PLACEMENTS` (`Places.tsx`) and `collisionMapFor` always use `broken`; both have to
   follow the quest. Water shows through the joints of the intact bridge.
+
+## Stage 10 — Gloomfen, Greyridge and the world map
+
+**Status:** done, 2026-12-22.
+
+**Built:** Gloomfen (pools, graveyard, Mira's island), Greyridge (canyon, mine, arena), a mood per
+region, discovery in the save, the banner, the world map on `M`, the bridge switch (`?bridge=open`, or
+`__tinyRealms.setBridge('open' | 'broken')` in the console). Architecture decisions 76–83.
+
+**Placeholders:** the rails (`MineRails.tsx`) and gravestones (`Gravestones.tsx`) are primitives. Rails
+exist only in `free_mine_assets`, `.blend` files that need Blender; KayKit Dungeon replaces it.
+
+**Measured** (1291 × 811 at pixel ratio 1.5, about the pixels of stage 8, same card): at most 198 draw
+calls and 2.53 M triangles, both near the camp; median frame 8.3 ms, p99 8.5 ms. One hitch of 42 ms.
+
+**Decisions:** `SAVE_VERSION` stays 1. The minimap hides undiscovered regions too, but shows the river,
+the bridge and the paths. The near walls of the canyon are low, as the camera looks over them.
+
+**Known issues:** a save from beyond the river, loaded with the bridge broken, leaves the hero there
+(development only). WebGL `glGetProgramiv` warnings when a place loads are older than this stage.
+
+**Notes for the next stages:**
+
+- Stage 11: quest targets go on `MapPicture`. Stage 13: `ARENA` is free within 2.8 units of its middle.
+- Stage 14: the quest calls `setBridge('open')`; the bridge has to go into the save. Mira is trapped at
+  `MIRA_SPOT` (`gloomfen.ts`), within talking distance.

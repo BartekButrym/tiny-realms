@@ -433,6 +433,34 @@ on the fly, so there is no separate package build step.
     part of the pack's `Jump` clip and calls `land()` when it is over; footsteps pause meanwhile. The
     engine, the collisions and the save know nothing about it.
 
+## Gloomfen, Greyridge and the world map (expansion, stage 10)
+
+76. **Discovery.** `discoverAt` (`world/discovery.ts`) returns the same list when nothing is new, so
+    entering a known region changes no state. The save has an optional `discoveredRegions` with a
+    default. `SAVE_VERSION` stays 1, an exception to the workflow rule on purpose: old saves are valid
+    in the new format, so there is nothing to migrate. A region is left only 3 units outside its
+    edge, otherwise the banner would flicker on the border.
+77. **One drawing for both maps.** `ui/MapPicture.tsx` draws the world data as SVG. A region that is
+    not discovered is left out with its name and landmarks; paths, river and bridge always show. An
+    open map counts as busy in the store: the hero stands still and nothing else can be opened.
+78. **Bridge state in the store.** `bridge` selects the collision map, the model and the drawing. Until
+    stage 14 only a development build can open it.
+79. **Mood.** `world/mood.ts` gives fog, sky and sun per region and `moodShares` for a point; the
+    shares always add up to 1. `SceneLighting` blends them every frame at the middle of the view. The
+    mine is a mood of its own inside Greyridge.
+80. **Lights are always mounted.** The number of point lights is part of every shader, so adding one
+    recompiles them all. The lights of the graveyard and the arena therefore stand outside their
+    `Place` and exist from the start. They cast no shadows.
+81. **Pools are capsules**, like the river, and share its water shader (`waterMaterial.ts`) with other
+    colours. The path to the island is a gap between them.
+82. **Greyridge is described by its free ground.** Capsules along the canyon and the mine, plus two round
+    rooms, give `ridgeSpaceDistance`. The walls (overlapping circles along the edge), the rocks, the
+    floor and the light follow from it. `allowedHeight` limits every rock and tree by how much ground
+    it would hide from the camera. Tests flood the free ground to prove that the walls have no gap.
+83. **Paths inside regions are separate.** `mainPathDistance` is what the vegetation generator reads,
+    and must not change, or every tree in the world moves. New paths go to `innerPathDistance`, which
+    only filters the result.
+
 ## Tools
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Version 7.x is not supported by

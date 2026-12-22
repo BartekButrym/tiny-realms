@@ -20,6 +20,8 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | Fantasy Props MegaKit | Quaternius | https://quaternius.com/packs/fantasypropsmegakit | CC0 1.0 (free version) | 94 models |
 | Low Poly Fantasy Village Props | Forja3D (AI-generated models) | https://forja3d.app | CC0 1.0 | license in `README.txt`; attribution appreciated |
 | Medieval Village Pack | Quaternius | https://quaternius.com (Medieval Village) | CC0 1.0 (per the website) | 39 FBX models, no license file, no textures |
+| KayKit : Dungeon Asset Pack 1.1 (free) | Kay Lousberg | https://www.kaylousberg.com | CC0 1.0 | `License.txt` in the pack |
+| `free_mine_assets` | unknown | unknown | unknown | unused: only `.blend` files, and Blender is not installed |
 | Dungeon & Ruins (free edition) | Avramania | https://www.avramania.com/ | unknown | `ReadMe.txt` refers to a missing `License.txt`; used: `flame.glb` |
 | `low-poly-goblin.glb` | unknown | unknown | unknown | not in the MVP selection (no animations) |
 | Interface Sounds 1.0 | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | `License.txt` in the pack |
@@ -44,6 +46,9 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `models/characters/blacksmith-viking.glb` | `glTF/Viking_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/characters/fisherman-pirate.glb` | `glTF/Pirate_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/ruins/*.glb` (12 files, kebab-case names) | `OBJ/{Wall, Wall_Half, Wall_Broken, Wall_Overgrown, Wall_ArchRound_Overgrown_Broken, Column_Round, Column_Round_Short, Floor_Standard, Bricks, Pot1_Broken, Statue_Fox, Skull}.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/{column-square, candles}.glb` | `OBJ/{Column_Square, Candles_1}.obj` (OBJ → GLB, see 2.4) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/mine/mine-cart.glb` | `OBJ/Cart.obj` (OBJ → GLB, see 2.4) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/mine/{timber-support, rubble-large, torch, crates, barrels}.glb` | `Assets/gltf/{wall_open_scaffold, rubble_large, torch_lit, crates_stacked, barrel_small_stack}.gltf` (`npx @gltf-transform/cli resize` to 256 px, `webp`, `weld`, `prune`) | KayKit Dungeon Asset Pack | CC0 — ✔ _in the game_ |
 | `models/ruins/bridge-section.glb` | `FBX/BridgeSection.fbx` (FBX → GLB, see 2.3) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
 | `models/village/inn.glb` | `Fantasy Inn/Inn.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
 | `models/village/blacksmith.glb` | `Blacksmith/Blacksmith.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
@@ -113,11 +118,25 @@ npx @gltf-transform/cli weld    <tmp>/Inn.j.glb <tmp>/Inn.w.glb
 npx @gltf-transform/cli prune   <tmp>/Inn.w.glb apps/web/public/assets/models/village/inn.glb
 ```
 
+### 2.4. OBJ → GLB
+
+The OBJ files of the Ruins Pack have only material colours. `obj2gltf` converts them; the rest merges
+the materials as in 2.3.
+
+```
+npx obj2gltf -i <tmp>/Cart.obj -o <tmp>/cart.glb -b
+npx @gltf-transform/cli palette <tmp>/cart.glb   <tmp>/cart.p.glb --min 1
+npx @gltf-transform/cli join    <tmp>/cart.p.glb <tmp>/cart.j.glb
+npx @gltf-transform/cli weld    <tmp>/cart.j.glb <tmp>/cart.w.glb
+npx @gltf-transform/cli prune   <tmp>/cart.w.glb apps/web/public/assets/models/mine/mine-cart.glb
+```
+
 ---
 
 ## 3. Attributions (optional "Credits" screen)
 
 - 3D models by **Quaternius** — https://quaternius.com (CC0)
+- Dungeon models by **Kay Lousberg** — https://www.kaylousberg.com (CC0)
 - Props by **Forja3D** — https://forja3d.app (CC0)
 - Sounds by **Kenney** — https://kenney.nl (CC0)
 - Ambient loops by **SpritePilot** — https://spritepilot.com (CC0)
