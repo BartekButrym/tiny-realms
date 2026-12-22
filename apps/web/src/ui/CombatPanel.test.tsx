@@ -43,7 +43,7 @@ describe('CombatPanel', () => {
       '9',
     );
     expect(screen.getByRole('button', { name: /Attack/ })).toHaveTextContent(
-      '1Attack the goblind20 +2 against AC 12 · damage d6 +2',
+      '1Attack the goblind20 +2 · damage d6 +2',
     );
     expect(screen.getByRole('button', { name: /Flee/ })).toHaveTextContent('FFleeDexterity, DC 10');
   });

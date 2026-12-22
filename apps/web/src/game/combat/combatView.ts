@@ -12,7 +12,7 @@ import {
   type GameState,
   type HitPoints,
 } from '@tiny-realms/engine';
-import { ABILITY_NAMES, signed } from '../text/labels';
+import { ABILITY_NAMES, REST_PLACE_NAMES, signed } from '../text/labels';
 import { describeGroup, enemyInfo } from './enemyInfo';
 
 /**
@@ -33,7 +33,7 @@ export type CombatChoiceEffect =
 export type CombatChoice = {
   readonly key: string;
   readonly label: string;
-  /** The dice behind the option: "d20 +2 against AC 12 · damage d6 +2". */
+  /** The dice behind the option: "d20 +2 · damage d6 +2"; the AC is on the card of the enemy. */
   readonly detail: string | null;
   /** False for an enemy that is down: it keeps its key, so the others do not change theirs. */
   readonly available: boolean;
@@ -94,12 +94,11 @@ export function turnOrder(state: GameState, combat: CombatState): readonly TurnO
   }));
 }
 
-function attackDetail(state: GameState, targetId: string): string {
+function attackDetail(state: GameState): string {
   const hero = playerCombatant(state);
   const toHit = hero.attackModifiers.reduce((sum, modifier) => sum + modifier.value, 0);
   const damage = hero.damageModifier === 0 ? '' : ` ${signed(hero.damageModifier)}`;
-  const { armorClass } = enemyCombatant(state, targetId);
-  return `d20 ${signed(toHit)} against AC ${armorClass} · damage d6${damage}`;
+  return `d20 ${signed(toHit)} · damage d6${damage}`;
 }
 
 /**
@@ -111,18 +110,21 @@ export function combatChoices(
   state: GameState,
   result: CombatEndReason | null,
 ): readonly CombatChoice[] {
-  const after = (label: string, type: 'dismiss' | 'wake_up'): CombatChoice[] => [
-    { key: '1', label, detail: null, available: true, effect: { type } },
-  ];
-  if (result === 'defeat') return after('Wake up', 'wake_up');
-  if (result !== null) return after('Continue', 'dismiss');
+  const only = { key: '1', available: true };
+  if (result === 'defeat') {
+    const detail = `${REST_PLACE_NAMES[state.restPlace]}, with half of your health`;
+    return [{ ...only, label: 'Wake up', detail, effect: { type: 'wake_up' } }];
+  }
+  if (result !== null) {
+    return [{ ...only, label: 'Continue', detail: null, effect: { type: 'dismiss' } }];
+  }
   if (!state.combat || !isActionAllowed(state, { type: 'flee' })) return [];
 
   return [
     ...state.combat.enemies.map((targetId, index): CombatChoice => ({
       key: String(index + 1),
       label: `Attack ${enemyInfo(targetId).inText}`,
-      detail: attackDetail(state, targetId),
+      detail: attackDetail(state),
       available: isEnemyStanding(state, targetId),
       effect: { type: 'action', action: { type: 'attack', targetId } },
     })),

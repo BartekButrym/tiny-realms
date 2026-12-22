@@ -2,7 +2,7 @@ import { Canvas, type RootState } from '@react-three/fiber';
 import { Suspense, useCallback, useState } from 'react';
 import type { Bounds, Vec2 } from '@tiny-realms/engine';
 import { WORLD_HALF_SIZE } from '../game/world/regions';
-import { useGameStore } from '../store/gameStore';
+import { isCombatShown, useGameStore } from '../store/gameStore';
 import { ForestScene } from './ForestScene';
 import { Interactables } from './Interactables';
 import { IsometricCamera } from './components/IsometricCamera';
@@ -24,7 +24,15 @@ const CAMERA_BOUNDS: Bounds = {
   maxZ: CAMERA_EDGE,
 };
 
-const followPlayer = (): Vec2 => useGameStore.getState().player.position;
+/** In a fight the view moves towards the camera, so that the panel does not cover the enemies. */
+const FIGHT_VIEW_SHIFT = 2.6;
+
+const followPlayer = (): Vec2 => {
+  const state = useGameStore.getState();
+  const { x, z } = state.player.position;
+  const shift = isCombatShown(state) ? FIGHT_VIEW_SHIFT : 0;
+  return { x: x + shift, z: z + shift };
+};
 
 /** Dev-only handle for inspecting render statistics and game state from the browser console. */
 function exposeDebugHandle(state: RootState): void {

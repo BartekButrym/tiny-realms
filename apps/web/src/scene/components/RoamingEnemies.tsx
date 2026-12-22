@@ -20,6 +20,8 @@ const TURN_SHARPNESS = 7;
 const STEP_UP_SPEED = 3.2;
 /** Cross-fade between standing and walking, in seconds. */
 const FADE_SECONDS = 0.2;
+/** Stepping up to the hero is quicker than a walk; faster than this it only looks frantic. */
+const MAX_WALK_RATE = 2.5;
 /** Slower than this is standing. */
 const STANDING_SPEED = 0.05;
 
@@ -100,7 +102,9 @@ function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: Cha
     const { idle, walk } = model.clips;
     if (idle === walk) return;
     const walkAction = actions[walk];
-    if (walking && walkAction) walkAction.timeScale = speed / model.walkClipSpeed;
+    if (walking && walkAction) {
+      walkAction.timeScale = Math.min(speed / model.walkClipSpeed, MAX_WALK_RATE);
+    }
     const next = walking ? walk : idle;
     if (next === clip.current) return;
     const previous = clip.current;

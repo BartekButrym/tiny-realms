@@ -640,7 +640,7 @@ kbd {
   --tone: #b5523f;
 
   box-sizing: border-box;
-  width: min(520px, 100%);
+  width: min(600px, 100%);
   padding: 12px 16px;
   border: 1px solid #8a7348;
   border-top: 3px solid var(--tone);
@@ -713,6 +713,10 @@ kbd {
   margin: 10px 0;
 }
 
+.combat__sides--duel {
+  grid-template-columns: 1fr 1fr;
+}
+
 .combat__side {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -772,6 +776,7 @@ kbd {
 }
 
 .combatant__attack .combat__choice-detail {
+  grid-column: 1 / -1;
   font-size: 12px;
 }
 
@@ -786,8 +791,14 @@ kbd {
   font-size: 13px;
 }
 
+.combatant__health {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .combatant .hp-bar {
-  flex: none;
+  flex: 1;
 }
 
 .combat__note {
@@ -808,9 +819,8 @@ kbd {
 }
 
 .combat__choice {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 10px;
+  display: flex;
+  gap: 10px;
   align-items: center;
   width: 100%;
   padding: 6px 10px;
@@ -823,7 +833,6 @@ kbd {
 }
 
 .combat__choice-detail {
-  grid-column: 2;
   color: #c9b98f;
   font-size: 13px;
 }

@@ -194,9 +194,10 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | `D` / `→` | move right |
 | `Shift` (held) | sprint |
 | `Space` while walking or running | jump, just for fun: it does not clear obstacles |
-| `E` | talk to or use the nearest object; in a dialogue: next line |
+| `E` | talk to or use the nearest object, attack enemies nearby; in a dialogue: next line |
 | `Space` / `Enter` in a dialogue | next dialogue line |
-| `1`–`9` | choose a reply (or click it) |
+| `1`–`9` | choose a reply, or the enemy to attack (or click it) |
+| `F` | flee from a fight |
 | `M` | open or close the world map |
 | `J` | open or close the quest journal |
 | `C` | open or close the character panel |
@@ -223,9 +224,14 @@ and a ring lights up under the object. The hero stands still during a dialogue.
 - Every roll opens a dice panel with the stake, the modifiers, the total and the verdict.
   `E` / `Space` / `Enter` (or a click) shows the result at once, then moves to the next roll; `Esc`
   skips the remaining rolls (they stay in the event log).
-- The fight has its own panel: both sides with HP and AC, and the actions `1` Attack and `2` Flee,
-  each with its dice. You cannot leave a fight with `Esc`, only by fleeing successfully. After a
-  victory or an escape, `E` ("Continue") returns to the forest; after a defeat, "Start over".
+- Crabs, mushrooms, bats and skulls roam off the paths, in groups of two or three. They attack when you come
+  too close; `E` attacks them first. Beaten ones stay beaten and give 15 XP each.
+- The fight has its own panel: the order of the turns, both sides with HP and AC, and the actions with
+  their dice. `1`–`3` or a click on a card attacks that enemy, `F` flees. You cannot leave a fight with
+  `Esc`. When several enemies attack, their rolls follow one another; `E` hurries them.
+- After a defeat you wake up where you last rested, with half of your health and a fifth of your coins
+  gone; the enemies of that fight are whole again. Rest at the campfire for free, or at the inn of Birchford
+  for 5 coins: it restores all health and sets the place to wake up at.
 - The minimap in the top-right corner shows the world as the camera sees it, the hero as an arrow, and
   the name of the region the hero is in. `M` opens a large map; the hero stands still meanwhile.
 - Regions appear on both maps once you have been there. A banner shows the name on entering, and the
@@ -233,7 +239,7 @@ and a ring lights up under the object. The hero stands still during a dialogue.
 - `J` opens the quest journal: active, available (once the hero has heard of them) and completed quests,
   with their objectives, where to go next and how they were done. A click or `1`–`9` picks the tracked
   quest: the HUD shows its next step and `M` marks its target.
-- Completed quests give experience (XP). Every new level brings an ability point and 2 health. `C` opens the
+- Completed quests and roaming enemies give experience (XP). Every new level brings an ability point and 2 health. `C` opens the
   character panel: what each ability is good for and what a point would change. A click or `1`–`4` spends
   the point for good; not during a fight.
 - The HUD below it shows health, the level with the XP so far, waiting ability points, coins, the inventory, the tracked quest and the latest

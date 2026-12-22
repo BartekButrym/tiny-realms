@@ -12,7 +12,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 10 Swamp, mountains and world map | done |
 | 11 Quest engine and journal | done |
 | 12 Levels | done |
-| 13 Enemies and party-ready combat | not started |
+| 13 Enemies and party-ready combat | done |
 | 14 New quests | not started |
 | 15 Companion | not started |
 | 16 AI Game Master for the new world | not started |
@@ -172,3 +172,26 @@ until then. The panel was tried in a browser by script; its look and the sound h
 - Stage 13: build rest and defeat before the free-roaming enemies. XP for an enemy goes through
   `giveXp` in `applyAction.ts`; in a fight the level then shows after the dice by itself (`shownRules`).
   `GOBLIN_PROFILE` was balanced against a level 1 hero.
+
+## Stage 13 — enemies, party-ready combat, rest and defeat
+
+**Status:** done, 2026-12-22.
+
+**Built:** enemies and encounters as data (`packages/engine/src/enemy`), fights of 1–3 enemies with both
+sides as lists, rest and waking up, save version 4 with a migration, the new combat panel, 6 monster models
+with voices, 13 free-roaming enemies in 5 groups (`game/world/enemies.ts`), the campfire as an object, a bed at
+the inn. Architecture decisions 99–106; numbers, places and win rates in EXPANSION section 10.
+
+**Decisions:** the cyclops has +3 to attack instead of the planned +4: with +4 the finale was won in 74% of
+the fights, below the target. The goblin stays above it (96%), as its numbers must not change.
+
+**Known issues:** only 7 of the 13 enemies can be reached until the bridge opens; try the others with
+`?bridge=open`. In a group of the same kind nothing over their heads says which is "Bat 2"; the hero turns to
+the one attacked. The monster voices were chosen by file name and have not been judged by ear.
+
+**Notes for the next stages:**
+
+- Stage 14: the ghost and the cyclops have numbers, models and voices, but no encounter; quest enemies need an
+  entry in `ENCOUNTERS` with `xp: 0` and a place. `balance.test.ts` already covers both fights.
+- Stage 15: `party` holds only the hero; add Mira's id, her `partyCombatant`, her HP in `setHitPoints`, her
+  options in `combatChoices` and her card in `combatantCards`. The enemies already pick a random target.

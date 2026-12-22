@@ -30,7 +30,7 @@ describe('combatChoices', () => {
       {
         key: '1',
         label: 'Attack the goblin',
-        detail: 'd20 +2 against AC 12 · damage d6 +2',
+        detail: 'd20 +2 · damage d6 +2',
         available: true,
         effect: { type: 'action', action: { type: 'attack', targetId: 'goblin' } },
       },
@@ -70,6 +70,9 @@ describe('combatChoices', () => {
 
   it('offers only to wake up after a defeat', () => {
     expect(effects(goblin, 'defeat')).toEqual(['wake_up']);
+    expect(combatChoices(goblin, 'defeat')[0]?.detail).toBe(
+      'by the campfire, with half of your health',
+    );
   });
 });
 

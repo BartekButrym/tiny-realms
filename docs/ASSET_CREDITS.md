@@ -15,7 +15,7 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 |---|---|---|---|---|
 | Ultimate Animated Character Pack (Nov 2019) | Quaternius | https://quaternius.com/packs/ultimatedanimatedcharacter | CC0 1.0 | `License.txt` in the pack |
 | Ultimate Modular Ruins Pack (Aug 2021) | Quaternius | https://quaternius.com (Ultimate Modular Ruins) | CC0 1.0 | `License.txt` in the pack |
-| Cute Animated Monsters | Quaternius | https://quaternius.com/packs/cutemonsters | CC0 1.0 | currently unused (goblin alternative: GreenDemon) |
+| Cute Animated Monsters | Quaternius | https://quaternius.com/packs/cutemonsters | CC0 1.0 | the free-roaming enemies |
 | Ultimate Stylized Nature Pack | Quaternius | https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr | CC0 1.0 | no license file |
 | Fantasy Props MegaKit | Quaternius | https://quaternius.com/packs/fantasypropsmegakit | CC0 1.0 (free version) | 94 models |
 | Low Poly Fantasy Village Props | Forja3D (AI-generated models) | https://forja3d.app | CC0 1.0 | license in `README.txt`; attribution appreciated |
@@ -45,6 +45,7 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `models/characters/innkeeper-chef.glb` | `glTF/Chef_Female.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/characters/blacksmith-viking.glb` | `glTF/Viking_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/characters/fisherman-pirate.glb` | `glTF/Pirate_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
+| `models/monsters/{crab, mushroom, ghost, skull, bat, cyclops}.glb` | `glTF/{Crab, Mushroom, Ghost, Skull, Bat, Cyclops}.gltf` (converted with `npx @gltf-transform/cli copy`, all clips; ghost and cyclops wait for stage 14) | Cute Animated Monsters | CC0 — ✔ _in the game_ |
 | `models/ruins/*.glb` (12 files, kebab-case names) | `OBJ/{Wall, Wall_Half, Wall_Broken, Wall_Overgrown, Wall_ArchRound_Overgrown_Broken, Column_Round, Column_Round_Short, Floor_Standard, Bricks, Pot1_Broken, Statue_Fox, Skull}.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
 | `models/ruins/{column-square, candles}.glb` | `OBJ/{Column_Square, Candles_1}.obj` (OBJ → GLB, see 2.4) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
 | `models/mine/mine-cart.glb` | `OBJ/Cart.obj` (OBJ → GLB, see 2.4) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
@@ -98,6 +99,12 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `audio/combat/draw.ogg` | `drawKnife1.ogg` | Kenney RPG Audio | CC0 — ✔ _in the game_ |
 | `audio/combat/miss.ogg` | `cloth1.ogg` | Kenney RPG Audio | CC0 — ✔ _in the game_ |
 | `audio/combat/goblin-{hurt, die, attack}.ogg` | `creature_hurt_01`, `creature_die_01`, `creature_monster_01` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
+| `audio/combat/crab-{attack, hurt, die}.ogg` | `creature_misc_02`, `creature_misc_01`, `creature_misc_07` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
+| `audio/combat/mushroom-{attack, hurt, die}.ogg` | `creature_slime_03`, `creature_slime_01`, `creature_slime_02` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
+| `audio/combat/bat-{attack, hurt, die}.ogg` | `creature_misc_08`, `creature_misc_05`, `creature_misc_06` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
+| `audio/combat/skull-{attack, hurt, die}.ogg` | `creature_monster_02`, `creature_misc_04`, `creature_monster_03` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
+| `audio/combat/ghost-{attack, hurt, die}.ogg` | `creature_monster_04`, `creature_misc_03`, `spell_02` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
+| `audio/combat/cyclops-{attack, hurt, die}.ogg` | `creature_roar_01`, `creature_hurt_02`, `creature_roar_03` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
 | `audio/dice/{roll, land}.ogg` | `item_wood_02`, `item_stone_02` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
 | `audio/dice/{success, fail}.ogg` | `confirmation_001`, `error_003` | Kenney Interface Sounds | CC0 — ✔ _in the game_ |
 | `audio/world/footstep-00..09.ogg` | `footstep00–09.ogg` | Kenney RPG Audio | CC0 — ✔ _in the game_ |

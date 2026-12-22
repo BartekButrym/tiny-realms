@@ -4,12 +4,14 @@ import {
   PLAYER_MOVEMENT,
   createActorMovement,
   enemyState,
+  findNearestInteractable,
   isEnemyStanding,
   isPositionFree,
   rngForRolls,
   type ScriptedRoll,
   type Vec2,
 } from '@tiny-realms/engine';
+import { WORLD_INTERACTABLES } from '../game/interactables';
 import { FIGHT_DISTANCE, roamingPosition } from '../game/world/enemies';
 import { REST_SPOTS } from '../game/world/restSpots';
 import { WORLD_COLLISION_MAP } from '../game/world/worldMap';
@@ -153,7 +155,13 @@ describe('fights with free-roaming enemies', () => {
 });
 
 describe('REST_SPOTS', () => {
-  it.each(Object.entries(REST_SPOTS))('%s is free ground, away from any trouble', (_, spot) => {
+  it('has the next rest at hand by the fire and at the inn', () => {
+    const nearest = (p: Vec2) => findNearestInteractable(p, WORLD_INTERACTABLES)?.id;
+    expect(nearest(REST_SPOTS.camp.position)).toBe('campfire');
+    expect(nearest(REST_SPOTS.inn.position)).toBe('innkeeper');
+  });
+
+  it.each(Object.entries(REST_SPOTS))('%s is free ground, so the hero can walk off', (_, spot) => {
     const { radius } = PLAYER_MOVEMENT;
     expect(isPositionFree(spot.position, radius, WORLD_COLLISION_MAP)).toBe(true);
   });

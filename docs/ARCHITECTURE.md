@@ -80,8 +80,7 @@ on the fly, so there is no separate package build step.
     `nearbyInteractableId`, so the HUD rarely re-renders. On `E` the object is found again from the
     current position, not from the remembered prompt.
 14. **Interactive objects block movement.** Their collision circles (`interactableObstacles`) are
-    part of `FOREST_COLLISION_MAP`. For now they are static. Once the goblin can die or leave
-    (Stage 4), object collisions will have to be computed from the game state.
+    part of the world's collision map. The goblin's follows the game state (decision 38).
 15. **Static dialogues in the future GM format.** Dialogue scripts
     (`apps/web/src/game/dialogue/scripts.ts`) are lists of `{ speaker, text }` lines, where
     `speaker` is `ranger` | `goblin` | `narrator`, as in the GM response contract (GDD 5.4). The
@@ -125,10 +124,10 @@ on the fly, so there is no separate package build step.
 23. **Events describe, they do not change.** A `GameEvent` (roll, attack, quest change, loot,
     healing…) carries the full roll results: the natural roll, modifiers, total and target. The UI
     animates dice from events, and the GM narrates them. The state is never rebuilt from events.
-24. **HP has one source.** Combat keeps no copy of HP. `GameState.combat` holds only the round
-    number, and the combatants (`playerCombatant`, `goblinCombatant`) are computed from the state
-    before every round. The game over has no flag of its own: it happens when the player has 0 HP
-    (`isGameOver`).
+24. **HP has one source.** Combat keeps no copy of HP. `GameState.combat` holds the round, the turn and
+    the ids of both sides; the combatants (`playerCombatant`, `enemyCombatant`) are computed from the state
+    before every turn. A defeat has no flag of its own: the hero has fallen at 0 HP (`isHeroFallen`,
+    decision 102).
 25. **Quest and goblin rules** (balance in `game/config.ts`):
     - persuasion: CHA vs DC 12. Success: the amulet, the goblin becomes `friendly`. Failure: the
       goblin becomes `hostile` and can no longer be persuaded. A natural 1: the goblin also attacks;
@@ -136,9 +135,9 @@ on the fly, so there is no separate package build step.
     - combat: the player starts the round with an attack (d20 + STR vs AC 12, damage d6 + STR) or an
       escape (DEX vs DC 10), then the goblin strikes back (d20 + 3 vs the player's AC, damage d6).
       The goblin has 9 HP. Victory: the goblin dies and the amulet goes to the player's inventory.
-      Escape: the goblin keeps its wounds and its hostility. Defeat: game over. A simulation of
+      Escape: the goblin keeps its wounds and its hostility. Defeat: decision 102. A simulation of
       10,000 fights: the hero wins about 96%, in 3.7 rounds on average;
-    - in combat the only actions are attack and flee;
+    - in combat the only actions are attack and flee; other enemies: decisions 99–101;
     - quest (`quest/definitions/lostAmulet.ts`, decisions 84–87): an amulet taken before talking to
       the ranger makes the quest `ready_to_turn_in` as soon as it is accepted. Turning it in takes the
       amulet and pays 10 coins. The goblin does not have to die;
@@ -243,20 +242,20 @@ on the fly, so there is no separate package build step.
 42. **Combat mode in the store.** The combat panel (`ui/CombatPanel.tsx`) is shown when
     `rules.combat` is not null or when `combatResult` shows the result of a finished fight
     (`isCombatShown`). `game/combat/combatView.ts` builds both sides' cards (HP, AC) from
-    `GameState`, and options with their dice: "Attack — d20 +2 against AC 12 · damage d6 +2",
+    `GameState`, and options with their dice: "Attack the goblin — d20 +2 · damage d6 +2",
     "Flee — Dexterity, DC 10". An option is always an engine action. `combatNote` is the text of what
     the last step led to; the rolls themselves are shown by the dice panel.
 43. **You cannot just walk out of a fight.** In combat mode the keys work as in a dialogue (`1`–`9`,
     `E`, `Esc`), but `Esc` and `E` close nothing while the fight is on, and the hero stands still.
-    After a victory or an escape, "Continue" (also `E`/`Esc`) returns to the forest. After a defeat
-    the only option is "Start over". The `E` prompt and the interaction ring are hidden then.
+    After a victory or an escape, "Continue" (also `E`/`Esc`) returns to the forest, after a defeat
+    "Wake up". The `E` prompt and the interaction ring are hidden then.
 44. **Short animations from what the player has already seen** (GDD 4.3).
     `game/combat/combatCues.ts` decides: when the dice panel reveals an attack roll, the attacker
     strikes (the hero `SwordSlash`, the goblin `Punch`), and a hit target plays `RecieveHit` a
     moment later. When the dice panel closes, the side at 0 HP plays `Death` and stays on the
     ground, and the hero plays `Victory` after a win. `scene/components/useCombatAnimations.ts` only
     plays clips in the mixer (`LoopOnce`, back to idle/walk); moving interrupts the celebration.
-    A restart puts both characters back on their feet. The clips are in the Quaternius pack, so no
+    A restart or a wake-up puts them back on their feet. The clips are in the Quaternius pack, so no
     new assets are needed; the names are in `characterModels.ts` (`combatClips`).
 
 ## AI Game Master in the dialogues
@@ -325,15 +324,14 @@ on the fly, so there is no separate package build step.
     is closed. On a screen the hero stands still and the keys work as in a dialogue (E, digits,
     Esc). The summary is computed from the engine state (`game/screens/screens.ts`): how the amulet
     was won back is the approach the quest recorded (until stage 11: the goblin's fate). "Stay in the forest" hides the summary for good,
-    and "New adventure" and the restart after a defeat go straight back to the forest, without the
-    title screen.
+    and "New adventure" goes straight back to the forest, without the title screen.
 58. **Saves in localStorage (`tiny-realms.save`).** Only the changing parts of the rules state, the
     hero's position and whether the summary was closed are saved. Starting stats, max HP and loot tables
     always come from the engine (levels: decision 95). Reading goes through Zod and the engine limits (HP, item
     quantities, quests, save version). Older versions are migrated first (decision 89). A bad save is skipped and the game starts fresh. A dialogue or a roll
     in progress is not saved. The `useGamePersistence` hook only listens to the store: it saves
     after every rules change, at the start and when the summary closes, and when the tab is hidden
-    (the current position). A fallen hero deletes the save, so a reload does not undo the defeat.
+    (the current position). A defeat is saved too, so a reload does not undo it (decision 102).
     The title screen offers "Continue" only after a fresh page load.
 
 ## Integration tests (GDD 14)
@@ -466,7 +464,7 @@ on the fly, so there is no separate package build step.
 84. **Quests are data.** `quest/definitions` holds one typed `QuestDefinition` per quest: giver,
     prerequisites, ordered objectives, approaches with their check, requirements and effects, rewards and
     world flags. Effects and requirements are closed unions that `applyAction` and `availability` carry out;
-    until stage 13 they name the goblin, as the state does. `applyAction`, `actionRejection` and
+    since stage 13 they name an enemy or an encounter by id. `applyAction`, `actionRejection` and
     `createInitialGameState` take the catalog as an optional last argument, only so that tests can bring
     small quests of their own (`quest/testQuests.ts`). An unknown quest or approach throws.
 85. **Quest state.** `GameState.quests[id]` has the status (`locked → available → active →
@@ -520,6 +518,33 @@ on the fly, so there is no separate package build step.
     plus buttons use `aria-disabled` instead of `disabled`, so the focus is not lost with the last point.
 98. **The HUD and the panel read `shownRules`**, so a level is never seen before the dice that brought it.
     The hint about waiting points is a button and a live region; there is no separate level-up banner.
+
+## Enemies and party combat (expansion, stage 13)
+
+99. **Enemies are data in the engine, looks are data in the web app.** `ENEMY_PROFILES` (`game/config.ts`)
+    has the numbers and the behaviour per kind, `ENCOUNTERS` (`enemy/definitions.ts`) who fights together.
+    `GameState.enemies[id]` holds HP, disposition and items; dead means 0 HP. Models, voices, names and
+    routes are web records keyed by the engine's `EnemyKind`, so a new kind does not compile without them.
+100. **Both sides are lists.** `resolveCombatTurn` resolves the turn of one party member and, after the last
+    one, the turns of all standing enemies. Stage 15 adds an id to `party` and a case to `partyCombatant`. An
+    enemy uses the RNG for its target only when it has a choice, so a duel uses the same dice as before:
+    `combat/duels.test.ts` replays 24 fights recorded from the old code.
+101. **What is won is given at the end.** XP, items and the quest approach come with `combat_ended`, for everybody
+    beaten by then. A lost fight gives nothing and restores its enemies, so no XP can be had twice.
+102. **A defeat is a state, the wake-up an action.** The lost fight stays in `combat` until `wake_up`, so the
+    player sees the fall. Everything but `wake_up` is refused meanwhile. Loading such a save wakes the hero at
+    once. The rules know only `camp` and `inn`; where they are is in `world/restSpots.ts`.
+103. **Free-roaming enemies follow a clock.** Their position is a pure function of the route and `worldClock`,
+    the seconds spent walking about (`passTime`). So nothing about them is saved, and they stand while a panel is
+    open. The store checks who noticed the hero and dispatches `start_combat` with `ambush`. In a fight they
+    move to `stances` around the hero, only for the eye. They do not block the way.
+104. **Panel and dice.** Enemies keep their number key when another one falls; `F` flees (`chooseInCombat`). With
+    several enemies attacking, their rolls follow one another by themselves (`movesOn`); the last one waits. In
+    a fight the camera moves a little, so the panel does not cover the enemies.
+105. **Save version 4** has the enemies by id, the whole fight and `restPlace`. An unknown enemy or an
+    impossible fight refuses the save; an enemy the save does not know starts unhurt.
+106. **Monster materials.** The pack is unlit; `prepareModel` makes it lit like everything else, with a little
+    light of its own, as dark monsters got lost in the fog.
 
 ## Tools
 

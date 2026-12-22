@@ -22,17 +22,19 @@ function Combatant({ card, children }: { card: CombatantCard; children?: ReactNo
           AC {card.armorClass}
         </span>
       </div>
-      <div
-        className="hp-bar"
-        role="meter"
-        aria-label={`Hit points: ${card.name}`}
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={current}
-      >
-        <div className="hp-bar__fill" style={{ width: `${percent}%` }} />
+      <div className="combatant__health">
+        <div
+          className="hp-bar"
+          role="meter"
+          aria-label={`Hit points: ${card.name}`}
+          aria-valuemin={0}
+          aria-valuemax={max}
+          aria-valuenow={current}
+        >
+          <div className="hp-bar__fill" style={{ width: `${percent}%` }} />
+        </div>
+        <span className="combatant__hp">{current === 0 ? 'Down' : `${current}/${max} HP`}</span>
       </div>
-      <span className="combatant__hp">{current === 0 ? 'Down' : `${current}/${max} HP`}</span>
       {children}
     </li>
   );
@@ -109,7 +111,7 @@ export function CombatPanel() {
         <span className="combat__round">Round {fight.round}</span>
       </header>
       {!result && <TurnOrder order={turnOrder(rules, fight)} />}
-      <div className="combat__sides">
+      <div className={`combat__sides${cards.enemies.length === 1 ? ' combat__sides--duel' : ''}`}>
         <ul className="combat__side" aria-label="Your side">
           {cards.party.map((card) => (
             <Combatant key={card.id} card={card} />

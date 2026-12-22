@@ -203,16 +203,32 @@ Coins are a proposal, to be tuned in stage 17.
 | Enemy | Used in | HP | AC | Attack | Damage |
 |---|---|---|---|---|---|
 | Goblin | `lost_amulet` | 9 | 12 | d20 + 3 | d6 |
-| Crab | `crab_trouble` | to be set in stage 13 | | | |
-| Poisonous mushroom | `lost_healer` | to be set in stage 13 | | | |
-| Ghost | `fen_lights` | to be set in stage 13 | | | |
-| Skull | `silent_mine` | to be set in stage 13 | | | |
-| Cyclops | `silent_mine` | to be set in stage 13 | | | |
+| Crab | `crab_trouble`, free-roaming | 7 | 13 | d20 + 2 | d6 |
+| Poisonous mushroom | `lost_healer`, free-roaming | 9 | 11 | d20 + 3 | d6 |
+| Bat | free-roaming | 4 | 13 | d20 + 3 | d6 − 1 |
+| Skull | `silent_mine`, free-roaming | 6 | 12 | d20 + 3 | d6 |
+| Ghost | `fen_lights` | 20 | 13 | d20 + 4 | d6 + 1 |
+| Cyclops | `silent_mine` | 12 | 11 | d20 + 3 | d6 + 1 |
 
-- Stage 13 proposes the missing numbers for approval, backed by a simulation of many fights as in
-  ARCHITECTURE decision 25, and adds them here.
-- Free-roaming enemies never respawn. Stage 13 also proposes their kinds and places.
-- The Cute Animated Monsters pack has Crab, Mushroom, Ghost, Skull and Cyclops as glTF.
+Win rates in 10,000 simulated fights per group (`combat/balance.test.ts`), at full HP, against the weakest
+enemy first. The fighter has all points in Strength and Dexterity, the talker all in Charisma. The target
+for the fighter is 75–95%; the goblin keeps its old numbers and stays above it.
+
+| Group | Where | Hero's level | Fighter | Talker |
+|---|---|---|---|---|
+| goblin | the ruins | 1 | 96% | – |
+| 2 crabs | the woods by Mirror Lake | 2 | 82% | 72% |
+| 2 poisonous mushrooms | Gloomfen, among the pools | 3 | 87% | 70% |
+| 3 bats | Gloomfen, behind the graveyard | 3 | 87% | 70% |
+| skull and 2 bats | the woods before the canyon of Greyridge | 4 | 89% | 64% |
+| 2 skulls and a bat | the side chamber of the mine | 4 | 86% | 56% |
+| ghost | stage 14 | 3 | 82% | 63% |
+| cyclops and 2 skulls | stage 14 | 5 | 77% | 33% |
+
+- The 13 free-roaming enemies never respawn and give 195 XP in all.
+- They attack a hero who comes closer than about 2.5 units. After an escape or a wake-up nobody does for
+  5 seconds.
+- XP comes when the fight ends, for everybody beaten in it, also after an escape. A lost fight gives none.
 
 ## 11. Party combat
 
