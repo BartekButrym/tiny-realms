@@ -8,7 +8,7 @@ import {
 } from './movement';
 import type { CollisionMap, MovementConfig, Vec2 } from './types';
 
-const CONFIG: MovementConfig = { speed: 2, radius: 0.3 };
+const CONFIG: MovementConfig = { speed: 2, sprintFactor: 1.6, radius: 0.3 };
 const OPEN_MAP: CollisionMap = {
   bounds: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 },
   obstacles: [],

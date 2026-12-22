@@ -13,6 +13,8 @@ export {
   isPositionFree,
   stepMovement,
 } from './movement/movement';
+export { createCollisionMap } from './movement/grid';
+export { distanceToObstacle } from './movement/obstacles';
 export * from './interaction/types';
 export { findNearestInteractable, interactableObstacles } from './interaction/interaction';
 

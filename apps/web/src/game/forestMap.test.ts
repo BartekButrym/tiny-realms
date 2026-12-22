@@ -39,7 +39,7 @@ describe('Forgotten Forest collision map', () => {
       (r) => Math.max(Math.abs(r.x), Math.abs(r.z)) < 12,
     );
     for (const rock of insideRocks) {
-      expect(obstacles.some((o) => o.x === rock.x && o.z === rock.z)).toBe(true);
+      expect(obstacles.some((o) => 'x' in o && o.x === rock.x && o.z === rock.z)).toBe(true);
     }
   });
 

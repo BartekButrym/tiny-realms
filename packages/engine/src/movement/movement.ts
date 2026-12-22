@@ -1,10 +1,13 @@
+import { nearbyObstacles } from './grid';
+import { distanceToObstacle, pushOut } from './obstacles';
 import type { ActorMovement, Bounds, CollisionMap, MovementConfig, Vec2 } from './types';
 
 /** Longest frame step simulated at once; longer frames (tab switch, hitch) are cut short. */
 export const MAX_STEP_SECONDS = 0.1;
 /**
- * Longest distance travelled in one collision sub-step. It must stay below the smallest
- * obstacle radius plus the actor radius so an actor can never tunnel through an obstacle.
+ * Longest distance travelled in one collision sub-step. It must stay below the actor
+ * radius plus half the thickness of the thinnest obstacle, so an actor can never tunnel through
+ * one, whatever its speed.
  */
 const MAX_SUBSTEP_DISTANCE = 0.1;
 const MAX_RESOLVE_ITERATIONS = 4;
@@ -13,7 +16,7 @@ const MIN_PROGRESS_RATIO = 0.25;
 const EPSILON = 1e-9;
 
 export function createActorMovement(position: Vec2, facing = 0): ActorMovement {
-  return { position, facing, moving: false };
+  return { position, facing, moving: false, sprinting: false };
 }
 
 /** Heading (rotation around the vertical axis) for a direction; 0 faces +Z. */
@@ -39,39 +42,54 @@ export function isPositionFree(position: Vec2, radius: number, map: CollisionMap
   ) {
     return false;
   }
-  for (const obstacle of map.obstacles) {
-    const minDistance = obstacle.radius + radius;
-    const dx = position.x - obstacle.x;
-    const dz = position.z - obstacle.z;
-    if (dx * dx + dz * dz < minDistance * minDistance - EPSILON) return false;
+  const nearby = nearbyObstacles(map, position.x, position.z, radius);
+  const count = (nearby ?? map.obstacles).length;
+  for (let i = 0; i < count; i += 1) {
+    const obstacle = map.obstacles[nearby ? (nearby[i] ?? -1) : i];
+    if (obstacle && distanceToObstacle(obstacle, position.x, position.z) < radius - EPSILON) {
+      return false;
+    }
   }
   return true;
+}
+
+/** Position in `nearby` (null: all obstacles) of the first obstacle after `index`. */
+function firstAfter(nearby: readonly number[] | null, index: number): number {
+  if (!nearby) return index + 1;
+  const at = nearby.findIndex((candidate) => candidate > index);
+  return at < 0 ? nearby.length : at;
 }
 
 /**
  * Pushes a circle out of every obstacle it overlaps, then keeps it inside the bounds.
  * Pushing out along the contact normal makes actors slide along obstacles instead of
  * stopping dead. Returns null if no free position was found (e.g. a gap that is too narrow).
+ *
+ * The order of the pushes affects the result, so with a grid the obstacles are still visited
+ * in list order, and a push into another cell continues there from the same place: the outcome
+ * is exactly that of checking the whole list.
  */
 function resolveCollisions(p: Vec2, radius: number, map: CollisionMap): Vec2 | null {
   let x = p.x;
   let z = p.z;
   for (let iteration = 0; iteration < MAX_RESOLVE_ITERATIONS; iteration += 1) {
     let overlapped = false;
-    for (const obstacle of map.obstacles) {
-      const minDistance = obstacle.radius + radius;
-      const dx = x - obstacle.x;
-      const dz = z - obstacle.z;
-      if (Math.abs(dx) >= minDistance || Math.abs(dz) >= minDistance) continue;
-      const distanceSq = dx * dx + dz * dz;
-      if (distanceSq >= minDistance * minDistance) continue;
+    let nearby = nearbyObstacles(map, x, z, radius);
+    let at = 0;
+    while (at < (nearby ?? map.obstacles).length) {
+      const index = nearby ? (nearby[at] ?? -1) : at;
+      at += 1;
+      const obstacle = map.obstacles[index];
+      const pushed = obstacle ? pushOut(obstacle, x, z, radius) : null;
+      if (!pushed) continue;
       overlapped = true;
-      const distance = Math.sqrt(distanceSq);
-      // Exactly on the centre: any direction works, pick one deterministically.
-      const nx = distance > EPSILON ? dx / distance : 1;
-      const nz = distance > EPSILON ? dz / distance : 0;
-      x = obstacle.x + nx * minDistance;
-      z = obstacle.z + nz * minDistance;
+      x = pushed.x;
+      z = pushed.z;
+      const next = nearbyObstacles(map, x, z, radius);
+      if (next !== nearby) {
+        nearby = next;
+        at = firstAfter(nearby, index);
+      }
     }
     const clamped = clampToBounds({ x, z }, map.bounds, radius);
     x = clamped.x;
@@ -88,6 +106,7 @@ function resolveCollisions(p: Vec2, radius: number, map: CollisionMap): Vec2 | n
  * @param direction desired movement direction in world space; its length is ignored
  *   (zero means "stand still").
  * @param deltaSeconds frame time; clamped to `MAX_STEP_SECONDS`.
+ * @param sprint whether the actor runs at `config.sprintFactor` times its walking speed.
  */
 export function stepMovement(
   actor: ActorMovement,
@@ -95,16 +114,17 @@ export function stepMovement(
   deltaSeconds: number,
   map: CollisionMap,
   config: MovementConfig,
+  sprint = false,
 ): ActorMovement {
   const length = Math.hypot(direction.x, direction.z);
   const dt = Math.min(MAX_STEP_SECONDS, Math.max(0, deltaSeconds));
   if (length < EPSILON || dt === 0) {
-    return actor.moving ? { ...actor, moving: false } : actor;
+    return actor.moving ? { ...actor, moving: false, sprinting: false } : actor;
   }
 
   const dirX = direction.x / length;
   const dirZ = direction.z / length;
-  const distance = config.speed * dt;
+  const distance = config.speed * (sprint ? config.sprintFactor : 1) * dt;
   const substeps = Math.max(1, Math.ceil(distance / MAX_SUBSTEP_DISTANCE));
   const stepLength = distance / substeps;
 
@@ -117,9 +137,11 @@ export function stepMovement(
   }
 
   const travelled = Math.hypot(position.x - actor.position.x, position.z - actor.position.z);
+  const moving = travelled >= distance * MIN_PROGRESS_RATIO;
   return {
     position,
     facing: facingFromDirection({ x: dirX, z: dirZ }),
-    moving: travelled >= distance * MIN_PROGRESS_RATIO,
+    moving,
+    sprinting: moving && sprint,
   };
 }
