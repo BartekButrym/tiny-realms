@@ -16,6 +16,7 @@ import {
   INNKEEPER_MODEL,
   type CharacterModel,
 } from './assets/characterModels';
+import { enemyModelsOf } from './assets/enemyModels';
 import { PLACE_MODELS } from './assets/placeModels';
 import { FallenTrunk } from './components/FallenTrunk';
 import { FlickeringLight } from './components/FlickeringLight';
@@ -24,6 +25,7 @@ import { MineRails } from './components/MineRails';
 import { Npc } from './components/Npc';
 import { Pier } from './components/Pier';
 import { PlaceProps } from './components/PlaceProps';
+import { RoamingEnemies } from './components/RoamingEnemies';
 import { Reeds } from './components/Reeds';
 import { ShowWhenReady } from './components/ShowWhenReady';
 import { usePlaceNear } from './components/usePlaceNear';
@@ -69,7 +71,9 @@ function Place({
 }
 
 const VILLAGE_CHARACTERS = [ELDER_MODEL, INNKEEPER_MODEL, BLACKSMITH_MODEL];
-const LAKE_CHARACTERS = [FISHERMAN_MODEL];
+const LAKE_CHARACTERS = [FISHERMAN_MODEL, ...enemyModelsOf('mirror_lake')];
+const FEN_CHARACTERS = enemyModelsOf('gloomfen');
+const RIDGE_CHARACTERS = enemyModelsOf('greyridge');
 
 /** Every place of the expansion; where things stand comes from game/world. */
 export function Places() {
@@ -85,11 +89,13 @@ export function Places() {
         <Pier />
         <Reeds reeds={REEDS} />
         <Npc model={FISHERMAN_MODEL} object={getInteractable('fisherman')} />
+        <RoamingEnemies place="mirror_lake" />
       </Place>
-      <Place id="gloomfen" placements={GLOOMFEN_PLACEMENTS}>
+      <Place id="gloomfen" placements={GLOOMFEN_PLACEMENTS} characters={FEN_CHARACTERS}>
         <Gravestones />
         <FallenTrunk />
         <Reeds reeds={FEN_REEDS} tint="#c9a878" />
+        <RoamingEnemies place="gloomfen" />
       </Place>
       {/* The lights are outside their places: one that is added later makes every shader compile again. */}
       <FlickeringLight
@@ -99,8 +105,9 @@ export function Places() {
         intensity={13}
         distance={8}
       />
-      <Place id="greyridge" placements={GREYRIDGE_PLACEMENTS}>
+      <Place id="greyridge" placements={GREYRIDGE_PLACEMENTS} characters={RIDGE_CHARACTERS}>
         <MineRails />
+        <RoamingEnemies place="greyridge" />
       </Place>
       <FlickeringLight at={ARENA_LIGHT} height={2.4} color="#ff9d4d" intensity={34} distance={13} />
       <Place id="bridge" placements={BRIDGE_PLACEMENTS[bridge]} />

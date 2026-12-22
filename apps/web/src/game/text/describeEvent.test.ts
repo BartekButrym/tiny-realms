@@ -43,13 +43,51 @@ describe('describeEvent', () => {
       attack: {
         attackerId: 'goblin',
         targetId: 'player',
-        roll: resolveD20(5, [{ source: 'goblin_attack', value: 3 }], 12),
+        roll: resolveD20(5, [{ source: 'attack_bonus', value: 3 }], 12),
         outcome: 'miss',
         damage: null,
         targetHp: { current: 20, max: 20 },
       },
     };
     expect(describeEvent(event)).toBe('The goblin attacks: d20 5 +3 = 8 against AC 12 — miss.');
+  });
+
+  it('tells who attacks, falls and is left', () => {
+    expect(
+      describeEvents([
+        {
+          type: 'combat_started',
+          reason: 'ambush',
+          enemies: ['ridge_skull', 'ridge_bat_1', 'ridge_bat_2'],
+        },
+        { type: 'enemy_fallen', enemyId: 'ridge_bat_2' },
+        { type: 'enemy_fallen', enemyId: 'ridge_skull' },
+        { type: 'combat_ended', outcome: 'victory', enemies: ['a', 'b'], defeated: ['a', 'b'] },
+        // One enemy: its fall has said it all.
+        { type: 'combat_ended', outcome: 'victory', enemies: ['a'], defeated: ['a'] },
+      ]),
+    ).toEqual([
+      'A skull and 2 bats attack you!',
+      'Bat 2 falls, defeated.',
+      'The skull falls, defeated.',
+      'The fight is won.',
+    ]);
+  });
+
+  it('tells of a rest and of waking up after a defeat', () => {
+    expect(
+      describeEvents([
+        { type: 'coins_removed', amount: 5 },
+        { type: 'rested', place: 'inn', hp: { current: 20, max: 20 } },
+        { type: 'coins_removed', amount: 1 },
+        { type: 'woke_up', place: 'camp', hp: { current: 10, max: 20 } },
+      ]),
+    ).toEqual([
+      'You lose 5 coins.',
+      'You rest at the inn. Health: 20/20.',
+      'You lose 1 coin.',
+      'You wake up by the campfire, sore but alive. Health: 10/20.',
+    ]);
   });
 
   it('describes loot, coins, quest progress and refusals', () => {

@@ -1,13 +1,9 @@
 import { useEffect } from 'react';
-import { clearSave, shouldKeepSave, toSavedGame, writeSave } from '../game/save/saveGame';
+import { toSavedGame, writeSave } from '../game/save/saveGame';
 import { useGameStore, type GameStoreState } from './gameStore';
 
 function save(state: GameStoreState): void {
   if (!state.started) return;
-  if (!shouldKeepSave(state.rules)) {
-    clearSave();
-    return;
-  }
   const { position, facing } = state.player;
   writeSave(
     toSavedGame(

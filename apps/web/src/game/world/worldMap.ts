@@ -1,5 +1,6 @@
 import {
   createCollisionMap,
+  isEnemyStanding,
   interactableObstacles,
   type CollisionMap,
   type GameState,
@@ -53,12 +54,12 @@ const collisionMaps = new Map([['broken goblin', WORLD_COLLISION_MAP]]);
  * be talked to and stops blocking the way.
  */
 export function activeInteractables(state: GameState): readonly WorldInteractable[] {
-  return state.goblin.alive ? WORLD_INTERACTABLES : WITHOUT_GOBLIN;
+  return isEnemyStanding(state, 'goblin') ? WORLD_INTERACTABLES : WITHOUT_GOBLIN;
 }
 
 /** The collision map for the current game state and bridge; always the same object for the same. */
 export function collisionMapFor(state: GameState, bridge: BridgeState): CollisionMap {
-  const key = state.goblin.alive ? `${bridge} goblin` : bridge;
+  const key = isEnemyStanding(state, 'goblin') ? `${bridge} goblin` : bridge;
   let map = collisionMaps.get(key);
   if (!map) {
     map = createWorldCollisionMap(bridge, activeInteractables(state));

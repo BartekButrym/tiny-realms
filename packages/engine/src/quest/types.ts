@@ -1,4 +1,5 @@
-import type { CombatStartReason, GoblinDisposition } from '../game/types';
+import type { EncounterId, EnemyDisposition, EnemyId } from '../enemy/types';
+import type { CombatStartReason } from '../game/types';
 import type { ItemId } from '../inventory/items';
 import type { Ability } from '../stats/stats';
 
@@ -25,24 +26,36 @@ export type QuestObjective = { readonly id: string } & (
     { readonly type: 'have_item'; readonly itemId: ItemId; readonly quantity: number }
   | { readonly type: 'reach_place'; readonly placeId: string }
   | { readonly type: 'talk_to'; readonly characterId: string }
-  | { readonly type: 'defeat'; readonly enemyId: string; readonly quantity: number }
+  | { readonly type: 'defeat'; readonly enemyId: EnemyId; readonly quantity: number }
   | { readonly type: 'flag'; readonly flag: WorldFlag }
 );
 
 /** The ability check an action is resolved by, as the UI and the Game Master show it. */
 export type ActionCheck = { readonly ability: Ability; readonly difficultyClass: number };
 
-/**
- * What has to be true to try an approach. Until stage 13 the goblin is the only enemy, so it is
- * named here as it is in the game state.
- */
-export type ApproachRequirement = 'goblin_holds_amulet' | 'goblin_not_hostile';
+/** What has to be true to try an approach. */
+export type ApproachRequirement =
+  | {
+      readonly type: 'enemy_holds_item';
+      readonly enemyId: EnemyId;
+      readonly itemId: ItemId;
+    }
+  | { readonly type: 'enemy_not_hostile'; readonly enemyId: EnemyId };
 
 /** What an approach changes. The reducer applies the effects in order. */
 export type ApproachEffect =
-  | { readonly type: 'goblin_disposition'; readonly to: GoblinDisposition }
-  | { readonly type: 'goblin_loses_amulet' }
-  | { readonly type: 'start_combat'; readonly reason: CombatStartReason }
+  | {
+      readonly type: 'enemy_disposition';
+      readonly enemyId: EnemyId;
+      readonly to: EnemyDisposition;
+    }
+  /** The item goes from the enemy to the hero. */
+  | { readonly type: 'take_from_enemy'; readonly enemyId: EnemyId; readonly itemId: ItemId }
+  | {
+      readonly type: 'start_combat';
+      readonly encounterId: EncounterId;
+      readonly reason: CombatStartReason;
+    }
   | { readonly type: 'set_flag'; readonly flag: WorldFlag };
 
 /** A way to get a quest done by one ability check. */
@@ -60,7 +73,7 @@ export type CheckApproach = {
 export type CombatApproach = {
   readonly id: string;
   readonly type: 'combat';
-  readonly enemyId: string;
+  readonly enemyId: EnemyId;
 };
 
 export type QuestApproach = CheckApproach | CombatApproach;

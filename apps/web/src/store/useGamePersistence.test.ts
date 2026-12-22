@@ -7,9 +7,11 @@ import {
   isPositionFree,
 } from '@tiny-realms/engine';
 import { START_REGIONS } from '../game/world/discovery';
+import { REST_SPOTS } from '../game/world/restSpots';
 import { getRegion } from '../game/world/regions';
 import { WORLD_COLLISION_MAP } from '../game/world/worldMap';
 import { SAVE_KEY, readSave, toSavedGame, writeSave, fromSavedGame } from '../game/save/saveGame';
+import { fightWith } from '../test/enemies';
 import { screenShown, useGameStore } from './gameStore';
 import { useGamePersistence } from './useGamePersistence';
 
@@ -50,15 +52,17 @@ describe('saving the adventure', () => {
     expect(readSave()).not.toBeNull();
   });
 
-  it('drops the save when the hero falls', () => {
-    writeSave(toSavedGame(looted, { x: 0, z: 0, facing: 0 }, false, START_REGIONS, 'lost_amulet'));
+  it('keeps a defeat: after a reload the hero wakes up, and is no better off', () => {
     renderHook(() => useGamePersistence());
-    const fallen = {
-      ...looted,
-      player: { ...looted.player, hp: { ...looted.player.hp, current: 0 } },
-    };
-    useGameStore.setState({ rules: fallen });
-    expect(localStorage.getItem(SAVE_KEY)).toBeNull();
+    const player = { ...looted.player, hp: { ...looted.player.hp, current: 0 } };
+    const fallen = { ...looted, player, restPlace: 'inn' as const };
+    useGameStore.setState({ rules: { ...fallen, combat: fightWith(fallen, 'lake_crabs') } });
+
+    useGameStore.setState({ ...initialState, started: false, savedGame: readSave() }, true);
+    game().continueAdventure();
+    expect(game().rules.combat).toBeNull();
+    expect(game().rules.player).toMatchObject({ hp: { current: 10, max: 20 }, coins: 6 });
+    expect(game().player.position).toEqual(REST_SPOTS.inn.position);
   });
 
   it('saves nothing before the title screen is left', () => {

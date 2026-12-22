@@ -83,7 +83,7 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
       'Hand over the amulet and nobody gets hurt. (Charisma, DC 12)',
     );
     // Only the engine changes state: a proposal alone does nothing.
-    expect(game().rules.goblin.hasAmulet).toBe(true);
+    expect(game().rules.enemies.goblin?.items).toEqual(['ranger_amulet']);
 
     await choose('Hand over the amulet', [d20(15)]);
     // The engine rolled; the Game Master got the exact numbers to narrate.
@@ -99,7 +99,7 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
     expect(check.outcome).toBe('success');
 
     expect(dialogueText()).toContain('Fine, fine! Take the trinket and go away!');
-    expect(game().rules.goblin.disposition).toBe('friendly');
+    expect(game().rules.enemies.goblin?.disposition).toBe('friendly');
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
     expect(questStatus(game().rules, 'lost_amulet')).toBe('ready_to_turn_in');
     expect(backend.modelCalls()).toBe(4);
@@ -127,13 +127,13 @@ describe('GDD 14: goblin → fight → amulet → back to the ranger', () => {
     await choose('Draw your sword');
     // The fight belongs to the engine and the combat panel, not to the Game Master.
     expect(game().dialogue).toBeNull();
-    expect(choiceLabels()).toEqual(['Attack', 'Flee']);
+    expect(choiceLabels()).toEqual(['Attack the goblin', 'Flee']);
 
     // Two hits of 6 + 2 against 9 HP; the goblin misses once in between.
     await choose('Attack', [d20(18), d6(6), d20(2)]);
     await choose('Attack', [d20(18), d6(6)]);
     expect(game().combatResult).toBe('victory');
-    expect(game().rules.goblin.alive).toBe(false);
+    expect(game().rules.enemies.goblin?.hp.current).toBe(0);
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
     await choose('Continue');
 

@@ -58,8 +58,8 @@ function talkTo(id: InteractableId) {
   const object = getInteractable(id);
   useGameStore.setState({
     player: createActorMovement({
-      x: object.position.x + object.interactionRange - 0.3,
-      z: object.position.z,
+      x: object.position.x,
+      z: object.position.z - object.interactionRange + 0.3,
     }),
   });
   game().interact();

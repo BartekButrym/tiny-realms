@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { LoopOnce, type AnimationAction, type AnimationMixer } from 'three';
 import { combatPose, strikeCue, type CombatPose } from '../../game/combat/combatCues';
-import type { CombatSide } from '../../game/dice/rollDisplay';
 import { useGameStore } from '../../store/gameStore';
 import type { CharacterModel, CombatClips } from '../assets/characterModels';
 
@@ -21,8 +20,8 @@ type Actions = Readonly<Record<string, AnimationAction | null>>;
  * returned ref says whether a combat clip is still playing, and `interrupt` ends it early.
  */
 export function useCombatAnimations(
-  /** Null for characters that never fight (the ranger). */
-  side: CombatSide | null,
+  /** The id in a fight; null for characters that never fight (the ranger). */
+  combatantId: string | null,
   model: CharacterModel,
   actions: Actions,
   mixer: AnimationMixer,
@@ -31,9 +30,9 @@ export function useCombatAnimations(
   const control = useRef({ playing: false, down: false, interrupt: () => {} });
 
   useEffect(() => {
-    if (!side || !model.combatClips) return;
+    if (!combatantId || !model.combatClips) return;
     // Narrowed once, for the functions below.
-    const fighter: CombatSide = side;
+    const fighter: string = combatantId;
     const clips: CombatClips = model.combatClips;
     const ctl = control.current;
     let current: AnimationAction | null = null;
@@ -82,7 +81,7 @@ export function useCombatAnimations(
         ctl.down = pose === 'down';
         if (pose === 'down') play(clips.down);
         else if (pose === 'victory' && clips.victory) play(clips.victory);
-        else backToBase(); // back on its feet: a restart
+        else backToBase(); // back on its feet: a restart, or the hero woke up
         return;
       }
       if (pose === 'down') return;
@@ -109,7 +108,7 @@ export function useCombatAnimations(
       ctl.down = false;
       ctl.interrupt = () => {};
     };
-  }, [side, model, actions, mixer, baseClip]);
+  }, [combatantId, model, actions, mixer, baseClip]);
 
   return control;
 }

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   ABILITIES,
+  ESCAPE_GRACE_SECONDS,
   FINAL_QUEST,
   PLAYER_MOVEMENT,
   applyAction,
@@ -10,14 +11,18 @@ import {
   facingFromDirection,
   findNearestInteractable,
   isActionAllowed,
-  isGameOver,
+  isHeroFallen,
+  isPositionFree,
   nearestFreePosition,
   questStatus,
   stepMovement,
   type Ability,
   type ActionResult,
   type CombatEndReason,
+  type CombatState,
   type ActorMovement,
+  type EncounterId,
+  type EnemyId,
   type GameAction,
   type GameEvent,
   type GameState,
@@ -52,6 +57,8 @@ import { PLAYER_SPAWN, PLAYER_SPAWN_FACING } from '../game/forestMap';
 import { START_REGIONS, discoverAt, type DiscoveredRegions } from '../game/world/discovery';
 import { bridgeAtStart } from '../game/world/bridgeSwitch';
 import type { BridgeState } from '../game/world/water';
+import { fightStances, groupNear, type Stances } from '../game/world/enemies';
+import { REST_SPOTS } from '../game/world/restSpots';
 import { activeInteractables, collisionMapFor } from '../game/world/worldMap';
 import type { InteractableId } from '../game/interactables';
 import { isTrackable, nextTracked, trackableQuests } from '../game/quests/questView';
@@ -106,6 +113,17 @@ export type GameStoreState = {
   readonly jumping: boolean;
   /** The object E would interact with right now, or null when none is in range. */
   readonly nearbyInteractableId: InteractableId | null;
+  /**
+   * Seconds of walking about so far. The free-roaming enemies follow it on their routes, so they
+   * stand still while anything is open. Not saved.
+   */
+  readonly worldClock: number;
+  /** No enemy notices the hero before `worldClock` gets here: after an escape or a wake-up. */
+  readonly graceUntil: number;
+  /** The free-roaming enemies E would attack right now, or null. */
+  readonly nearbyEncounterId: EncounterId | null;
+  /** Where the free-roaming enemies of the fight stand around the hero; empty outside one. */
+  readonly stances: Stances;
   /** The title screen has been left. Before that the hero does not move. */
   readonly started: boolean;
   /** The adventure saved on an earlier visit, offered on the title screen; null once left. */
@@ -133,9 +151,11 @@ export type GameStoreState = {
   readonly shownRules: GameState;
   /**
    * How the last fight ended, shown on the combat panel until the player moves on (after a
-   * defeat: until the restart). Null while fighting and outside combat.
+   * defeat: until the hero wakes up). Null while fighting and outside combat.
    */
   readonly combatResult: CombatEndReason | null;
+  /** The fight as it was before its last step: a won one is no longer in the rules. */
+  readonly lastFight: CombatState | null;
   /** What the last step of the fight led to, without the rolls (the dice panel shows them). */
   readonly combatNote: readonly string[];
   /** The latest engine events as text, newest last (also held back during the rolls). */
@@ -158,6 +178,8 @@ export type GameStoreState = {
   readonly rollPhase: RollPhase;
   /** Advances the hero by one frame; the engine decides where it ends up. */
   readonly movePlayer: (direction: Vec2, deltaSeconds: number, sprint?: boolean) => void;
+  /** Lets `deltaSeconds` pass for the free-roaming enemies, who may notice the hero. */
+  readonly passTime: (deltaSeconds: number) => void;
   /** Space: a hop while walking or running. Only for the eye: the engine never knows. */
   readonly jump: () => void;
   /** The hop is over; the hero's model reports it. */
@@ -166,6 +188,8 @@ export type GameStoreState = {
   readonly interact: () => void;
   /** Shows the next dialogue line, or closes the dialogue after the last one. */
   readonly advanceDialogue: () => void;
+  /** Picks the option of the combat panel with this key, if it is there and can be picked. */
+  readonly chooseInCombat: (key: string) => void;
   /**
    * Picks option `index` (0-based) of the combat panel, a reply on the last dialogue line, the
    * quest to track in the journal, or the ability to raise in the character panel.
@@ -256,6 +280,13 @@ export function screenShown(
   return null;
 }
 
+/** The fight on the combat panel: the one going on, or the one whose result is still on screen. */
+export function combatShown(
+  state: Pick<GameStoreState, 'rules' | 'lastFight'>,
+): CombatState | null {
+  return state.rules.combat ?? state.lastFight;
+}
+
 /** The combat panel is up: a fight is on, or its result is still on screen. */
 export function isCombatShown(state: Pick<GameStoreState, 'rules' | 'combatResult'>): boolean {
   return state.rules.combat !== null || state.combatResult !== null;
@@ -312,6 +343,10 @@ function initialState() {
     player: createActorMovement(PLAYER_SPAWN, PLAYER_SPAWN_FACING),
     jumping: false,
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
+    worldClock: 0,
+    graceUntil: 0,
+    nearbyEncounterId: null as EncounterId | null,
+    stances: {} as Stances,
     started: false,
     savedGame: null as LoadedGame | null,
     endingDismissed: false,
@@ -324,6 +359,7 @@ function initialState() {
     dialogue: null,
     shownRules: rules,
     combatResult: null,
+    lastFight: null as CombatState | null,
     combatNote: [],
     eventLog: [],
     heldLog: [],
@@ -445,31 +481,69 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     });
   }
 
-  function chooseCombatOption(index: number) {
-    const { rules, combatResult, player } = get();
-    const choice = combatChoices(rules, combatResult)[index];
-    if (!choice) return;
-    switch (choice.effect.type) {
-      case 'restart':
-        get().restart();
-        return;
-      case 'dismiss':
-        set({
-          combatResult: null,
-          combatNote: [],
-          nearbyInteractableId: nearestInteractableId(player.position, rules),
-        });
-        return;
-      case 'action': {
-        const result = dispatch(choice.effect.action);
-        const ended = result.events.find((event) => event.type === 'combat_ended');
-        set({
-          combatNote: outcomeTexts(result.events),
-          combatResult: ended?.type === 'combat_ended' ? ended.outcome : null,
-        });
-        return;
-      }
-    }
+  /** The hero stops and turns towards `target`. */
+  function facing(player: ActorMovement, target: Vec2): ActorMovement {
+    const { x, z } = player.position;
+    return {
+      ...player,
+      moving: false,
+      sprinting: false,
+      facing: facingFromDirection({ x: target.x - x, z: target.z - z }),
+    };
+  }
+
+  /** The enemies of the fight that has just begun step up to the hero. */
+  function takeStances(encounterId: EncounterId) {
+    const { rules, player, worldClock, bridge } = get();
+    const map = collisionMapFor(rules, bridge);
+    const isFree = (p: Vec2) => isPositionFree(p, PLAYER_MOVEMENT.radius, map);
+    const stances = fightStances(rules, encounterId, player.position, worldClock, isFree);
+    set({ stances, nearbyEncounterId: null });
+    turnToEnemy(Object.keys(stances)[0]);
+  }
+
+  function turnToEnemy(id: EnemyId | undefined) {
+    const { stances, player } = get();
+    const at = id === undefined ? undefined : stances[id];
+    if (at) set({ player: facing(player, at) });
+  }
+
+  /** A fight with free-roaming enemies: they noticed the hero, or the hero attacks them. */
+  function startFight(encounterId: EncounterId, ambush: boolean) {
+    const result = dispatch({
+      type: 'start_combat',
+      encounterId,
+      ...(ambush ? { ambush: true as const } : {}),
+    });
+    if (result.state.combat === null) return;
+    set({ combatNote: outcomeTexts(result.events), combatResult: null, lastFight: null });
+    takeStances(encounterId);
+  }
+
+  /** The panel goes away and the hero can walk on; for a moment nobody attacks. */
+  function leaveFight() {
+    const { rules, player, worldClock } = get();
+    set({
+      combatResult: null,
+      lastFight: null,
+      combatNote: [],
+      stances: {},
+      graceUntil: worldClock + ESCAPE_GRACE_SECONDS,
+      nearbyInteractableId: nearestInteractableId(player.position, rules),
+      nearbyEncounterId: groupNear(rules, player.position, worldClock)?.encounterId ?? null,
+    });
+  }
+
+  /** After a defeat: the rules decide in what shape, this only moves the hero to the bed. */
+  function wakeUp() {
+    const { state } = dispatch({ type: 'wake_up' });
+    if (isHeroFallen(state)) return;
+    const spot = REST_SPOTS[state.restPlace];
+    set({
+      player: createActorMovement(spot.position, spot.facing),
+      discoveredRegions: discoverAt(get().discoveredRegions, spot.position),
+    });
+    leaveFight();
   }
 
   return {
@@ -477,10 +551,32 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     // Only a fresh page load offers the saved adventure; restarts do not.
     savedGame: readSave(),
 
+    chooseInCombat: (key) => {
+      const { rules, combatResult, pendingRolls } = get();
+      if (pendingRolls.length > 0 || isPanelOpen(get())) return;
+      const choice = combatChoices(rules, combatResult).find((option) => option.key === key);
+      if (!choice?.available) return;
+      if (choice.effect.type === 'dismiss') {
+        leaveFight();
+      } else if (choice.effect.type === 'wake_up') {
+        wakeUp();
+      } else {
+        const { action } = choice.effect;
+        if (action.type === 'attack') turnToEnemy(action.targetId);
+        const result = dispatch(action);
+        const ended = result.events.find((event) => event.type === 'combat_ended');
+        set({
+          combatNote: outcomeTexts(result.events),
+          combatResult: ended?.type === 'combat_ended' ? ended.outcome : null,
+          lastFight: rules.combat,
+        });
+      }
+    },
+
     movePlayer: (direction, deltaSeconds, sprint = false) => {
       const state = get();
       const { player: current, nearbyInteractableId, rules } = state;
-      const busy = isBusy(state) || isGameOver(rules);
+      const busy = isBusy(state);
       const next = stepMovement(
         current,
         busy ? STAND_STILL : direction,
@@ -499,6 +595,17 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         nearbyInteractableId: nearby,
         discoveredRegions: discoverAt(state.discoveredRegions, next.position),
       });
+    },
+
+    passTime: (deltaSeconds) => {
+      const state = get();
+      if (deltaSeconds <= 0 || isBusy(state)) return;
+      const { rules, player, graceUntil, nearbyEncounterId } = state;
+      const worldClock = state.worldClock + deltaSeconds;
+      const group = groupNear(rules, player.position, worldClock);
+      const near = group?.encounterId ?? null;
+      set(near === nearbyEncounterId ? { worldClock } : { worldClock, nearbyEncounterId: near });
+      if (group?.noticed && worldClock >= graceUntil) startFight(group.encounterId, true);
     },
 
     jump: () => {
@@ -544,23 +651,17 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         return;
       }
       // Checked against the current position, not the cached hint.
-      const target = findNearestInteractable(player.position, activeInteractables(get().rules));
-      if (!target) return;
-      set({
-        gmTranscript: [],
-        // The hero stops and turns towards whoever it talks to.
-        player: {
-          ...player,
-          moving: false,
-          sprinting: false,
-          facing: facingFromDirection({
-            x: target.position.x - player.position.x,
-            z: target.position.z - player.position.z,
-          }),
-        },
-      });
+      const { rules, worldClock } = get();
+      const target = findNearestInteractable(player.position, activeInteractables(rules));
+      if (!target) {
+        const group = groupNear(rules, player.position, worldClock);
+        if (group) startFight(group.encounterId, false);
+        return;
+      }
+      set({ gmTranscript: [], player: facing(player, target.position) });
       // Quests may wait for this talk; what is said next already knows of it.
-      if (target.type !== 'chest') dispatch({ type: 'talk_to', characterId: target.id });
+      if (target.type === 'npc' || target.type === 'enemy')
+        dispatch({ type: 'talk_to', characterId: target.id });
       // The ranger and the goblin are voiced by the Game Master when there is one.
       const npc = gameMasterNpc(target.id);
       if (npc && askGameMaster(target.id, npc, { type: 'talk' }, [])) return;
@@ -582,7 +683,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       }
       if (isCombatShown(get())) {
         // E on a result screen moves on; a fight itself needs a picked action.
-        if (combatResult !== null && combatResult !== 'defeat') get().chooseOption(0);
+        if (combatResult !== null) get().chooseOption(0);
         return;
       }
       if (!dialogue) return;
@@ -626,7 +727,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       }
       if (state.pendingRolls.length > 0) return;
       if (isCombatShown(state)) {
-        chooseCombatOption(index);
+        get().chooseInCombat(String(index + 1));
         return;
       }
       const { dialogue } = state;
@@ -657,7 +758,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
           if (result.state.combat !== null) {
             // The fight takes over: the combat panel replaces the conversation.
             cancelGameMasterRequest();
-            set({ dialogue: null, combatNote: outcome, combatResult: null });
+            set({ dialogue: null, combatNote: outcome, combatResult: null, lastFight: null });
             return;
           }
           // What happened (loot, quest) is read out first, then the conversation continues
@@ -707,8 +808,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         return;
       }
       if (isCombatShown(get())) {
-        // There is no walking away from a fight; a result screen (not a defeat) can be left.
-        if (combatResult !== null && combatResult !== 'defeat') get().chooseOption(0);
+        // There is no walking away from a fight; a result screen can be left.
+        if (combatResult !== null) get().chooseOption(0);
         return;
       }
       if (!dialogue) return;
@@ -775,7 +876,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         trackedQuest,
         started: true,
         savedGame: null,
+        graceUntil: ESCAPE_GRACE_SECONDS,
       });
+      // Reloading the page after a defeat does not undo it.
+      if (isHeroFallen(rules)) wakeUp();
+      else if (rules.combat) takeStances(rules.combat.encounterId);
     },
 
     dismissEnding: () => {

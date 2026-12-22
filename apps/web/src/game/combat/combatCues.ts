@@ -1,5 +1,11 @@
-import type { CombatEndReason, GameState } from '@tiny-realms/engine';
-import type { CombatSide, RollDisplay } from '../dice/rollDisplay';
+import {
+  HERO_ID,
+  isEnemyStanding,
+  isHeroFallen,
+  type CombatEndReason,
+  type GameState,
+} from '@tiny-realms/engine';
+import type { RollDisplay } from '../dice/rollDisplay';
 
 /**
  * Which short animation a character plays during a fight (GDD 4.3: readable states, short
@@ -10,10 +16,11 @@ export type StrikeCue = 'attack' | 'hit';
 export type CombatPose = 'down' | 'victory' | null;
 
 /** The blow shown when an attack roll is revealed: the attacker swings, a hit target flinches. */
-export function strikeCue(roll: RollDisplay | undefined, side: CombatSide): StrikeCue | null {
+export function strikeCue(roll: RollDisplay | undefined, id: string): StrikeCue | null {
   if (!roll?.strike) return null;
-  if (roll.strike.attacker === side) return 'attack';
-  return roll.strike.hit ? 'hit' : null;
+  const { attacker, target, hit } = roll.strike;
+  if (attacker === id) return 'attack';
+  return hit && target === id ? 'hit' : null;
 }
 
 /**
@@ -24,10 +31,10 @@ export function combatPose(
   shown: GameState,
   combatResult: CombatEndReason | null,
   rolling: boolean,
-  side: CombatSide,
+  id: string,
 ): CombatPose {
-  const down = side === 'player' ? shown.player.hp.current === 0 : !shown.goblin.alive;
-  if (down) return 'down';
-  if (side === 'player' && combatResult === 'victory' && !rolling) return 'victory';
+  const isHero = id === HERO_ID;
+  if (isHero ? isHeroFallen(shown) : !isEnemyStanding(shown, id)) return 'down';
+  if (isHero && combatResult === 'victory' && !rolling) return 'victory';
   return null;
 }

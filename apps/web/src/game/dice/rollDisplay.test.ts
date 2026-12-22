@@ -50,7 +50,7 @@ describe('rollsFromEvents', () => {
       target: { label: 'AC', value: 12 },
       verdict: 'Critical hit!',
       tone: 'critical-success',
-      strike: { attacker: 'player', hit: true },
+      strike: { attacker: 'player', target: 'goblin', hit: true },
     });
     expect(damage).toMatchObject({
       title: 'Damage',
@@ -67,7 +67,7 @@ describe('rollsFromEvents', () => {
       attack: {
         attackerId: 'goblin',
         targetId: 'player',
-        roll: resolveD20(15, [{ source: 'goblin_attack', value: 3 }], 12),
+        roll: resolveD20(15, [{ source: 'attack_bonus', value: 3 }], 12),
         outcome: 'hit',
         damage: { rolls: [2], modifier: 1, total: 3 },
         targetHp: { current: 17, max: 20 },
@@ -76,11 +76,31 @@ describe('rollsFromEvents', () => {
     const [attack, damage] = rollsFromEvents([event]);
     expect(attack).toMatchObject({
       title: "Goblin's attack",
-      modifiers: [{ label: 'goblin bonus', value: 3 }],
+      modifiers: [{ label: 'attack bonus', value: 3 }],
       tone: 'failure',
-      strike: { attacker: 'goblin', hit: true },
+      strike: { attacker: 'goblin', target: 'player', hit: true },
     });
     expect(damage).toMatchObject({ title: "Goblin's damage", verdict: 'You: 17/20 HP' });
+  });
+
+  it('names each enemy, and moves on by itself only through the rolls of several', () => {
+    const attackBy = (attackerId: string): GameEvent => ({
+      type: 'attack',
+      attack: {
+        attackerId,
+        targetId: 'player',
+        roll: resolveD20(5, [{ source: 'attack_bonus', value: 2 }], 12),
+        outcome: 'miss',
+        damage: null,
+        targetHp: { current: 20, max: 20 },
+      },
+    });
+    const both = rollsFromEvents([attackBy('lake_crab_1'), attackBy('lake_crab_2')]);
+    expect(both.map(({ title, movesOn }) => [title, movesOn])).toEqual([
+      ["Crab 1's attack", true],
+      ["Crab 2's attack", true],
+    ]);
+    expect(rollsFromEvents([attackBy('goblin')])[0]).not.toHaveProperty('movesOn');
   });
 
   it('shows the potion roll', () => {

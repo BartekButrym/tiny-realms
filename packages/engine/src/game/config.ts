@@ -1,8 +1,10 @@
 import { DIFFICULTY } from '../checks/checks';
+import type { EnemyKind, EnemyProfile } from '../enemy/types';
 import type { Stats } from '../stats/stats';
+import type { RestPlace } from './types';
 
 /**
- * Balance of Forgotten Forest. Hand-tuned (GDD 4.1); this is the one place to change numbers.
+ * Balance of the game (GDD 4.1, docs/EXPANSION.md); this is the one place to change numbers.
  */
 
 /** The GDD sample hero: 20/20 HP (from Constitution), STR +2, DEX +2, CHA +1, CON +2. */
@@ -25,13 +27,73 @@ export const ABILITY_POINTS_PER_LEVEL = 1;
 /** The highest an ability can be raised to. */
 export const ABILITY_CAP = 5;
 
-/** The goblin: a weak but annoying opponent. The hero wins most duels, but not all. */
-export const GOBLIN_PROFILE = {
-  maxHp: 9,
-  armorClass: 12,
-  attackBonus: 3,
-  damageModifier: 0,
-} as const;
+/**
+ * How every kind of enemy fights and behaves. The goblin is as in the MVP: the hero wins most duels
+ * with it, but not all. The others were set with a simulation (`combat/balance.test.ts`), so that a
+ * hero of the expected level wins 75-95% of the fights with their encounters.
+ */
+export const ENEMY_PROFILES: Readonly<Record<EnemyKind, EnemyProfile>> = {
+  goblin: {
+    maxHp: 9,
+    armorClass: 12,
+    attackBonus: 3,
+    damageModifier: 0,
+    behaviour: { type: 'peaceful' },
+  },
+  crab: {
+    maxHp: 7,
+    armorClass: 13,
+    attackBonus: 2,
+    damageModifier: 0,
+    behaviour: { type: 'aggressive', noticeRange: 2.5, patrolSpeed: 0.6 },
+  },
+  mushroom: {
+    maxHp: 9,
+    armorClass: 11,
+    attackBonus: 3,
+    damageModifier: 0,
+    behaviour: { type: 'aggressive', noticeRange: 2.3, patrolSpeed: 0.5 },
+  },
+  bat: {
+    maxHp: 4,
+    armorClass: 13,
+    attackBonus: 3,
+    damageModifier: -1,
+    behaviour: { type: 'aggressive', noticeRange: 2.7, patrolSpeed: 1 },
+  },
+  skull: {
+    maxHp: 6,
+    armorClass: 12,
+    attackBonus: 3,
+    damageModifier: 0,
+    behaviour: { type: 'aggressive', noticeRange: 2.3, patrolSpeed: 0.7 },
+  },
+  ghost: {
+    maxHp: 20,
+    armorClass: 13,
+    attackBonus: 4,
+    damageModifier: 1,
+    behaviour: { type: 'peaceful' },
+  },
+  cyclops: {
+    maxHp: 12,
+    armorClass: 11,
+    attackBonus: 3,
+    damageModifier: 1,
+    behaviour: { type: 'peaceful' },
+  },
+};
+
+/** XP for a free-roaming enemy; quest enemies give none. */
+export const ROAMING_ENEMY_XP = 15;
+/** How long free-roaming enemies leave the hero alone after an escape, in seconds. */
+export const ESCAPE_GRACE_SECONDS = 5;
+
+/** What a rest costs. It brings back all HP, and the hero wakes up there after a defeat. */
+export const REST_COST: Readonly<Record<RestPlace, number>> = { camp: 0, inn: 5 };
+/** After a defeat: half of max HP, rounded up, and 20% of the coins gone, rounded down. */
+export const WAKE_UP_HP_DIVISOR = 2;
+export const DEFEAT_COINS_PERCENT = 20;
 
 /** Charisma check to talk the goblin into giving the amulet back. */
 export const PERSUADE_GOBLIN_DC = DIFFICULTY.medium;

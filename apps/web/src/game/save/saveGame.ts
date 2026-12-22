@@ -1,14 +1,18 @@
 import { z } from 'zod';
 import {
+  HERO_ID,
   ITEMS,
   QUESTS,
   createInitialGameState,
+  isDefeated,
   objectiveTarget,
   questDefinition,
   questState,
   restoreGameState,
   restoreProgress,
   spentAbilityPoints,
+  type CombatState,
+  type EnemyStates,
   type GameState,
   type ItemId,
   type QuestDefinition,
@@ -28,10 +32,11 @@ import { migrateSave } from './migrations';
  * always come from the engine, and the saved parts are laid over a fresh `createInitialGameState()`.
  * What comes back from storage is external data, so it is validated with Zod and checked
  * against the engine's limits; anything that does not fit means no save at all.
- * A dialogue or a roll in progress is not saved: a loaded game resumes in the forest.
+ * A dialogue or a roll in progress is not saved: a loaded game resumes in the forest. Neither is
+ * where the free-roaming enemies are on their routes.
  */
 export const SAVE_KEY = 'tiny-realms.save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const ITEM_IDS = Object.keys(ITEMS) as [ItemId, ...ItemId[]];
 const count = z.number().int().min(0).max(9999);
@@ -42,6 +47,20 @@ const SavedQuestSchema = z.object({
   known: z.boolean(),
   progress: z.record(z.string(), count),
   approach: z.string().nullable(),
+});
+
+const SavedEnemySchema = z.object({
+  hp: count,
+  disposition: z.enum(['hostile', 'neutral', 'friendly']),
+  items: z.array(z.enum(ITEM_IDS)),
+});
+
+const SavedCombatSchema = z.object({
+  encounterId: z.string(),
+  round: z.number().int().min(1).max(999),
+  turn: z.string(),
+  party: z.array(z.string()),
+  enemies: z.array(z.string()),
 });
 
 const SavedGameSchema = z.object({
@@ -62,17 +81,15 @@ const SavedGameSchema = z.object({
         .array(z.object({ id: z.enum(ITEM_IDS), quantity: z.number().int().min(1) }))
         .max(ITEM_IDS.length),
     }),
-    goblin: z.object({
-      hp: count,
-      alive: z.boolean(),
-      hasAmulet: z.boolean(),
-      disposition: z.enum(['hostile', 'neutral', 'friendly']),
-    }),
+    /** By enemy id. An enemy that is not there yet is new to the world. */
+    enemies: z.record(z.string(), SavedEnemySchema),
     /** By quest id. A quest that is not there yet starts from the beginning. */
     quests: z.record(z.string(), SavedQuestSchema),
     flags: z.array(z.string()),
     chestOpened: z.boolean(),
-    combatRound: z.number().int().min(1).max(999).nullable(),
+    /** Also the lost fight of a fallen hero, who wakes up when the game is loaded. */
+    combat: SavedCombatSchema.nullable(),
+    restPlace: z.enum(['camp', 'inn']),
   }),
   hero: z.object({ x: finite, z: finite, facing: finite }),
   endingDismissed: z.boolean(),
@@ -108,12 +125,12 @@ export function toSavedGame(
         spentPoints: spentAbilityPoints(rules.player.stats),
         inventory: rules.player.inventory.map(({ id, quantity }) => ({ id, quantity })),
       },
-      goblin: {
-        hp: rules.goblin.hp.current,
-        alive: rules.goblin.alive,
-        hasAmulet: rules.goblin.hasAmulet,
-        disposition: rules.goblin.disposition,
-      },
+      enemies: Object.fromEntries(
+        Object.entries(rules.enemies).map(([id, { hp, disposition, items }]) => [
+          id,
+          { hp: hp.current, disposition, items: [...items] },
+        ]),
+      ),
       quests: Object.fromEntries(
         Object.entries(rules.quests).map(([id, quest]) => [
           id,
@@ -122,7 +139,12 @@ export function toSavedGame(
       ),
       flags: [...rules.flags],
       chestOpened: rules.chest.opened,
-      combatRound: rules.combat?.round ?? null,
+      combat: rules.combat && {
+        ...rules.combat,
+        party: [...rules.combat.party],
+        enemies: [...rules.combat.enemies],
+      },
+      restPlace: rules.restPlace,
     },
     hero: { x: hero.x, z: hero.z, facing: hero.facing },
     endingDismissed,
@@ -154,6 +176,39 @@ function questFits(definition: QuestDefinition, saved: QuestState): boolean {
   );
 }
 
+/** The saved enemies laid over fresh ones, or null when one of them cannot be. */
+function restoreEnemies(
+  fresh: EnemyStates,
+  saved: Readonly<Record<string, z.infer<typeof SavedEnemySchema>>>,
+): EnemyStates | null {
+  const enemies = { ...fresh };
+  for (const [id, { hp, disposition, items }] of Object.entries(saved)) {
+    const enemy = Object.hasOwn(fresh, id) ? fresh[id] : undefined;
+    if (!enemy || hp > enemy.hp.max) return null;
+    if (items.length > enemy.items.length || !items.every((item) => enemy.items.includes(item))) {
+      return null;
+    }
+    enemies[id] = { ...enemy, hp: { ...enemy.hp, current: hp }, disposition, items };
+  }
+  return enemies;
+}
+
+/** Whether the saved fight can be: a fallen hero has just lost one, any other still has an enemy. */
+function combatFits(combat: CombatState | null, enemies: EnemyStates, heroHp: number): boolean {
+  if (combat === null) return heroHp > 0;
+  const { encounterId, turn, party, enemies: ids } = combat;
+  const members = ids.flatMap((id) => (Object.hasOwn(enemies, id) ? (enemies[id] ?? []) : []));
+  return (
+    turn === HERO_ID &&
+    party.length === 1 &&
+    party[0] === HERO_ID &&
+    new Set(ids).size === members.length &&
+    ids.length === members.length &&
+    members.every((enemy) => enemy.encounterId === encounterId) &&
+    members.some((enemy) => !isDefeated(enemy.hp))
+  );
+}
+
 /** Rebuilds the game from a save of any version, or null when it is missing, broken or out of bounds. */
 export function fromSavedGame(raw: unknown): LoadedGame | null {
   const parsed = SavedGameSchema.safeParse(migrateSave(raw));
@@ -169,16 +224,14 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
       entry.quantity <= ITEMS[entry.id].maxQuantity &&
       all.findIndex((other) => other.id === entry.id) === index,
   );
-  const hpFits =
-    saved.player.hp <= maxHp &&
-    saved.goblin.hp <= fresh.goblin.hp.max &&
-    // A save is never written for a fallen hero (see `shouldKeepSave`).
-    saved.player.hp > 0;
+  const enemies = restoreEnemies(fresh.enemies, saved.enemies);
+  if (saved.player.hp > maxHp || enemies === null) return null;
+  if (!combatFits(saved.combat, enemies, saved.player.hp)) return null;
   const questsFit =
     Object.entries(saved.quests).every(
       ([id, quest]) => Object.hasOwn(QUESTS, id) && questFits(questDefinition(QUESTS, id), quest),
     ) && saved.flags.every((flag) => WORLD_FLAGS.has(flag));
-  if (!inventoryFits || !hpFits || !questsFit) return null;
+  if (!inventoryFits || !questsFit) return null;
 
   const rules = restoreGameState({
     player: {
@@ -187,17 +240,12 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
       coins: saved.player.coins,
       inventory: saved.player.inventory,
     },
-    goblin: {
-      ...fresh.goblin,
-      hp: { ...fresh.goblin.hp, current: saved.goblin.hp },
-      alive: saved.goblin.alive,
-      hasAmulet: saved.goblin.hasAmulet,
-      disposition: saved.goblin.disposition,
-    },
+    enemies,
     quests: { ...fresh.quests, ...saved.quests },
     flags: [...new Set(saved.flags)],
     chest: { ...fresh.chest, opened: saved.chestOpened },
-    combat: saved.combatRound === null ? null : { round: saved.combatRound },
+    restPlace: saved.restPlace,
+    combat: saved.combat,
   });
   // Whoever saved in a region has been there, even if the save does not say so.
   const discoveredRegions = discoverAt([...new Set(parsed.data.discoveredRegions)], hero);
@@ -208,11 +256,6 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
       ? tracked
       : nextTracked(rules, null);
   return { rules, hero, endingDismissed, discoveredRegions, trackedQuest };
-}
-
-/** A fallen hero leaves no save: a reload must not undo the defeat. */
-export function shouldKeepSave(rules: GameState): boolean {
-  return rules.player.hp.current > 0;
 }
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;

@@ -8,19 +8,13 @@ import {
   raiseAbility,
   type GameState,
 } from '@tiny-realms/engine';
+import { fightWith, withEnemy, withEnemyHp } from '../../test/enemies';
 import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 import { getRegion } from '../world/regions';
 import savesV1 from './fixtures/savesV1.json';
 import savesV2 from './fixtures/savesV2.json';
-import {
-  SAVE_KEY,
-  clearSave,
-  fromSavedGame,
-  readSave,
-  shouldKeepSave,
-  toSavedGame,
-  writeSave,
-} from './saveGame';
+import savesV3 from './fixtures/savesV3.json';
+import { SAVE_KEY, clearSave, fromSavedGame, readSave, toSavedGame, writeSave } from './saveGame';
 
 const fresh = createInitialGameState();
 const midQuest: GameState = {
@@ -34,8 +28,13 @@ const midQuest: GameState = {
       { id: 'health_potion', quantity: 2 },
     ],
   },
-  goblin: { ...fresh.goblin, hasAmulet: false, disposition: 'friendly' },
+  enemies: withEnemyHp(
+    withEnemy(fresh, 'goblin', { items: [], disposition: 'friendly' }),
+    'lake_crab_1',
+    0,
+  ).enemies,
   chest: { opened: true },
+  restPlace: 'inn',
 };
 const found = ['forgotten_forest', 'birchford'] as const;
 const hero = { x: -3.5, z: -4.25, facing: 1.2 };
@@ -83,8 +82,10 @@ describe('saved game', () => {
   });
 
   it('keeps a fight in progress', () => {
-    const fighting: GameState = { ...fresh, combat: { round: 3 } };
-    expect(fromSavedGame(save(fighting))?.rules.combat).toEqual({ round: 3 });
+    const hurt = withEnemyHp(fresh, 'fen_bat_2', 0);
+    const combat = { ...fightWith(fresh, 'fen_bats'), round: 3 };
+    const fighting: GameState = { ...hurt, combat };
+    expect(fromSavedGame(JSON.parse(JSON.stringify(save(fighting))))?.rules).toEqual(fighting);
   });
 
   it('refuses broken, foreign or impossible saves', () => {
@@ -140,13 +141,49 @@ describe('saved game', () => {
     }
   });
 
-  it('is never kept for a fallen hero', () => {
-    const fallen: GameState = {
-      ...fresh,
-      player: { ...fresh.player, hp: { ...fresh.player.hp, current: 0 } },
-    };
-    expect(shouldKeepSave(fallen)).toBe(false);
-    expect(fromSavedGame(save(fallen))).toBeNull();
+  it('keeps a defeat, so that a reload does not undo it', () => {
+    const player = { ...fresh.player, hp: { ...fresh.player.hp, current: 0 } };
+    const fallen: GameState = { ...fresh, player, combat: fightWith(fresh, 'lake_crabs') };
+    expect(fromSavedGame(save(fallen))?.rules).toEqual(fallen);
+    // Nobody is down without having lost a fight.
+    expect(fromSavedGame(save({ ...fallen, combat: null }))).toBeNull();
+  });
+
+  it('refuses enemies and fights that cannot be', () => {
+    const good = save({ ...fresh, combat: fightWith(fresh, 'lake_crabs') });
+    const withRules = (patch: object) =>
+      fromSavedGame({ ...good, rules: { ...good.rules, ...patch } });
+    const { enemies, combat } = good.rules;
+    const goblin = { hp: 9, disposition: 'neutral', items: ['ranger_amulet'] };
+    expect(withRules({ enemies: { ...enemies, goblin } })).not.toBeNull();
+    expect(withRules({ enemies: { ...enemies, dragon: goblin } })).toBeNull();
+    expect(withRules({ enemies: { ...enemies, toString: goblin } })).toBeNull();
+    expect(withRules({ enemies: { ...enemies, goblin: { ...goblin, hp: 10 } } })).toBeNull();
+    const rich = { ...goblin, items: ['ranger_amulet', 'ranger_amulet'] };
+    expect(withRules({ enemies: { ...enemies, goblin: rich } })).toBeNull();
+    const crabWithAmulet = { ...goblin, hp: 7 };
+    expect(withRules({ enemies: { ...enemies, lake_crab_1: crabWithAmulet } })).toBeNull();
+
+    for (const patch of [
+      { encounterId: 'fen_bats' },
+      { enemies: ['lake_crab_1', 'goblin'] },
+      { enemies: ['lake_crab_1', 'lake_crab_1'] },
+      { enemies: ['dragon'] },
+      { enemies: [] },
+      { party: ['player', 'dragon'] },
+      { party: [] },
+      { turn: 'lake_crab_1' },
+      { round: 0 },
+    ]) {
+      expect(withRules({ combat: { ...combat, ...patch } }), JSON.stringify(patch)).toBeNull();
+    }
+    expect(withRules({ restPlace: 'moon' })).toBeNull();
+  });
+
+  it('starts an enemy the save does not know yet unhurt', () => {
+    const good = save(midQuest);
+    const loaded = fromSavedGame({ ...good, rules: { ...good.rules, enemies: {} } });
+    expect(loaded?.rules.enemies).toEqual(fresh.enemies);
   });
 
   it('lives in localStorage and survives unreadable data', () => {
@@ -157,6 +194,13 @@ describe('saved game', () => {
     clearSave();
     expect(localStorage.getItem(SAVE_KEY)).toBeNull();
   });
+});
+
+type OldGoblin = { hp: number; alive: boolean; hasAmulet: boolean; disposition: string };
+const migratedGoblin = ({ hp, hasAmulet, disposition }: OldGoblin) => ({
+  hp: { current: hp, max: 9 },
+  items: hasAmulet ? ['ranger_amulet'] : [],
+  disposition,
 });
 
 /** Written by the game as it was before stage 11 (commit ab6e26e). */
@@ -196,12 +240,7 @@ describe('a version 1 save', () => {
           coins: player.coins,
           inventory: player.inventory,
         },
-        goblin: {
-          hp: { current: goblin.hp },
-          alive: goblin.alive,
-          hasAmulet: goblin.hasAmulet,
-          disposition: goblin.disposition,
-        },
+        enemies: { goblin: migratedGoblin(goblin) },
         chest: { opened: chestOpened },
         flags: [],
       },
@@ -277,5 +316,64 @@ describe('a version 2 save', () => {
       const player = { ...old.rules.player, hp };
       expect(fromSavedGame({ ...old, rules: { ...old.rules, player } }), `${hp} HP`).toBeNull();
     }
+  });
+});
+
+/** Written by the game as it was before stage 13 (commit b8fa658). */
+describe('a version 3 save', () => {
+  it.each(Object.entries(savesV3))(
+    '"%s" keeps everything, the goblin now among others',
+    (_, old) => {
+      const { player, goblin, quests, flags, chestOpened, combatRound } = old.rules;
+      const loaded = fromSavedGame(old);
+      expect(loaded).toMatchObject({
+        hero: old.hero,
+        endingDismissed: old.endingDismissed,
+        discoveredRegions: old.discoveredRegions,
+        trackedQuest: old.trackedQuest,
+        rules: {
+          player: {
+            hp: { current: player.hp },
+            coins: player.coins,
+            xp: player.xp,
+            inventory: player.inventory,
+          },
+          quests,
+          flags,
+          chest: { opened: chestOpened },
+          restPlace: 'camp',
+        },
+      });
+      expect(loaded?.rules.enemies).toEqual({
+        ...fresh.enemies,
+        goblin: { ...fresh.enemies.goblin, ...migratedGoblin(goblin) },
+      });
+      expect(loaded?.rules.combat).toEqual(
+        combatRound === null ? null : { ...fightWith(fresh, 'goblin'), round: combatRound },
+      );
+    },
+  );
+
+  it('is the same as the version 1 and 2 saves it came from', () => {
+    for (const [name, old] of Object.entries({ ...savesV1, ...savesV2 })) {
+      expect(fromSavedGame(old), name).toEqual(
+        fromSavedGame(savesV3[name as keyof typeof savesV3]),
+      );
+    }
+  });
+
+  it('goes on with the fight it was made in', () => {
+    const loaded = fromSavedGame(savesV3.lateFightRoundThree);
+    if (!loaded) throw new Error('not loaded');
+    const attack = { type: 'attack', targetId: 'goblin' } as const;
+    const { state, events } = applyAction(loaded.rules, attack, createSeededRng(3));
+    expect(events[0]?.type).toBe('attack');
+    expect(state.combat?.round ?? 4).toBe(4);
+  });
+
+  it('is refused for a fallen hero: such saves were never written', () => {
+    const { inCombat: old } = savesV3;
+    const player = { ...old.rules.player, hp: 0 };
+    expect(fromSavedGame({ ...old, rules: { ...old.rules, player } })).toBeNull();
   });
 });

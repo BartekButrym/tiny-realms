@@ -10,6 +10,7 @@ import {
 import { conversationFor } from './conversations';
 import type { DialogueChoice } from './dialogue';
 import type { InteractableId } from '../interactables';
+import { withEnemy } from '../../test/enemies';
 import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 
 const start = createInitialGameState();
@@ -19,9 +20,9 @@ const accepted = apply(start, { type: 'accept_quest', questId: 'lost_amulet' });
 const withAmulet: GameState = {
   ...withAmuletQuest(accepted, AMULET_FOUND),
   player: { ...accepted.player, inventory: [{ id: 'ranger_amulet', quantity: 1 }] },
-  goblin: { ...accepted.goblin, hasAmulet: false, disposition: 'friendly' },
+  enemies: withEnemy(accepted, 'goblin', { items: [], disposition: 'friendly' }).enemies,
 };
-const hostile: GameState = { ...accepted, goblin: { ...accepted.goblin, disposition: 'hostile' } };
+const hostile = withEnemy(accepted, 'goblin', { disposition: 'hostile' });
 
 function actions(choices: readonly DialogueChoice[]): string[] {
   return choices.map(({ effect }) => {
@@ -56,6 +57,31 @@ describe('conversationFor', () => {
 
   it('offers only a fight with a goblin that no longer has the amulet', () => {
     expect(talk('goblin', withAmulet)).toEqual(['start_combat', 'close']);
+  });
+
+  describe('a rest', () => {
+    const hero = (hp: number, coins: number): GameState => ({
+      ...start,
+      player: { ...start.player, coins, hp: { ...start.player.hp, current: hp } },
+    });
+
+    it('is free by the campfire, for whoever is hurt or slept elsewhere', () => {
+      expect(talk('campfire', hero(20, 0))).toEqual(['close']);
+      expect(talk('campfire', hero(19, 0))).toEqual(['rest', 'close']);
+      expect(talk('campfire', { ...hero(20, 0), restPlace: 'inn' })).toEqual(['rest', 'close']);
+      expect(talk('campfire', apply(hero(5, 0), { type: 'rest', place: 'camp' }))).toEqual([
+        'close',
+      ]);
+    });
+
+    it('costs 5 coins at the inn', () => {
+      expect(talk('innkeeper', hero(12, 5))).toEqual(['rest', 'close']);
+      expect(conversationFor('innkeeper', hero(12, 5)).choices[0]?.label).toContain('5 coins');
+      expect(talk('innkeeper', hero(12, 4))).toEqual(['close']);
+      // Unhurt, but it is the place to wake up at.
+      expect(talk('innkeeper', hero(20, 9))).toEqual(['rest', 'close']);
+      expect(talk('innkeeper', { ...hero(20, 9), restPlace: 'inn' })).toEqual(['close']);
+    });
   });
 
   it('opens the chest once', () => {

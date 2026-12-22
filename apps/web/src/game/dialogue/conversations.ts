@@ -1,12 +1,17 @@
 import {
+  REST_COST,
   actionCheck,
+  enemyState,
   isActionAllowed,
+  isEnemyStanding,
+  isWounded,
   questStatus,
   type GameAction,
   type GameState,
+  type RestPlace,
 } from '@tiny-realms/engine';
 import type { InteractableId, VillagerId } from '../interactables';
-import { ABILITY_NAMES } from '../text/labels';
+import { ABILITY_NAMES, coinsLabel } from '../text/labels';
 import type { DialogueChoice, DialogueLine, DialogueScript } from './dialogue';
 
 /**
@@ -91,8 +96,8 @@ function rangerConversation(state: GameState): Conversation {
 }
 
 function goblinConversation(state: GameState): Conversation {
-  const { goblin: g } = state;
-  if (!g.alive) {
+  const { disposition, items } = enemyState(state, 'goblin');
+  if (!isEnemyStanding(state, 'goblin')) {
     return {
       lines: [narrator('The goblin lies still among the stones of the ruins.')],
       choices: [close('Walk away.')],
@@ -109,19 +114,19 @@ function goblinConversation(state: GameState): Conversation {
       approachId: 'steal_amulet',
       ...AMULET,
     }),
-    ...offer(state, 'Attack the goblin.', { type: 'start_combat' }),
+    ...offer(state, 'Attack the goblin.', { type: 'start_combat', encounterId: 'goblin' }),
   ];
-  if (!g.hasAmulet) {
+  if (!items.includes('ranger_amulet')) {
     const line =
-      g.disposition === 'friendly'
+      disposition === 'friendly'
         ? 'Take the shiny thing and leave me alone! These are my ruins!'
-        : g.disposition === 'hostile'
+        : disposition === 'hostile'
           ? 'Grrr! Thief! Get out of my ruins!'
           : 'Hm? Something went missing… No, nothing. Go away!';
     // The amulet is gone, so all that is left of `confront` is a fight.
     return { lines: [goblin(line)], choices: [...confront, close('Walk away.')] };
   }
-  if (g.disposition === 'hostile') {
+  if (disposition === 'hostile') {
     return {
       lines: [goblin('Grrr! You tried to trick me once already! Away, or I bite!')],
       choices: [...confront, close('Back away.')],
@@ -184,6 +189,45 @@ function villagerConversation(id: VillagerId): Conversation {
   return { lines: [line(first), ...rest.map(line)], choices: [close('Farewell.')] };
 }
 
+/** Whether a rest there would change anything: the HP, or where the hero wakes up. */
+const restHelps = (state: GameState, place: RestPlace) =>
+  isWounded(state.player.hp) || state.restPlace !== place;
+
+function innkeeperConversation(state: GameState): Conversation {
+  const { lines, choices } = villagerConversation('innkeeper');
+  const innkeeper = (text: string): DialogueLine => ({ speaker: 'innkeeper', text });
+  const [welcome, ...news] = lines;
+  if (!restHelps(state, 'inn')) {
+    return {
+      lines: [innkeeper('Slept well? The bed is yours whenever you need it.'), ...news],
+      choices,
+    };
+  }
+  const price = coinsLabel(REST_COST.inn);
+  const room = offer(state, `Take a bed for the night (${price}).`, { type: 'rest', place: 'inn' });
+  const bed =
+    room.length > 0
+      ? `A warm bed is ${price}, if you need one. You look like you do.`
+      : `A warm bed is ${price}. Come back when you have them; the porch is free.`;
+  return { lines: [welcome, ...news, innkeeper(bed)], choices: [...room, ...choices] };
+}
+
+function campfireConversation(state: GameState): Conversation {
+  if (!restHelps(state, 'camp')) {
+    return {
+      lines: [narrator('The fire is warm and you are rested. If you fall, you will wake up here.')],
+      choices: [close('Get up.')],
+    };
+  }
+  return {
+    lines: [narrator('The campfire crackles. A rest here would heal you, and it costs nothing.')],
+    choices: [
+      ...offer(state, 'Rest by the fire.', { type: 'rest', place: 'camp' }),
+      close('Not now.'),
+    ],
+  };
+}
+
 /**
  * The conversation with an object in the current state. A fight is not a conversation: the
  * combat panel takes over while it lasts, and no conversation can be opened meanwhile.
@@ -196,8 +240,11 @@ export function conversationFor(objectId: InteractableId, state: GameState): Con
       return goblinConversation(state);
     case 'camp_chest':
       return chestConversation(state);
-    case 'elder':
+    case 'campfire':
+      return campfireConversation(state);
     case 'innkeeper':
+      return innkeeperConversation(state);
+    case 'elder':
     case 'blacksmith':
     case 'fisherman':
       return villagerConversation(objectId);

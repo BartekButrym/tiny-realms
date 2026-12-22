@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@tiny-realms/engine';
+import { withEnemyHp } from '../../test/enemies';
 import type { RollDisplay } from '../dice/rollDisplay';
 import { combatPose, strikeCue } from './combatCues';
 
@@ -18,14 +19,20 @@ const roll = (strike?: RollDisplay['strike']): RollDisplay => ({
 
 describe('strikeCue', () => {
   it('swings the attacker and makes a hit target flinch', () => {
-    const hit = roll({ attacker: 'player', hit: true });
+    const hit = roll({ attacker: 'player', target: 'lake_crab_2', hit: true });
     expect(strikeCue(hit, 'player')).toBe('attack');
-    expect(strikeCue(hit, 'goblin')).toBe('hit');
+    expect(strikeCue(hit, 'lake_crab_2')).toBe('hit');
+    // Its neighbour in the fight has nothing to do with it.
+    expect(strikeCue(hit, 'lake_crab_1')).toBeNull();
   });
 
   it('leaves a missed target alone', () => {
-    expect(strikeCue(roll({ attacker: 'goblin', hit: false }), 'player')).toBeNull();
-    expect(strikeCue(roll({ attacker: 'goblin', hit: false }), 'goblin')).toBe('attack');
+    expect(
+      strikeCue(roll({ attacker: 'goblin', target: 'player', hit: false }), 'player'),
+    ).toBeNull();
+    expect(strikeCue(roll({ attacker: 'goblin', target: 'player', hit: false }), 'goblin')).toBe(
+      'attack',
+    );
   });
 
   it('ignores rolls that are not attacks', () => {
@@ -36,7 +43,7 @@ describe('strikeCue', () => {
 
 describe('combatPose', () => {
   const start = createInitialGameState();
-  const goblinDead: GameState = { ...start, goblin: { ...start.goblin, alive: false } };
+  const goblinDead: GameState = withEnemyHp(start, 'goblin', 0);
   const heroDown: GameState = {
     ...start,
     player: { ...start.player, hp: { current: 0, max: 20 } },
@@ -46,6 +53,10 @@ describe('combatPose', () => {
     expect(combatPose(goblinDead, 'victory', false, 'goblin')).toBe('down');
     expect(combatPose(heroDown, 'defeat', false, 'player')).toBe('down');
     expect(combatPose(start, null, false, 'goblin')).toBeNull();
+    // In the middle of a fight, the others still stand.
+    const oneDown = withEnemyHp(start, 'lake_crab_1', 0);
+    expect(combatPose(oneDown, null, false, 'lake_crab_1')).toBe('down');
+    expect(combatPose(oneDown, null, false, 'lake_crab_2')).toBeNull();
   });
 
   it('cheers the hero after a won fight, once the rolls have been seen', () => {

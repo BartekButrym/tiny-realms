@@ -1,6 +1,9 @@
 import {
   actionCheck,
+  enemyState,
   isActionAllowed,
+  isEnemyStanding,
+  isInCombat,
   questStatus,
   type AbilityCheckResult,
   type GameAction,
@@ -44,7 +47,7 @@ const ENGINE_ACTIONS: Readonly<Record<GameMasterEngineAction, GameAction>> = {
   return_amulet: { type: 'turn_in_quest', questId: AMULET },
   persuade_goblin: { type: 'attempt_approach', questId: AMULET, approachId: 'persuade_goblin' },
   steal_amulet: { type: 'attempt_approach', questId: AMULET, approachId: 'steal_amulet' },
-  start_combat: { type: 'start_combat' },
+  start_combat: { type: 'start_combat', encounterId: 'goblin' },
 };
 
 export function engineAction(action: GameMasterEngineAction): GameAction {
@@ -69,7 +72,8 @@ export function gameMasterNpc(objectId: InteractableId): GameMasterNpcId | null 
 }
 
 export function gameMasterContext(state: GameState, npcId: GameMasterNpcId): GameMasterContext {
-  const { player, goblin } = state;
+  const { player } = state;
+  const goblin = enemyState(state, 'goblin');
   return {
     quest: { status: CONTRACT_STATUS[questStatus(state, AMULET)] },
     player: {
@@ -80,11 +84,11 @@ export function gameMasterContext(state: GameState, npcId: GameMasterNpcId): Gam
     },
     goblin: {
       hp: goblin.hp,
-      alive: goblin.alive,
-      hasAmulet: goblin.hasAmulet,
+      alive: isEnemyStanding(state, 'goblin'),
+      hasAmulet: goblin.items.includes('ranger_amulet'),
       disposition: goblin.disposition,
     },
-    inCombat: state.combat !== null,
+    inCombat: isInCombat(state),
     availableActions: NPC_ACTIONS[npcId]
       .filter((action) => isActionAllowed(state, engineAction(action)))
       .map((action) => {

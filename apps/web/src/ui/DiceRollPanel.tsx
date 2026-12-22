@@ -7,6 +7,8 @@ import { useGameStore } from '../store/gameStore';
 export const ROLL_ANIMATION_MS = 800;
 /** How often a tumbling die shows another face. */
 const FACE_INTERVAL_MS = 70;
+/** How long the result of one of many enemy rolls stays before the next one. */
+export const NEXT_ROLL_MS = 1200;
 
 const SIDES = { d20: 20, d6: 6 } as const;
 
@@ -47,7 +49,8 @@ function RollMath({ roll }: { roll: RollDisplay }) {
  * The dice panel (GDD 11.1): what is rolled and the stake, a tumbling die, then the face, the
  * modifiers, the total and the verdict. The result was decided by the engine before the panel
  * opened; the animation only reveals it. E, Space, Enter or a click first reveals the result,
- * then moves to the next roll; Escape skips the rest.
+ * then moves to the next roll; Escape skips the rest. When several enemies attack, their rolls
+ * follow one another without a key; the last one waits.
  */
 export function DiceRollPanel() {
   const roll = useGameStore((state) => state.pendingRolls[0]);
@@ -71,6 +74,13 @@ export function DiceRollPanel() {
       window.clearTimeout(done);
     };
   }, [rollId, phase, settle]);
+
+  const movesOn = roll?.movesOn === true && remaining > 1 && phase === 'settled';
+  useEffect(() => {
+    if (!movesOn) return;
+    const next = window.setTimeout(advance, NEXT_ROLL_MS);
+    return () => window.clearTimeout(next);
+  }, [rollId, movesOn, advance]);
 
   if (!roll) return null;
   const settled = phase === 'settled';

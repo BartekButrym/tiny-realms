@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PLAYER_MOVEMENT,
   createActorMovement,
+  enemyState,
   facingFromDirection,
+  isEnemyStanding,
   rngForRolls,
   type ScriptedRoll,
   questStatus,
@@ -11,6 +13,7 @@ import { combatChoices } from '../game/combat/combatView';
 import { conversationFor } from '../game/dialogue/conversations';
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { PLAYER_SPAWN } from '../game/forestMap';
+import { REST_SPOTS } from '../game/world/restSpots';
 import { VILLAGERS, getInteractable, type InteractableId } from '../game/interactables';
 import { isCombatShown, useGameStore } from './gameStore';
 
@@ -33,8 +36,8 @@ function talkTo(id: InteractableId) {
   const object = getInteractable(id);
   useGameStore.setState({
     player: createActorMovement({
-      x: object.position.x + object.interactionRange - 0.3,
-      z: object.position.z,
+      x: object.position.x,
+      z: object.position.z - object.interactionRange + 0.3,
     }),
   });
   game().interact();
@@ -53,11 +56,12 @@ function skipToChoices() {
 
 /** The options on screen: of the combat panel when it is up, otherwise of the dialogue. */
 function choiceLabels(): string[] {
+  return (combatOptions() ?? game().dialogue?.choices ?? []).map((choice) => choice.label);
+}
+
+function combatOptions() {
   const state = game();
-  if (isCombatShown(state)) {
-    return combatChoices(state.rules, state.combatResult).map((choice) => choice.label);
-  }
-  return state.dialogue?.choices.map((choice) => choice.label) ?? [];
+  return isCombatShown(state) ? combatChoices(state.rules, state.combatResult) : null;
 }
 
 /** Picks the reply whose label starts with `prefix`; the dice panel stays up. */
@@ -67,7 +71,9 @@ function pick(prefix: string, rolls: readonly ScriptedRoll[] = []) {
     0,
   );
   useGameStore.setState({ rng: rngForRolls(rolls) });
-  game().chooseOption(index);
+  const key = combatOptions()?.[index]?.key;
+  if (key === undefined) game().chooseOption(index);
+  else game().chooseInCombat(key);
 }
 
 /** Picks a reply, then reads to the next replies. */
@@ -259,7 +265,7 @@ describe('useGameStore with the engine', () => {
       'Persuasion (Charisma): d20 15 +1 = 16 against DC 12 — success',
     );
     expect(questStatus(game().rules, 'lost_amulet')).toBe('ready_to_turn_in');
-    expect(game().rules.goblin.alive).toBe(true);
+    expect(isEnemyStanding(game().rules, 'goblin')).toBe(true);
     game().closeDialogue();
 
     talkTo('ranger');
@@ -278,7 +284,7 @@ describe('useGameStore with the engine', () => {
     // The combat panel replaces the conversation.
     expect(game().dialogue).toBeNull();
     expect(game().combatNote).toContain('The goblin catches you red-handed. Fight!');
-    expect(choiceLabels()).toEqual(['Attack', 'Flee']);
+    expect(choiceLabels()).toEqual(['Attack the goblin', 'Flee']);
     game().closeDialogue();
     game().advanceDialogue();
     expect(game().rules.combat).not.toBeNull();
@@ -297,7 +303,7 @@ describe('useGameStore with the engine', () => {
     game().interact(); // E leaves the result screen
     expect(game().combatResult).toBeNull();
     expect(isCombatShown(game())).toBe(false);
-    expect(game().rules.goblin.alive).toBe(true);
+    expect(isEnemyStanding(game().rules, 'goblin')).toBe(true);
   });
 
   it('path 3: a won fight leaves the goblin behind, no longer in the way', () => {
@@ -307,7 +313,7 @@ describe('useGameStore with the engine', () => {
     choose('Attack', [d20(18), d6(6), d20(2)]);
     expect(game().rules.combat?.round).toBe(2);
     choose('Attack', [d20(18), d6(6)]);
-    expect(game().rules.goblin.alive).toBe(false);
+    expect(isEnemyStanding(game().rules, 'goblin')).toBe(false);
     expect(game().rules.player.inventory).toEqual([{ id: 'ranger_amulet', quantity: 1 }]);
     expect(game().combatResult).toBe('victory');
     expect(game().combatNote).toContain("You get: Ranger's amulet ×1.");
@@ -318,25 +324,32 @@ describe('useGameStore with the engine', () => {
     expect(game().dialogue).toBeNull();
   });
 
-  it('a defeat offers only a restart, which starts a fresh adventure', () => {
-    useGameStore.setState({
-      rules: { ...game().rules, player: { ...game().rules.player, hp: { current: 1, max: 20 } } },
-    });
+  it('a defeat ends with a wake-up by the campfire, and the adventure goes on', () => {
+    const { rules } = game();
+    const player = { ...rules.player, hp: { current: 1, max: 20 }, coins: 11 };
+    useGameStore.setState({ rules: { ...rules, player } });
+    talkTo('ranger');
+    choose('I will help you');
+    game().closeDialogue();
     talkTo('goblin');
     choose('Attack the goblin');
     choose('Attack', [d20(2), d20(19), d6(4)]);
+    game().skipRolls();
     expect(game().rules.player.hp.current).toBe(0);
     expect(game().combatResult).toBe('defeat');
-    expect(choiceLabels()).toEqual(['Start over']);
-    // Neither E nor Escape gets past a defeat.
-    game().interact();
-    game().closeDialogue();
-    expect(game().combatResult).toBe('defeat');
-    choose('Start over');
+    expect(choiceLabels()).toEqual(['Wake up']);
+    choose('Wake up');
     expect(isCombatShown(game())).toBe(false);
-    expect(game().rules.player.hp).toEqual({ current: 20, max: 20 });
-    expect(game().player.position).toEqual(PLAYER_SPAWN);
-    expect(game().eventLog).toEqual([]);
+    expect(game().rules.player).toMatchObject({ hp: { current: 10, max: 20 }, coins: 9 });
+    expect(game().player.position).toEqual(REST_SPOTS.camp.position);
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('active');
+    expect(game().eventLog.map((entry) => entry.text)).toContain('You lose 2 coins.');
+    // The goblin is as it was before the fight, but it has not forgotten.
+    expect(enemyState(game().rules, 'goblin').hp).toEqual({ current: 9, max: 9 });
+    talkTo('goblin');
+    choose('Attack the goblin');
+    choose('Attack', [d20(20), d6(6), d6(6)]);
+    expect(questStatus(game().rules, 'lost_amulet')).toBe('ready_to_turn_in');
   });
 
   it('drinks a potion from the inventory and logs the healing', () => {
@@ -397,8 +410,8 @@ describe('useGameStore dice panel', () => {
   it('holds the HUD state and the log back until the rolls have been seen', () => {
     attackGoblin();
     const { rules, shownRules } = game();
-    expect(rules.goblin.hp.current).toBe(3);
-    expect(shownRules.goblin.hp.current).toBe(9);
+    expect(enemyState(rules, 'goblin').hp.current).toBe(3);
+    expect(enemyState(shownRules, 'goblin').hp.current).toBe(9);
     expect(game().eventLog.map((entry) => entry.text)).not.toContain(
       expect.stringContaining('You attack'),
     );
@@ -426,9 +439,9 @@ describe('useGameStore dice panel', () => {
 
   it('blocks replies and movement until the rolls have been seen', () => {
     attackGoblin();
-    const hp = game().rules.goblin.hp.current;
+    const hp = enemyState(game().rules, 'goblin').hp.current;
     game().chooseOption(0);
-    expect(game().rules.goblin.hp.current).toBe(hp);
+    expect(enemyState(game().rules, 'goblin').hp.current).toBe(hp);
     const before = game().player;
     game().closeDialogue(); // skips the rolls; the fight goes on
     expect(game().pendingRolls).toEqual([]);

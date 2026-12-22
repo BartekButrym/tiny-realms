@@ -1,0 +1,134 @@
+import { useAnimations, useGLTF } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Group } from 'three';
+import { facingFromDirection, isEnemyStanding, type EnemyId } from '@tiny-realms/engine';
+import { enemyInfo } from '../../game/combat/enemyInfo';
+import { dampAngle } from '../../game/motion/smoothing';
+import { isInView } from '../../game/world/chunks';
+import { ROAMING_GROUPS, roamingPosition } from '../../game/world/enemies';
+import type { PlaceId } from '../../game/world/places';
+import { useGameStore, type GameStoreState } from '../../store/gameStore';
+import { ENEMY_MODELS, type CharacterModel } from '../assets/characterModels';
+import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
+import { cameraView } from './cameraView';
+import { useCombatAnimations } from './useCombatAnimations';
+
+/** How quickly an enemy turns where it walks, or towards the hero (1/s). */
+const TURN_SHARPNESS = 7;
+/** How fast an enemy steps up to the hero and walks back, in map units per second. */
+const STEP_UP_SPEED = 3.2;
+/** Cross-fade between standing and walking, in seconds. */
+const FADE_SECONDS = 0.2;
+/** Slower than this is standing. */
+const STANDING_SPEED = 0.05;
+
+/** Beside the hero in a fight, on its route otherwise. */
+function placeOf({ stances, rules, worldClock }: GameStoreState, id: EnemyId) {
+  return stances[id] ?? roamingPosition(rules, id, worldClock) ?? { x: 0, z: 0 };
+}
+
+/**
+ * One free-roaming enemy: it walks its route, steps up to the hero for a fight, and then plays its
+ * combat clips. A fallen one stays where it fell. Purely visual: the store decides where it is.
+ */
+function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: CharacterModel }) {
+  const { scene, animations } = useGLTF(model.url);
+  const character = useMemo(() => prepareModel(scene, model.materialColors), [scene, model]);
+  const root = useRef<Group>(null);
+  const { actions, mixer } = useAnimations(animations, root);
+  const clip = useRef(model.clips.idle);
+  const baseClip = useCallback(() => clip.current, []);
+  const combat = useCombatAnimations(id, model, actions, mixer, baseClip);
+
+  useEffect(() => () => disposeModelMaterials(character), [character]);
+
+  useLayoutEffect(() => {
+    const at = placeOf(useGameStore.getState(), id);
+    root.current?.position.set(at.x, 0, at.z);
+  }, [id]);
+
+  useEffect(() => {
+    const { idle, walk } = model.clips;
+    for (const name of [idle, walk]) {
+      if (!actions[name]) throw new Error(`Animation clip "${name}" not found in ${model.url}`);
+    }
+    clip.current = idle;
+    actions[idle]?.reset().play();
+    return () => {
+      actions[idle]?.stop();
+      actions[walk]?.stop();
+    };
+  }, [actions, model]);
+
+  useFrame(({ camera, size }, delta) => {
+    const group = root.current;
+    if (!group) return;
+    group.visible = isInView(cameraView(camera, size), {
+      x: group.position.x,
+      z: group.position.z,
+    });
+    if (combat.current.down || delta <= 0) return;
+
+    const state = useGameStore.getState();
+    const at = placeOf(state, id);
+    const dx = at.x - group.position.x;
+    const dz = at.z - group.position.z;
+    const distance = Math.hypot(dx, dz);
+    const step = Math.min(distance, STEP_UP_SPEED * delta);
+    if (distance > 0) {
+      group.position.x += (dx / distance) * step;
+      group.position.z += (dz / distance) * step;
+    }
+    const speed = step / delta;
+    const walking = speed > STANDING_SPEED;
+
+    const { position: hero } = state.player;
+    const fighting = state.stances[id] !== undefined;
+    if (walking || fighting) {
+      const towards = walking
+        ? { x: dx, z: dz }
+        : { x: hero.x - group.position.x, z: hero.z - group.position.z };
+      group.rotation.y = dampAngle(
+        group.rotation.y,
+        facingFromDirection(towards),
+        TURN_SHARPNESS,
+        delta,
+      );
+    }
+
+    const { idle, walk } = model.clips;
+    if (idle === walk) return;
+    const walkAction = actions[walk];
+    if (walking && walkAction) walkAction.timeScale = speed / model.walkClipSpeed;
+    const next = walking ? walk : idle;
+    if (next === clip.current) return;
+    const previous = clip.current;
+    clip.current = next;
+    // A combat clip goes back to the new one by itself.
+    if (combat.current.playing) return;
+    actions[previous]?.fadeOut(FADE_SECONDS);
+    actions[next]?.reset().fadeIn(FADE_SECONDS).play();
+  });
+
+  return (
+    <group ref={root} name={id}>
+      <primitive object={character} scale={model.scale} />
+    </group>
+  );
+}
+
+/** Whoever was beaten before the place was loaded is not lying there any more. */
+function UnlessGone({ id }: { readonly id: EnemyId }) {
+  const standing = useGameStore((state) => isEnemyStanding(state.rules, id));
+  const [gone] = useState(!standing);
+  if (gone && !standing) return null;
+  return <RoamingEnemy id={id} model={ENEMY_MODELS[enemyInfo(id).kind]} />;
+}
+
+/** The free-roaming enemies of a place. */
+export function RoamingEnemies({ place }: { readonly place: PlaceId }) {
+  return ROAMING_GROUPS.filter((group) => group.place === place).flatMap(({ members }) =>
+    members.map(({ id }) => <UnlessGone key={id} id={id} />),
+  );
+}

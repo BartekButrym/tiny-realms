@@ -2,7 +2,7 @@ import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { LoopOnce, type AnimationAction, type Group } from 'three';
-import { PLAYER_MOVEMENT, type ActorMovement } from '@tiny-realms/engine';
+import { HERO_ID, PLAYER_MOVEMENT, type ActorMovement } from '@tiny-realms/engine';
 import { dampAngle } from '../../game/motion/smoothing';
 import { useGameStore } from '../../store/gameStore';
 import { HERO_MODEL } from '../assets/characterModels';
@@ -50,7 +50,7 @@ export function Player() {
   const gait = useRef<Gait>('idle');
   const inAir = useRef(false);
   const baseClip = useCallback(() => GAIT_CLIPS[gait.current], []);
-  const combat = useCombatAnimations('player', HERO_MODEL, actions, mixer, baseClip);
+  const combat = useCombatAnimations(HERO_ID, HERO_MODEL, actions, mixer, baseClip);
 
   useEffect(() => () => disposeModelMaterials(character), [character]);
 

@@ -14,6 +14,7 @@ import {
   gameMasterRequest,
   recentLines,
 } from './request';
+import { withEnemy } from '../../test/enemies';
 import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 
 const start = createInitialGameState();
@@ -25,7 +26,7 @@ const accepted = applyAction(
 const withAmulet: GameState = {
   ...withAmuletQuest(accepted, AMULET_FOUND),
   player: { ...accepted.player, inventory: [{ id: 'ranger_amulet', quantity: 1 }] },
-  goblin: { ...accepted.goblin, hasAmulet: false, disposition: 'friendly' },
+  enemies: withEnemy(accepted, 'goblin', { items: [], disposition: 'friendly' }).enemies,
 };
 
 describe('gameMasterNpc', () => {
@@ -80,7 +81,12 @@ describe('checkResultFrom', () => {
     expect(
       checkResultFrom([
         { type: 'ability_check', purpose: 'steal_amulet', check },
-        { type: 'goblin_disposition_changed', from: 'neutral', to: 'hostile' },
+        {
+          type: 'enemy_disposition_changed',
+          enemyId: 'goblin',
+          from: 'neutral',
+          to: 'hostile',
+        },
       ]),
     ).toEqual({
       action: 'steal_amulet',

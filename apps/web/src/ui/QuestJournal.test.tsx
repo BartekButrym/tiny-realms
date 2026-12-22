@@ -120,13 +120,14 @@ describe('the journal through the lost amulet', () => {
   function choose(prefix: string, rolls: readonly ScriptedRoll[] = []) {
     act(() => {
       const state = game();
-      const labels = isCombatShown(state)
-        ? combatChoices(state.rules, state.combatResult).map((choice) => choice.label)
-        : (state.dialogue?.choices.map((choice) => choice.label) ?? []);
+      const inCombat = isCombatShown(state) ? combatChoices(state.rules, state.combatResult) : null;
+      const labels = (inCombat ?? state.dialogue?.choices ?? []).map((choice) => choice.label);
       const index = labels.findIndex((label) => label.startsWith(prefix));
       expect(index, `${prefix} in ${labels.join(' | ')}`).toBeGreaterThanOrEqual(0);
       useGameStore.setState({ rng: rngForRolls(rolls) });
-      game().chooseOption(index);
+      const key = inCombat?.[index]?.key;
+      if (key === undefined) game().chooseOption(index);
+      else game().chooseInCombat(key);
       readOn();
     });
   }

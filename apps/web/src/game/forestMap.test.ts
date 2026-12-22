@@ -74,8 +74,9 @@ describe('collision map and the game state', () => {
     const { createInitialGameState } = await import('@tiny-realms/engine');
     const { activeInteractables, collisionMapFor } = await import('./world/worldMap');
     const { getInteractable } = await import('./interactables');
+    const { withEnemyHp } = await import('../test/enemies');
     const alive = createInitialGameState();
-    const dead = { ...alive, goblin: { ...alive.goblin, alive: false } };
+    const dead = withEnemyHp(alive, 'goblin', 0);
     const spot = getInteractable('goblin').position;
 
     expect(isPositionFree(spot, radius, collisionMapFor(alive, 'broken'))).toBe(false);

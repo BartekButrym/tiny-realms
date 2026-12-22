@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createInitialGameState, createScriptedRng } from '@tiny-realms/engine';
 import type { GameMasterResponse } from '@tiny-realms/shared';
+import { withEnemy } from '../../test/enemies';
 import { gameMasterTurn } from './response';
 
 const start = createInitialGameState();
@@ -89,10 +90,7 @@ describe('gameMasterTurn', () => {
   });
 
   it('leaves out a proposed check the engine would refuse', () => {
-    const hostile = {
-      ...accepted,
-      goblin: { ...accepted.goblin, disposition: 'hostile' as const },
-    };
+    const hostile = withEnemy(accepted, 'goblin', { disposition: 'hostile' });
     const { lines } = gameMasterTurn(
       answer({
         proposedCheck: {

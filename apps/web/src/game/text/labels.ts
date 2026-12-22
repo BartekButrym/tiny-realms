@@ -1,4 +1,4 @@
-import type { Ability, CheckOutcome, CheckPurpose, ItemId } from '@tiny-realms/engine';
+import type { Ability, CheckOutcome, CheckPurpose, ItemId, RestPlace } from '@tiny-realms/engine';
 import type { RegionId } from '../world/regions';
 
 /** English names of game terms shown in the HUD, the dialogue and the event log. */
@@ -22,6 +22,12 @@ export const REGION_NAMES: Readonly<Record<RegionId, string>> = {
   mirror_lake: 'Mirror Lake',
   gloomfen: 'Gloomfen',
   greyridge: 'Greyridge',
+};
+
+/** Where the hero rests and wakes up, after "You rest" and "You wake up". */
+export const REST_PLACE_NAMES: Readonly<Record<RestPlace, string>> = {
+  camp: 'by the campfire',
+  inn: 'at the inn',
 };
 
 /** The woods between the regions. */

@@ -148,9 +148,61 @@ function fromV2(raw: unknown): unknown {
   };
 }
 
+const SaveV3Schema = SaveV2Schema.extend({
+  version: z.literal(3),
+  rules: SaveV2Schema.shape.rules.extend({
+    player: SaveV2Schema.shape.rules.shape.player.extend({
+      xp: count,
+      spentPoints: z.object({
+        strength: count,
+        dexterity: count,
+        charisma: count,
+        constitution: count,
+      }),
+    }),
+  }),
+});
+
+/**
+ * Version 4 (stage 13): every enemy by id, a fight with both of its sides, and the place to wake up
+ * at. The goblin was the only enemy, and a fallen hero left no save.
+ */
+function fromV3(raw: unknown): unknown {
+  const parsed = SaveV3Schema.safeParse(raw);
+  if (!parsed.success || parsed.data.rules.player.hp === 0) return null;
+  const { rules, ...rest } = parsed.data;
+  const { goblin, combatRound, ...otherRules } = rules;
+  return {
+    ...rest,
+    version: 4,
+    rules: {
+      ...otherRules,
+      enemies: {
+        goblin: {
+          hp: goblin.alive ? goblin.hp : 0,
+          disposition: goblin.disposition,
+          items: goblin.hasAmulet ? ['ranger_amulet'] : [],
+        },
+      },
+      combat:
+        combatRound === null
+          ? null
+          : {
+              encounterId: 'goblin',
+              round: combatRound,
+              turn: 'player',
+              party: ['player'],
+              enemies: ['goblin'],
+            },
+      restPlace: 'camp',
+    },
+  };
+}
+
 const MIGRATIONS: ReadonlyMap<number, (raw: unknown) => unknown> = new Map([
   [1, fromV1],
   [2, fromV2],
+  [3, fromV3],
 ]);
 
 const VersionSchema = z.object({ version: z.number().int() });

@@ -1,18 +1,25 @@
 import type { Combatant } from '../combat/combat';
 import { playerAttackModifiers } from '../combat/combat';
+import { ENCOUNTERS } from '../enemy/definitions';
+import { createEnemies } from '../enemy/enemies';
+import type { EncounterCatalog } from '../enemy/types';
 import { createHitPoints, isDefeated } from '../hp/hp';
 import { QUESTS } from '../quest/definitions';
 import { createQuestLog } from '../quest/progress';
 import type { QuestCatalog } from '../quest/types';
 import { maxHitPoints } from '../progression/progression';
 import { armorClass, type Stats } from '../stats/stats';
-import { GOBLIN_PROFILE, PLAYER_START_STATS } from './config';
+import { PLAYER_START_STATS } from './config';
 import type { GameState } from './types';
 
-/** A fresh adventure: full HP, empty bag, closed chest, the goblin holding the amulet. */
+/** The hero's id in a fight and in events. */
+export const HERO_ID = 'player';
+
+/** A fresh adventure: full HP, empty bag, closed chest, every enemy where it belongs. */
 export function createInitialGameState(
   stats: Stats = PLAYER_START_STATS,
   quests: QuestCatalog = QUESTS,
+  encounters: EncounterCatalog = ENCOUNTERS,
 ): GameState {
   return {
     player: {
@@ -24,45 +31,32 @@ export function createInitialGameState(
       inventory: [],
       coins: 0,
     },
-    goblin: {
-      hp: createHitPoints(GOBLIN_PROFILE.maxHp),
-      alive: true,
-      hasAmulet: true,
-      disposition: 'neutral',
-    },
+    enemies: createEnemies(encounters),
     ...createQuestLog(quests),
     chest: { opened: false },
+    restPlace: 'camp',
     combat: null,
   };
 }
 
-/** The adventure ends in defeat when the player drops to 0 HP. */
-export function isGameOver(state: GameState): boolean {
+/** The hero lost a fight and has not woken up yet. */
+export function isHeroFallen(state: GameState): boolean {
   return isDefeated(state.player.hp);
 }
 
+/** A fight is on; a lost one is over, although it stays in the state until the hero wakes up. */
 export function isInCombat(state: GameState): boolean {
-  return state.combat !== null;
+  return state.combat !== null && !isHeroFallen(state);
 }
 
-/** The player's combat profile: AC from Dexterity, attack and damage from Strength. */
+/** The hero's combat profile: AC from Dexterity, attack and damage from Strength. */
 export function playerCombatant(state: GameState): Combatant {
   const { stats, hp } = state.player;
   return {
-    id: 'player',
+    id: HERO_ID,
     hp,
     armorClass: armorClass(stats),
     attackModifiers: playerAttackModifiers(stats),
     damageModifier: stats.strength,
-  };
-}
-
-export function goblinCombatant(state: GameState): Combatant {
-  return {
-    id: 'goblin',
-    hp: state.goblin.hp,
-    armorClass: GOBLIN_PROFILE.armorClass,
-    attackModifiers: [{ source: 'goblin_attack', value: GOBLIN_PROFILE.attackBonus }],
-    damageModifier: GOBLIN_PROFILE.damageModifier,
   };
 }

@@ -4,6 +4,7 @@ import { createActorMovement, gainXp, rngForRolls, type ScriptedRoll } from '@ti
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { getInteractable, type InteractableId } from '../game/interactables';
 import { fromSavedGame, toSavedGame } from '../game/save/saveGame';
+import { fightWith } from '../test/enemies';
 import { useGameStore } from '../store/gameStore';
 import { CharacterPanel } from './CharacterPanel';
 import { PlayerHud } from './PlayerHud';
@@ -101,7 +102,7 @@ describe('CharacterPanel', () => {
     expect(game().player.position).toEqual(beside);
     expect(game()).toMatchObject({ dialogue: null, mapOpen: false, journalOpen: false });
     press('KeyC');
-    const rules = { ...game().rules, combat: { round: 1 } };
+    const rules = { ...game().rules, combat: fightWith(game().rules, 'goblin') };
     act(() => useGameStore.setState({ rules, shownRules: rules }));
     press('KeyC');
     expect(panel()).not.toBeInTheDocument();
@@ -221,8 +222,8 @@ describe('the reward for the amulet', () => {
     choose('Attack the goblin.');
     act(() => {
       useGameStore.setState({ rng: rngForRolls([d20(9), d6(3), d20(2)]) });
-      game().chooseOption(0);
+      game().chooseInCombat('1');
     });
-    expect(game().rules.goblin.hp.current).toBe(3);
+    expect(game().rules.enemies.goblin?.hp.current).toBe(3);
   });
 });

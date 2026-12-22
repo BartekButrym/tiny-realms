@@ -38,6 +38,8 @@ describe('camp and ruins props', () => {
       }
       expect(distance(o, PLAYER_SPAWN) - o.radius).toBeGreaterThan(PLAYER_MOVEMENT.radius);
       for (const object of WORLD_INTERACTABLES) {
+        // The campfire is one of these props itself.
+        if (object.id === 'campfire') continue;
         expect(
           distance(o, object.position) - o.radius - object.collisionRadius,
           `${object.id} ${JSON.stringify(o)}`,

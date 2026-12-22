@@ -4,7 +4,22 @@ import {
   QUEST_REWARD_COINS,
   STEAL_AMULET_DC,
 } from '../../game/config';
+import type { CombatStartReason } from '../../game/types';
 import type { QuestDefinition } from '../types';
+
+const GOBLIN = 'goblin';
+const HOLDS_AMULET = {
+  type: 'enemy_holds_item',
+  enemyId: GOBLIN,
+  itemId: 'ranger_amulet',
+} as const;
+const TAKE_AMULET = {
+  type: 'take_from_enemy',
+  enemyId: GOBLIN,
+  itemId: 'ranger_amulet',
+} as const;
+const attack = (reason: CombatStartReason) =>
+  ({ type: 'start_combat', encounterId: GOBLIN, reason }) as const;
 
 /**
  * The lost amulet (GDD 3.2–3.4): the ranger's family amulet is with the goblin in the ruins. The
@@ -24,10 +39,10 @@ export const LOST_AMULET: QuestDefinition = {
       id: 'persuade_goblin',
       type: 'check',
       check: { ability: 'charisma', difficultyClass: PERSUADE_GOBLIN_DC },
-      requires: ['goblin_holds_amulet', 'goblin_not_hostile'],
-      onSuccess: [{ type: 'goblin_disposition', to: 'friendly' }, { type: 'goblin_loses_amulet' }],
-      onFailure: [{ type: 'goblin_disposition', to: 'hostile' }],
-      onCriticalFailure: [{ type: 'start_combat', reason: 'persuasion_backfired' }],
+      requires: [HOLDS_AMULET, { type: 'enemy_not_hostile', enemyId: GOBLIN }],
+      onSuccess: [{ type: 'enemy_disposition', enemyId: GOBLIN, to: 'friendly' }, TAKE_AMULET],
+      onFailure: [{ type: 'enemy_disposition', enemyId: GOBLIN, to: 'hostile' }],
+      onCriticalFailure: [attack('persuasion_backfired')],
     },
     {
       // Success: the amulet changes hands unnoticed, the goblin's mood stays as it was. Any
@@ -35,12 +50,12 @@ export const LOST_AMULET: QuestDefinition = {
       id: 'steal_amulet',
       type: 'check',
       check: { ability: 'dexterity', difficultyClass: STEAL_AMULET_DC },
-      requires: ['goblin_holds_amulet'],
-      onSuccess: [{ type: 'goblin_loses_amulet' }],
-      onFailure: [{ type: 'start_combat', reason: 'theft_noticed' }],
-      onCriticalFailure: [{ type: 'start_combat', reason: 'theft_noticed' }],
+      requires: [HOLDS_AMULET],
+      onSuccess: [TAKE_AMULET],
+      onFailure: [attack('theft_noticed')],
+      onCriticalFailure: [attack('theft_noticed')],
     },
-    { id: 'fight_goblin', type: 'combat', enemyId: 'goblin' },
+    { id: 'fight_goblin', type: 'combat', enemyId: GOBLIN },
   ],
   rewards: { coins: QUEST_REWARD_COINS, xp: LOST_AMULET_XP },
   setsFlags: [],

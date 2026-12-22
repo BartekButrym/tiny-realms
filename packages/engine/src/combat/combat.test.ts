@@ -5,8 +5,9 @@ import {
   FLEE_DIFFICULTY_CLASS,
   performAttack,
   resolveAttack,
-  resolveCombatRound,
+  resolveCombatTurn,
   resolveDamage,
+  type CombatStep,
   type Combatant,
 } from './combat';
 
@@ -24,7 +25,7 @@ const goblin: Combatant = {
   id: 'goblin',
   hp: { current: 9, max: 9 },
   armorClass: 12,
-  attackModifiers: [{ source: 'goblin_attack', value: 3 }],
+  attackModifiers: [{ source: 'attack_bonus', value: 3 }],
   damageModifier: 0,
 };
 
@@ -90,52 +91,152 @@ describe('performAttack', () => {
   });
 });
 
-describe('resolveCombatRound', () => {
+describe('resolveCombatTurn, one against one', () => {
+  const turn = (
+    command: 'attack' | 'flee',
+    rolls: readonly ScriptedRoll[],
+    [heroNow, goblinNow] = [hero, goblin],
+  ) =>
+    resolveCombatTurn(
+      { party: [heroNow], enemies: [goblinNow], turn: 'player' },
+      stats,
+      command === 'attack' ? { type: 'attack', targetId: 'goblin' } : { type: 'flee' },
+      rngForRolls(rolls),
+    );
+
   it('ends in victory without a counterattack when the hit drops the enemy', () => {
     const weak = { ...goblin, hp: { current: 3, max: 9 } };
-    const round = resolveCombatRound(hero, weak, stats, 'attack', rngForRolls([d20(12), d6(1)]));
-    expect(round.outcome).toBe('victory');
-    expect(round.enemy.hp.current).toBe(0);
-    expect(round.player).toBe(hero);
-    expect(round.steps).toHaveLength(1);
+    const { outcome, fight, steps } = turn('attack', [d20(12), d6(1)], [hero, weak]);
+    expect(outcome).toBe('victory');
+    expect(fight.enemies[0]?.hp.current).toBe(0);
+    expect(fight.party[0]).toBe(hero);
+    expect(steps).toHaveLength(1);
   });
 
   it('lets a surviving enemy strike back', () => {
-    const rng = rngForRolls([d20(5), d20(9), d6(4)]);
-    const round = resolveCombatRound(hero, goblin, stats, 'attack', rng);
-    expect(round.outcome).toBe('ongoing');
-    expect(round.steps.map((step) => step.type)).toEqual(['attack', 'attack']);
-    expect(round.enemy.hp.current).toBe(9);
+    const { outcome, fight, steps, roundOver } = turn('attack', [d20(5), d20(9), d6(4)]);
+    expect(outcome).toBe('ongoing');
+    expect(roundOver).toBe(true);
+    expect(steps.map((step) => step.type)).toEqual(['attack', 'attack']);
+    expect(fight.enemies[0]?.hp.current).toBe(9);
     // Goblin: 9 + 3 = 12 vs hero AC 12 hits for d6 4.
-    expect(round.player.hp.current).toBe(16);
+    expect(fight.party[0]?.hp.current).toBe(16);
   });
 
-  it('ends in defeat when the counterattack drops the player', () => {
+  it('ends in defeat when the counterattack drops the hero', () => {
     const dying = { ...hero, hp: { current: 2, max: 20 } };
-    const rng = rngForRolls([d20(3), d20(18), d6(2)]);
-    const round = resolveCombatRound(dying, goblin, stats, 'attack', rng);
-    expect(round.outcome).toBe('defeat');
-    expect(round.player.hp.current).toBe(0);
+    const { outcome, fight } = turn('attack', [d20(3), d20(18), d6(2)], [dying, goblin]);
+    expect(outcome).toBe('defeat');
+    expect(fight.party[0]?.hp.current).toBe(0);
   });
 
   it('escapes on a successful Dexterity check without being attacked', () => {
-    const rng = rngForRolls([d20(FLEE_DIFFICULTY_CLASS - stats.dexterity)]);
-    const round = resolveCombatRound(hero, goblin, stats, 'flee', rng);
-    expect(round.outcome).toBe('fled');
-    expect(round.steps).toEqual([
+    const { outcome, steps } = turn('flee', [d20(FLEE_DIFFICULTY_CLASS - stats.dexterity)]);
+    expect(outcome).toBe('fled');
+    expect(steps).toEqual([
       { type: 'flee', check: expect.objectContaining({ ability: 'dexterity', total: 10 }) },
     ]);
   });
 
   it('takes a hit after a failed escape', () => {
-    const rng = rngForRolls([d20(7), d20(20), d6(6), d6(6)]);
-    const round = resolveCombatRound(hero, goblin, stats, 'flee', rng);
-    expect(round.outcome).toBe('ongoing');
-    expect(round.player.hp.current).toBe(8);
+    const { outcome, fight } = turn('flee', [d20(7), d20(20), d6(6), d6(6)]);
+    expect(outcome).toBe('ongoing');
+    expect(fight.party[0]?.hp.current).toBe(8);
   });
 
-  it('refuses to fight with a defeated combatant', () => {
+  it('refuses to fight with somebody already defeated', () => {
     const dead = { ...goblin, hp: { current: 0, max: 9 } };
-    expect(() => resolveCombatRound(hero, dead, stats, 'attack', rngForRolls([]))).toThrow();
+    expect(() => turn('attack', [], [hero, dead])).toThrow();
+    expect(() => turn('attack', [], [{ ...hero, hp: dead.hp }, goblin])).toThrow();
+  });
+});
+
+describe('resolveCombatTurn with lists on both sides', () => {
+  const mira: Combatant = { ...hero, id: 'mira', hp: { current: 5, max: 14 }, armorClass: 11 };
+  const [first, second] = [
+    { ...goblin, id: 'first' },
+    { ...goblin, id: 'second' },
+  ];
+  const attack = (targetId: string) => ({ type: 'attack', targetId }) as const;
+  const attackers = (steps: readonly CombatStep[]) =>
+    steps.flatMap((step) => (step.type === 'attack' ? [step.attack.attackerId] : []));
+
+  it('hurts only the picked target, then every enemy attacks in order', () => {
+    const { fight, steps, outcome } = resolveCombatTurn(
+      { party: [hero], enemies: [first, second], turn: 'player' },
+      stats,
+      attack('second'),
+      rngForRolls([d20(12), d6(2), d20(2), d20(15), d6(3)]),
+    );
+    expect(attackers(steps)).toEqual(['player', 'first', 'second']);
+    expect(fight.enemies.map(({ hp }) => hp.current)).toEqual([9, 5]);
+    expect(fight.party[0]?.hp.current).toBe(17);
+    expect(outcome).toBe('ongoing');
+  });
+
+  it('is won only when all enemies are down', () => {
+    const nearly = { ...first, hp: { current: 1, max: 9 } };
+    const one = resolveCombatTurn(
+      { party: [hero], enemies: [nearly, second], turn: 'player' },
+      stats,
+      attack('first'),
+      rngForRolls([d20(12), d6(1), d20(2)]),
+    );
+    expect(one.outcome).toBe('ongoing');
+    // The fallen one neither strikes nor can be struck.
+    expect(attackers(one.steps)).toEqual(['player', 'second']);
+    expect(() => resolveCombatTurn(one.fight, stats, attack('first'), rngForRolls([]))).toThrow();
+    const all = resolveCombatTurn(
+      one.fight,
+      stats,
+      attack('second'),
+      rngForRolls([d20(20), d6(6), d6(6)]),
+    );
+    expect(all.outcome).toBe('victory');
+  });
+
+  it('stops the moment the hero falls', () => {
+    const dying = { ...hero, hp: { current: 1, max: 20 } };
+    const { outcome, steps } = resolveCombatTurn(
+      { party: [dying, mira], enemies: [first, second], turn: 'mira' },
+      stats,
+      attack('first'),
+      // Mira misses; the first enemy picks the hero (1 of 2) and hits.
+      rngForRolls([d20(2), { sides: 2, value: 1 }, d20(15), d6(1)]),
+    );
+    expect(outcome).toBe('defeat');
+    expect(attackers(steps)).toEqual(['mira', 'first']);
+  });
+
+  it('gives everybody in the party a turn before the enemies, who pick at random', () => {
+    const start = { party: [hero, mira], enemies: [first, second], turn: 'player' };
+    const heroTurn = resolveCombatTurn(start, stats, attack('first'), rngForRolls([d20(2)]));
+    expect(heroTurn).toMatchObject({ outcome: 'ongoing', roundOver: false });
+    expect(heroTurn.fight.turn).toBe('mira');
+    const round = resolveCombatTurn(
+      heroTurn.fight,
+      stats,
+      attack('first'),
+      rngForRolls([
+        d20(2),
+        { sides: 2, value: 2 },
+        d20(15),
+        d6(5),
+        // Mira is down by now, so there is nobody left to choose from.
+        d20(15),
+        d6(5),
+      ]),
+    );
+    expect(round.roundOver).toBe(true);
+    expect(round.fight.turn).toBe('player');
+    expect(round.fight.party.map(({ hp }) => hp.current)).toEqual([15, 0]);
+    const next = resolveCombatTurn(
+      round.fight,
+      stats,
+      attack('first'),
+      rngForRolls([d20(2), d20(2), d20(2)]),
+    );
+    // Whoever is down has no turn.
+    expect(next).toMatchObject({ roundOver: true, fight: { turn: 'player' } });
   });
 });

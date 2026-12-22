@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { FLEE_KEY } from '../game/combat/combatView';
 import {
   bindInteractionKeys,
   releaseClickedButtons,
@@ -34,10 +35,13 @@ function runCommand(command: InteractionCommand): void {
     case 'character':
       game.toggleCharacter();
       break;
+    case 'flee':
+      game.chooseInCombat(FLEE_KEY);
+      break;
   }
 }
 
-/** Connects the interaction keys (E, Space, Enter, Escape, M, J, C) to the game store. */
+/** Connects the interaction keys (E, Space, Enter, Escape, M, J, C, F) to the game store. */
 export function useInteractionKeys(): void {
   useEffect(
     () =>

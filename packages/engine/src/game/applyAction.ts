@@ -1,7 +1,14 @@
 import { rollAbilityCheck } from '../checks/checks';
-import { resolveCombatRound, resolveDamage, type CombatOutcome } from '../combat/combat';
+import {
+  resolveCombatTurn,
+  resolveDamage,
+  type CombatOutcome,
+  type Combatant,
+} from '../combat/combat';
 import { rollDice } from '../dice/dice';
-import { heal } from '../hp/hp';
+import { enemyCombatant, enemyState, isEnemyStanding, standingEnemies } from '../enemy/enemies';
+import type { EncounterId, EnemyDisposition, EnemyId, EnemyState } from '../enemy/types';
+import { createHitPoints, heal, isDefeated, type HitPoints } from '../hp/hp';
 import { addItem, removeItem } from '../inventory/inventory';
 import type { ItemId } from '../inventory/items';
 import { CAMP_CHEST_LOOT, openChest } from '../loot/loot';
@@ -24,17 +31,22 @@ import type {
 } from '../quest/types';
 import type { Rng } from '../rng/rng';
 import type { Ability } from '../stats/stats';
-import { HEALTH_POTION_HEALING } from './config';
+import {
+  DEFEAT_COINS_PERCENT,
+  HEALTH_POTION_HEALING,
+  REST_COST,
+  WAKE_UP_HP_DIVISOR,
+} from './config';
 import { actionRejection } from './availability';
-import { goblinCombatant, playerCombatant } from './state';
+import { HERO_ID, playerCombatant } from './state';
 import type {
   ActionResult,
   CombatStartReason,
   GameAction,
   GameEvent,
   GameState,
-  GoblinDisposition,
   RejectionReason,
+  RestPlace,
 } from './types';
 
 type Step = { state: GameState; events: GameEvent[] };
@@ -43,11 +55,16 @@ function reject(state: GameState, action: GameAction, reason: RejectionReason): 
   return { state, events: [{ type: 'action_rejected', action: action.type, reason }] };
 }
 
-function setDisposition(step: Step, to: GoblinDisposition): void {
-  const from = step.state.goblin.disposition;
+function changeEnemy(step: Step, id: EnemyId, patch: Partial<EnemyState>): void {
+  const enemy = { ...enemyState(step.state, id), ...patch };
+  step.state = { ...step.state, enemies: { ...step.state.enemies, [id]: enemy } };
+}
+
+function setDisposition(step: Step, enemyId: EnemyId, to: EnemyDisposition): void {
+  const from = enemyState(step.state, enemyId).disposition;
   if (from === to) return;
-  step.state = { ...step.state, goblin: { ...step.state.goblin, disposition: to } };
-  step.events.push({ type: 'goblin_disposition_changed', from, to });
+  changeEnemy(step, enemyId, { disposition: to });
+  step.events.push({ type: 'enemy_disposition_changed', enemyId, from, to });
 }
 
 function changeQuest(step: Step, questId: QuestId, patch: Partial<QuestState>): void {
@@ -92,6 +109,15 @@ function giveCoins(step: Step, amount: number): void {
   step.events.push({ type: 'coins_added', amount });
 }
 
+function takeCoins(step: Step, amount: number): void {
+  if (amount === 0) return;
+  step.state = {
+    ...step.state,
+    player: { ...step.state.player, coins: step.state.player.coins - amount },
+  };
+  step.events.push({ type: 'coins_removed', amount });
+}
+
 /** XP, with the levels it brings. */
 function giveXp(step: Step, amount: number): void {
   const before = step.state.player;
@@ -103,16 +129,19 @@ function giveXp(step: Step, amount: number): void {
   step.events.push({ type: 'level_up', level: player.level, points, hp: player.hp });
 }
 
-/** The amulet goes from the goblin to the hero. */
-function takeGoblinAmulet(step: Step): void {
-  step.state = { ...step.state, goblin: { ...step.state.goblin, hasAmulet: false } };
-  giveItem(step, 'ranger_amulet', 1);
+/** Something an enemy holds goes to the hero. */
+function takeFromEnemy(step: Step, enemyId: EnemyId, itemId: ItemId): void {
+  const { items } = enemyState(step.state, enemyId);
+  changeEnemy(step, enemyId, { items: items.filter((id) => id !== itemId) });
+  giveItem(step, itemId, 1);
 }
 
-function startCombat(step: Step, reason: CombatStartReason): void {
-  setDisposition(step, 'hostile');
-  step.state = { ...step.state, combat: { round: 1 } };
-  step.events.push({ type: 'combat_started', reason });
+function startCombat(step: Step, encounterId: EncounterId, reason: CombatStartReason): void {
+  const enemies = standingEnemies(step.state, encounterId);
+  for (const id of enemies) setDisposition(step, id, 'hostile');
+  const combat = { encounterId, round: 1, turn: HERO_ID, party: [HERO_ID], enemies };
+  step.state = { ...step.state, combat };
+  step.events.push({ type: 'combat_started', reason, enemies });
 }
 
 // The handlers below run only after `actionRejection` allowed the action.
@@ -143,14 +172,14 @@ function openCampChest(state: GameState, action: GameAction, rng: Rng): ActionRe
 
 function applyEffect(step: Step, effect: ApproachEffect): void {
   switch (effect.type) {
-    case 'goblin_disposition':
-      setDisposition(step, effect.to);
+    case 'enemy_disposition':
+      setDisposition(step, effect.enemyId, effect.to);
       break;
-    case 'goblin_loses_amulet':
-      takeGoblinAmulet(step);
+    case 'take_from_enemy':
+      takeFromEnemy(step, effect.enemyId, effect.itemId);
       break;
     case 'start_combat':
-      startCombat(step, effect.reason);
+      startCombat(step, effect.encounterId, effect.reason);
       break;
     case 'set_flag':
       setFlag(step, effect.flag);
@@ -179,14 +208,17 @@ function attemptApproach(
   return step;
 }
 
-function startCombatAction(state: GameState): ActionResult {
+function startCombatAction(
+  state: GameState,
+  action: Extract<GameAction, { type: 'start_combat' }>,
+): ActionResult {
   const step: Step = { state, events: [] };
-  startCombat(step, 'player_attack');
+  startCombat(step, action.encounterId, action.ambush ? 'ambush' : 'player_attack');
   return step;
 }
 
 /** Beating an enemy is the approach of its quests, unless another one has worked before. */
-function recordCombatApproach(step: Step, enemyId: string, quests: QuestCatalog): void {
+function recordCombatApproach(step: Step, enemyId: EnemyId, quests: QuestCatalog): void {
   for (const definition of Object.values(quests)) {
     const { status, approach } = questState(step.state, definition.id);
     if (status === 'completed' || approach !== null) continue;
@@ -197,53 +229,114 @@ function recordCombatApproach(step: Step, enemyId: string, quests: QuestCatalog)
   }
 }
 
+/**
+ * The fight is over. Whoever is beaten by then is beaten for good, also after an escape: only now
+ * they give their XP and what they held. A lost fight undoes all of that, so nothing is given for
+ * it, and it stays in the state until the hero wakes up (`wakeUp`).
+ */
 function endCombat(
   step: Step,
   outcome: Exclude<CombatOutcome, 'ongoing'>,
+  enemies: readonly EnemyId[],
   quests: QuestCatalog,
 ): void {
-  step.state = { ...step.state, combat: null };
-  step.events.push({ type: 'combat_ended', outcome });
-  if (outcome === 'victory') {
-    step.state = { ...step.state, goblin: { ...step.state.goblin, alive: false } };
-    recordCombatApproach(step, 'goblin', quests);
-    // The amulet drops from the defeated goblin straight into the player's bag.
-    if (step.state.goblin.hasAmulet) takeGoblinAmulet(step);
-  } else if (outcome === 'defeat') {
-    step.events.push({ type: 'player_defeated' });
+  if (outcome === 'defeat') {
+    step.events.push(
+      { type: 'combat_ended', outcome, enemies, defeated: [] },
+      { type: 'player_defeated' },
+    );
+    return;
   }
+  const defeated = enemies.filter((id) => !isEnemyStanding(step.state, id));
+  step.state = { ...step.state, combat: null };
+  step.events.push({ type: 'combat_ended', outcome, enemies, defeated });
+  for (const id of defeated) {
+    recordCombatApproach(step, id, quests);
+    for (const itemId of enemyState(step.state, id).items) takeFromEnemy(step, id, itemId);
+  }
+  const xp = defeated.reduce((sum, id) => sum + enemyState(step.state, id).xp, 0);
+  if (xp > 0) giveXp(step, xp);
 }
 
-function combatRound(
+function partyCombatant(state: GameState, id: string): Combatant {
+  if (id !== HERO_ID) throw new Error(`"${id}" is not in the party`);
+  return playerCombatant(state);
+}
+
+/** Writes the HP back to their only home. */
+function setHitPoints(step: Step, id: string, hp: HitPoints): void {
+  if (id === HERO_ID) step.state = { ...step.state, player: { ...step.state.player, hp } };
+  else changeEnemy(step, id, { hp });
+}
+
+function combatTurn(
   state: GameState,
   action: Extract<GameAction, { type: 'attack' | 'flee' }>,
   rng: Rng,
   quests: QuestCatalog,
 ): ActionResult {
-  const combat = state.combat;
-  if (combat === null) throw new Error('A combat round needs a fight');
+  const { combat } = state;
+  if (combat === null) throw new Error('A turn needs a fight');
 
-  const round = resolveCombatRound(
-    playerCombatant(state),
-    goblinCombatant(state),
+  const { outcome, roundOver, steps, fight } = resolveCombatTurn(
+    {
+      party: combat.party.map((id) => partyCombatant(state, id)),
+      enemies: combat.enemies.map((id) => enemyCombatant(state, id)),
+      turn: combat.turn,
+    },
     state.player.stats,
-    action.type,
+    action,
     rng,
   );
+  const round = combat.round + (roundOver && outcome === 'ongoing' ? 1 : 0);
   const step: Step = {
-    state: {
-      ...state,
-      player: { ...state.player, hp: round.player.hp },
-      goblin: { ...state.goblin, hp: round.enemy.hp },
-      combat: { round: combat.round + 1 },
-    },
-    events: round.steps.map((roundStep) =>
-      roundStep.type === 'attack'
-        ? { type: 'attack', attack: roundStep.attack }
-        : { type: 'ability_check', purpose: 'flee', check: roundStep.check },
-    ),
+    state: { ...state, combat: { ...combat, round, turn: fight.turn } },
+    events: [],
   };
-  if (round.outcome !== 'ongoing') endCombat(step, round.outcome, quests);
+  for (const { id, hp } of [...fight.party, ...fight.enemies]) setHitPoints(step, id, hp);
+  for (const done of steps) {
+    if (done.type === 'flee') {
+      step.events.push({ type: 'ability_check', purpose: 'flee', check: done.check });
+      continue;
+    }
+    const { attack } = done;
+    step.events.push({ type: 'attack', attack });
+    if (isDefeated(attack.targetHp) && combat.enemies.includes(attack.targetId)) {
+      step.events.push({ type: 'enemy_fallen', enemyId: attack.targetId });
+    }
+  }
+  if (outcome !== 'ongoing') endCombat(step, outcome, combat.enemies, quests);
+  return step;
+}
+
+function rest(state: GameState, place: RestPlace): ActionResult {
+  const hp = createHitPoints(state.player.hp.max);
+  const step: Step = {
+    state: { ...state, restPlace: place, player: { ...state.player, hp } },
+    events: [],
+  };
+  takeCoins(step, REST_COST[place]);
+  step.events.push({ type: 'rested', place, hp });
+  return step;
+}
+
+/**
+ * After a defeat (docs/EXPANSION.md, section 12): the hero wakes up where they last rested, with
+ * half of the HP and fewer coins. Quests and items stay, and the enemies of the lost fight are as
+ * they were before anybody hurt them.
+ */
+function wakeUp(state: GameState): ActionResult {
+  const { max } = state.player.hp;
+  const hp: HitPoints = { current: Math.ceil(max / WAKE_UP_HP_DIVISOR), max };
+  const step: Step = {
+    state: { ...state, combat: null, player: { ...state.player, hp } },
+    events: [],
+  };
+  for (const id of state.combat?.enemies ?? []) {
+    changeEnemy(step, id, { hp: createHitPoints(enemyState(state, id).hp.max) });
+  }
+  takeCoins(step, Math.floor((state.player.coins * DEFEAT_COINS_PERCENT) / 100));
+  step.events.push({ type: 'woke_up', place: state.restPlace, hp });
   return step;
 }
 
@@ -313,10 +406,14 @@ function perform(
     case 'open_chest':
       return openCampChest(state, action, rng);
     case 'start_combat':
-      return startCombatAction(state);
+      return startCombatAction(state, action);
     case 'attack':
     case 'flee':
-      return combatRound(state, action, rng, quests);
+      return combatTurn(state, action, rng, quests);
+    case 'rest':
+      return rest(state, action.place);
+    case 'wake_up':
+      return wakeUp(state);
     case 'use_item':
       return useItem(state, action, rng);
     case 'spend_ability_point':
@@ -331,10 +428,7 @@ function withQuestProgress(result: ActionResult, quests: QuestCatalog): ActionRe
     inventory: state.player.inventory,
     talkedTo: events.flatMap((event) => (event.type === 'talked_to' ? [event.characterId] : [])),
     reached: events.flatMap((event) => (event.type === 'place_reached' ? [event.placeId] : [])),
-    // Until stage 13 every fight is with the goblin.
-    defeated: events.flatMap((event) =>
-      event.type === 'combat_ended' && event.outcome === 'victory' ? ['goblin'] : [],
-    ),
+    defeated: events.flatMap((event) => (event.type === 'combat_ended' ? event.defeated : [])),
   });
   return {
     state: settled.quests === state.quests ? state : { ...state, quests: settled.quests },

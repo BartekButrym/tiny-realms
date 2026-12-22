@@ -12,12 +12,12 @@ import { SOUNDS } from './sounds';
 
 const stats = { strength: 2, dexterity: 2, charisma: 1, constitution: 2 };
 
-function attackRolls(attackerId: 'player' | 'goblin', hit: boolean) {
+function attackRolls(attackerId: string, hit: boolean, enemyId = 'goblin') {
   const event: GameEvent = {
     type: 'attack',
     attack: {
       attackerId,
-      targetId: attackerId === 'player' ? 'goblin' : 'player',
+      targetId: attackerId === 'player' ? enemyId : 'player',
       roll: resolveD20(hit ? 15 : 3, [], 12),
       outcome: hit ? 'hit' : 'miss',
       damage: hit ? { rolls: [4], modifier: 2, total: 6 } : null,
@@ -40,7 +40,7 @@ describe('eventSounds', () => {
           from: 'active',
           to: 'ready_to_turn_in',
         },
-        { type: 'combat_started', reason: 'player_attack' },
+        { type: 'combat_started', reason: 'player_attack', enemies: ['goblin'] },
       ]),
     ).toEqual(['chestOpen', 'coins', 'pickupAmulet', 'questUpdate', 'drawWeapon']);
   });
@@ -54,7 +54,13 @@ describe('eventSounds', () => {
           from: 'ready_to_turn_in',
           to: 'completed',
         },
-        { type: 'combat_ended', outcome: 'victory' },
+        { type: 'enemy_fallen', enemyId: 'goblin' },
+        {
+          type: 'combat_ended',
+          outcome: 'victory',
+          enemies: ['goblin'],
+          defeated: ['goblin'],
+        },
       ]),
     ).toEqual(['questComplete', 'goblinDie']);
   });
@@ -98,6 +104,14 @@ describe('roll sounds', () => {
   it('whooshes past when the goblin misses', () => {
     const [attack] = attackRolls('goblin', false);
     expect(attack && rollRevealSounds(attack)).toEqual(['diceLand', 'goblinAttack', 'miss']);
+  });
+
+  it('gives every kind of enemy its own voice', () => {
+    const [bite] = attackRolls('lake_crab_1', true);
+    expect(bite && rollRevealSounds(bite)).toEqual(['diceLand', 'crabAttack', 'hit']);
+    const [blow] = attackRolls('player', true, 'fen_bat_2');
+    expect(blow && rollRevealSounds(blow)).toEqual(['diceLand', 'swordSwing', 'hit', 'batHurt']);
+    expect(eventSounds([{ type: 'enemy_fallen', enemyId: 'mine_skull_1' }])).toEqual(['skullDie']);
   });
 
   it('tells a passed check from a failed one', () => {

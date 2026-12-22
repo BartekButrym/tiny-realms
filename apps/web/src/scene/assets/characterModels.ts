@@ -1,3 +1,5 @@
+import type { EnemyKind } from '@tiny-realms/engine';
+
 /**
  * Animated characters (Quaternius Ultimate Animated Character Pack, converted glTF -> GLB).
  * Scale, clip names and material fixes live here, not in the model files.
@@ -97,4 +99,32 @@ export const GOBLIN_MODEL: CharacterModel = {
   clips: { idle: 'Idle', walk: 'Walk' },
   combatClips: { attack: 'Punch', hit: 'RecieveHit', down: 'Death' },
   walkClipSpeed: (HERO_WALK_CLIP_SPEED * GOBLIN_SCALE) / HERO_SCALE,
+};
+
+/** Ground speed of the walk clip at scale 1. */
+const MONSTER_WALK_CLIP_SPEED = 1.6;
+const ON_FOOT = { idle: 'Idle', walk: 'Walk' };
+
+/**
+ * The monsters (Quaternius Cute Animated Monsters): another skeleton with its own clip names, some
+ * of them misspelled. The bat has no idle and no walk: it is always flying.
+ */
+const monster = (file: string, scale: number, clip: { idle: string; walk: string }) =>
+  ({
+    url: `/assets/models/monsters/${file}.glb`,
+    scale,
+    clips: clip,
+    combatClips: { attack: 'Bite_Front', hit: 'HitRecieve', down: 'Death' },
+    walkClipSpeed: MONSTER_WALK_CLIP_SPEED * scale,
+  }) satisfies CharacterModel;
+
+/** What every kind of enemy looks like. */
+export const ENEMY_MODELS: Readonly<Record<EnemyKind, CharacterModel>> = {
+  goblin: GOBLIN_MODEL,
+  crab: monster('crab', 0.45, ON_FOOT),
+  mushroom: monster('mushroom', 0.45, ON_FOOT),
+  bat: monster('bat', 0.38, { idle: 'Flying', walk: 'Flying' }),
+  skull: monster('skull', 0.52, ON_FOOT),
+  ghost: monster('ghost', 0.8, ON_FOOT),
+  cyclops: monster('cyclops', 1.05, ON_FOOT),
 };

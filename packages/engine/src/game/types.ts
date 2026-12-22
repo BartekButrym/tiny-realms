@@ -1,13 +1,12 @@
 import type { AbilityCheckResult } from '../checks/checks';
 import type { AttackResult, DamageResult } from '../combat/combat';
+import type { EncounterId, EnemyDisposition, EnemyId, EnemyStates } from '../enemy/types';
 import type { HitPoints } from '../hp/hp';
 import type { Inventory } from '../inventory/inventory';
 import type { ItemId } from '../inventory/items';
 import type { ChestState, Loot } from '../loot/loot';
 import type { QuestEvent, QuestId, QuestLog, WorldFlag } from '../quest/types';
 import type { Ability, Stats } from '../stats/stats';
-
-export type GoblinDisposition = 'hostile' | 'neutral' | 'friendly';
 
 export type PlayerState = {
   readonly hp: HitPoints;
@@ -22,25 +21,35 @@ export type PlayerState = {
   readonly coins: number;
 };
 
-export type GoblinState = {
-  readonly hp: HitPoints;
-  readonly alive: boolean;
-  readonly hasAmulet: boolean;
-  readonly disposition: GoblinDisposition;
-};
+/** Where the hero can rest; the hero wakes up at the last one after a defeat. */
+export type RestPlace = 'camp' | 'inn';
 
-/** An ongoing fight with the goblin; `round` is the number of the next round. */
-export type CombatState = { readonly round: number };
+/**
+ * An ongoing fight: who is in it and whose turn it is, both sides as lists of ids in the order they
+ * act. The HP of everybody stay where they always are (`player`, `enemies`).
+ */
+export type CombatState = {
+  readonly encounterId: EncounterId;
+  /** The number of the current round. */
+  readonly round: number;
+  /** The member of the party who acts next. The enemies act when all of the party have. */
+  readonly turn: string;
+  readonly party: readonly string[];
+  /** Everybody who was standing when the fight began, also those who have fallen since. */
+  readonly enemies: readonly EnemyId[];
+};
 
 /**
  * Authoritative rules state of one adventure. Only `applyAction` produces new versions;
  * UI state (open dialogue, hints, animations) lives elsewhere.
- * The game is over when the player has 0 HP; the fight is on while `combat` is not null.
+ * The hero has fallen when the player has 0 HP. The lost fight then stays in `combat` until the hero
+ * wakes up; otherwise a fight is on while `combat` is not null.
  */
 export type GameState = QuestLog & {
   readonly player: PlayerState;
-  readonly goblin: GoblinState;
+  readonly enemies: EnemyStates;
   readonly chest: ChestState;
+  readonly restPlace: RestPlace;
   readonly combat: CombatState | null;
 };
 
@@ -63,10 +72,19 @@ export type GameAction =
   | { readonly type: 'talk_to'; readonly characterId: string }
   | { readonly type: 'reach_place'; readonly placeId: string }
   | { readonly type: 'open_chest' }
-  | { readonly type: 'start_combat' }
-  /** Combat round actions. */
-  | { readonly type: 'attack' }
+  /** `ambush`: the enemies noticed the hero and attack; otherwise the hero does. */
+  | {
+      readonly type: 'start_combat';
+      readonly encounterId: EncounterId;
+      readonly ambush?: true;
+    }
+  /** Turns of a fight. */
+  | { readonly type: 'attack'; readonly targetId: EnemyId }
   | { readonly type: 'flee' }
+  /** All HP back, and the place to wake up at from now on. */
+  | { readonly type: 'rest'; readonly place: RestPlace }
+  /** After a defeat: the only thing a fallen hero can do. */
+  | { readonly type: 'wake_up' }
   | { readonly type: 'use_item'; readonly itemId: ItemId }
   /** Raise an ability by 1 for a point gained with a level. There is no taking it back. */
   | { readonly type: 'spend_ability_point'; readonly ability: Ability };
@@ -74,7 +92,8 @@ export type GameAction =
 export type GameActionType = GameAction['type'];
 
 export type RejectionReason =
-  | 'game_over'
+  | 'hero_fallen'
+  | 'hero_not_fallen'
   | 'in_combat'
   | 'not_in_combat'
   | 'quest_locked'
@@ -85,9 +104,11 @@ export type RejectionReason =
   | 'approach_already_used'
   | 'chest_already_opened'
   | 'inventory_full'
-  | 'goblin_defeated'
-  | 'goblin_has_no_amulet'
-  | 'goblin_hostile'
+  | 'enemy_defeated'
+  | 'enemy_lacks_item'
+  | 'enemy_hostile'
+  | 'invalid_target'
+  | 'not_enough_coins'
   | 'missing_item'
   | 'item_not_usable'
   | 'full_health'
@@ -96,7 +117,8 @@ export type RejectionReason =
 
 /** What a check is for: the id of a quest approach, or an escape. */
 export type CheckPurpose = string;
-export type CombatStartReason = 'player_attack' | 'persuasion_backfired' | 'theft_noticed';
+export type CombatStartReason =
+  'player_attack' | 'ambush' | 'persuasion_backfired' | 'theft_noticed';
 export type CombatEndReason = 'victory' | 'defeat' | 'fled';
 
 /**
@@ -115,16 +137,30 @@ export type GameEvent =
       readonly check: AbilityCheckResult;
     }
   | { readonly type: 'attack'; readonly attack: AttackResult }
-  | { readonly type: 'combat_started'; readonly reason: CombatStartReason }
-  | { readonly type: 'combat_ended'; readonly outcome: CombatEndReason }
   | {
-      readonly type: 'goblin_disposition_changed';
-      readonly from: GoblinDisposition;
-      readonly to: GoblinDisposition;
+      readonly type: 'combat_started';
+      readonly reason: CombatStartReason;
+      readonly enemies: readonly EnemyId[];
+    }
+  /** An enemy drops to 0 HP; the fight may go on. */
+  | { readonly type: 'enemy_fallen'; readonly enemyId: EnemyId }
+  /** `defeated`: the enemies that are beaten for good, which is none of them after a defeat. */
+  | {
+      readonly type: 'combat_ended';
+      readonly outcome: CombatEndReason;
+      readonly enemies: readonly EnemyId[];
+      readonly defeated: readonly EnemyId[];
+    }
+  | {
+      readonly type: 'enemy_disposition_changed';
+      readonly enemyId: EnemyId;
+      readonly from: EnemyDisposition;
+      readonly to: EnemyDisposition;
     }
   | { readonly type: 'item_added'; readonly itemId: ItemId; readonly quantity: number }
   | { readonly type: 'item_removed'; readonly itemId: ItemId; readonly quantity: number }
   | { readonly type: 'coins_added'; readonly amount: number }
+  | { readonly type: 'coins_removed'; readonly amount: number }
   | { readonly type: 'xp_gained'; readonly amount: number }
   /** One or more levels at once. `points` came with them; `hp` is the hero's after the gain. */
   | {
@@ -145,6 +181,8 @@ export type GameEvent =
   | { readonly type: 'place_reached'; readonly placeId: string }
   | { readonly type: 'flag_set'; readonly flag: WorldFlag }
   | QuestEvent
-  | { readonly type: 'player_defeated' };
+  | { readonly type: 'rested'; readonly place: RestPlace; readonly hp: HitPoints }
+  | { readonly type: 'player_defeated' }
+  | { readonly type: 'woke_up'; readonly place: RestPlace; readonly hp: HitPoints };
 
 export type ActionResult = { readonly state: GameState; readonly events: readonly GameEvent[] };

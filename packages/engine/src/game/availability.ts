@@ -1,10 +1,11 @@
 import { hasItem } from '../inventory/inventory';
+import { enemyState, isEnemyStanding, standingEnemies } from '../enemy/enemies';
 import { isWounded } from '../hp/hp';
 import { QUESTS } from '../quest/definitions';
 import { checkApproach, questDefinition, questState } from '../quest/progress';
 import type { ActionCheck, ApproachRequirement, QuestCatalog } from '../quest/types';
-import { ABILITY_CAP } from './config';
-import { isGameOver } from './state';
+import { ABILITY_CAP, REST_COST } from './config';
+import { isHeroFallen } from './state';
 import type { GameAction, GameActionType, GameState, RejectionReason } from './types';
 
 /** Actions allowed while fighting; everything else waits until the fight is over. */
@@ -20,12 +21,16 @@ function requirementRejection(
   state: GameState,
   requirement: ApproachRequirement,
 ): RejectionReason | null {
-  switch (requirement) {
-    case 'goblin_holds_amulet':
-      if (!state.goblin.alive) return 'goblin_defeated';
-      return state.goblin.hasAmulet ? null : 'goblin_has_no_amulet';
-    case 'goblin_not_hostile':
-      return state.goblin.disposition === 'hostile' ? 'goblin_hostile' : null;
+  switch (requirement.type) {
+    case 'enemy_holds_item':
+      if (!isEnemyStanding(state, requirement.enemyId)) return 'enemy_defeated';
+      return enemyState(state, requirement.enemyId).items.includes(requirement.itemId)
+        ? null
+        : 'enemy_lacks_item';
+    case 'enemy_not_hostile':
+      return enemyState(state, requirement.enemyId).disposition === 'hostile'
+        ? 'enemy_hostile'
+        : null;
   }
 }
 
@@ -81,7 +86,7 @@ export function actionRejection(
   action: GameAction,
   quests: QuestCatalog = QUESTS,
 ): RejectionReason | null {
-  if (isGameOver(state)) return 'game_over';
+  if (isHeroFallen(state)) return action.type === 'wake_up' ? null : 'hero_fallen';
   if (state.combat !== null && !COMBAT_ACTIONS.has(action.type)) return 'in_combat';
 
   switch (action.type) {
@@ -104,10 +109,19 @@ export function actionRejection(
     case 'open_chest':
       return state.chest.opened ? 'chest_already_opened' : null;
     case 'start_combat':
-      return state.goblin.alive ? null : 'goblin_defeated';
+      return standingEnemies(state, action.encounterId).length > 0 ? null : 'enemy_defeated';
     case 'attack':
+      if (state.combat === null) return 'not_in_combat';
+      return state.combat.enemies.includes(action.targetId) &&
+        isEnemyStanding(state, action.targetId)
+        ? null
+        : 'invalid_target';
     case 'flee':
       return state.combat === null ? 'not_in_combat' : null;
+    case 'rest':
+      return state.player.coins >= REST_COST[action.place] ? null : 'not_enough_coins';
+    case 'wake_up':
+      return 'hero_not_fallen';
     case 'use_item':
       if (!hasItem(state.player.inventory, action.itemId)) return 'missing_item';
       if (action.itemId !== 'health_potion') return 'item_not_usable';

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyAction, createScriptedRng, rngForRolls } from '@tiny-realms/engine';
 import { useGameStore } from '../store/gameStore';
@@ -7,9 +7,10 @@ import { DialogueBox } from './DialogueBox';
 
 const initialState = useGameStore.getState();
 
-function startFight() {
+function startFight(encounterId = 'goblin') {
   const { rules } = useGameStore.getState();
-  const fighting = applyAction(rules, { type: 'start_combat' }, createScriptedRng([])).state;
+  const start = { type: 'start_combat', encounterId } as const;
+  const fighting = applyAction(rules, start, createScriptedRng([])).state;
   act(() =>
     useGameStore.setState({
       rules: fighting,
@@ -31,7 +32,7 @@ describe('CombatPanel', () => {
     render(<CombatPanel />);
     startFight();
     const panel = screen.getByRole('dialog', { name: 'Fight with the goblin' });
-    expect(panel).toHaveTextContent('Runda 1');
+    expect(panel).toHaveTextContent('Round 1');
     expect(panel).toHaveTextContent('You draw your weapon. The fight begins!');
     expect(screen.getByRole('meter', { name: 'Hit points: You' })).toHaveAttribute(
       'aria-valuenow',
@@ -41,9 +42,10 @@ describe('CombatPanel', () => {
       'aria-valuenow',
       '9',
     );
-    const actions = screen.getByRole('list', { name: 'Actions' });
-    expect(actions).toHaveTextContent('1Attackd20 +2 against AC 12 · damage d6 +2');
-    expect(actions).toHaveTextContent('2FleeDexterity, DC 10');
+    expect(screen.getByRole('button', { name: /Attack/ })).toHaveTextContent(
+      '1Attack the goblind20 +2 against AC 12 · damage d6 +2',
+    );
+    expect(screen.getByRole('button', { name: /Flee/ })).toHaveTextContent('FFleeDexterity, DC 10');
   });
 
   it('attacks through the engine, then waits for the dice panel', () => {
@@ -61,7 +63,7 @@ describe('CombatPanel', () => {
     // Both attacks missed, but the panel only comes back once the rolls have been seen.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     act(() => useGameStore.getState().skipRolls());
-    expect(screen.getByRole('dialog')).toHaveTextContent('Runda 2');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Round 2');
   });
 
   it('shows the victory and leads back to the forest', () => {
@@ -86,6 +88,33 @@ describe('CombatPanel', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('has a card for every enemy and attacks the one that is clicked', () => {
+    render(<CombatPanel />);
+    startFight('lake_crabs');
+    const order = () =>
+      within(screen.getByRole('list', { name: 'Turn order' }))
+        .getAllByRole('listitem')
+        .map((entry) => entry.textContent);
+    expect(screen.getByRole('dialog', { name: 'Fight with 2 crabs' })).toBeInTheDocument();
+    expect(order()).toEqual(['You', 'Crab 1', 'Crab 2']);
+    expect(screen.getByText('You', { selector: '[aria-current=step]' })).toBeInTheDocument();
+    const rng = rngForRolls([
+      { sides: 20, value: 15 },
+      { sides: 6, value: 6 },
+      { sides: 20, value: 2 },
+    ]);
+    act(() => useGameStore.setState({ rng }));
+    fireEvent.click(screen.getByRole('button', { name: /Attack crab 2/ }));
+    act(() => useGameStore.getState().skipRolls());
+    const hp = (name: string) => screen.getByRole('meter', { name: `Hit points: ${name}` });
+    expect(hp('Crab 1')).toHaveAttribute('aria-valuenow', '7');
+    expect(hp('Crab 2')).toHaveAttribute('aria-valuenow', '0');
+    // The fight goes on with the one that is left.
+    expect(screen.getByRole('dialog')).toHaveTextContent('Crab 2 falls, defeated.');
+    expect(screen.queryByRole('button', { name: /Attack crab 2/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Attack crab 1/ })).toBeInTheDocument();
   });
 
   it('takes the dialogue’s place', () => {

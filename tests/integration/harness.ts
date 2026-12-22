@@ -96,8 +96,8 @@ export async function talkTo(id: InteractableId): Promise<void> {
   const object = getInteractable(id);
   useGameStore.setState({
     player: createActorMovement({
-      x: object.position.x + object.interactionRange - 0.3,
-      z: object.position.z,
+      x: object.position.x,
+      z: object.position.z - object.interactionRange + 0.3,
     }),
   });
   game().interact();
@@ -106,11 +106,12 @@ export async function talkTo(id: InteractableId): Promise<void> {
 
 /** The options on screen: of the combat panel when it is up, otherwise of the dialogue. */
 export function choiceLabels(): string[] {
+  return (combatOptions() ?? game().dialogue?.choices ?? []).map((choice) => choice.label);
+}
+
+function combatOptions() {
   const state = game();
-  if (isCombatShown(state)) {
-    return combatChoices(state.rules, state.combatResult).map((choice) => choice.label);
-  }
-  return state.dialogue?.choices.map((choice) => choice.label) ?? [];
+  return isCombatShown(state) ? combatChoices(state.rules, state.combatResult) : null;
 }
 
 /** Picks the option starting with `prefix`, with these dice, and reads on. */
@@ -121,7 +122,9 @@ export async function choose(prefix: string, rolls: readonly ScriptedRoll[] = []
     `no option "${prefix}" in ${JSON.stringify(choiceLabels())}`,
   ).toBeGreaterThanOrEqual(0);
   useGameStore.setState({ rng: rngForRolls(rolls) });
-  game().chooseOption(index);
+  const key = combatOptions()?.[index]?.key;
+  if (key === undefined) game().chooseOption(index);
+  else game().chooseInCombat(key);
   await readOn();
 }
 

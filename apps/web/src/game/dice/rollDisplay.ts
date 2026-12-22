@@ -1,10 +1,12 @@
-import type {
-  AttackResult,
-  CheckOutcome,
-  DamageResult,
-  GameEvent,
-  Modifier,
+import {
+  HERO_ID,
+  type AttackResult,
+  type CheckOutcome,
+  type DamageResult,
+  type GameEvent,
+  type Modifier,
 } from '@tiny-realms/engine';
+import { enemyInfo } from '../combat/enemyInfo';
 import { ABILITY_NAMES, checkName } from '../text/labels';
 
 /**
@@ -27,15 +29,19 @@ export type RollDisplay = {
   readonly target: { readonly label: 'DC' | 'AC'; readonly value: number } | null;
   readonly verdict: string;
   readonly tone: RollTone;
-  /** For attack rolls: who swings and whether it lands, so the scene can animate the blow. */
-  readonly strike?: { readonly attacker: CombatSide; readonly hit: boolean };
+  /** For attack rolls: who swings at whom and whether it lands, so the scene can animate the blow. */
+  readonly strike?: {
+    readonly attacker: string;
+    readonly target: string;
+    readonly hit: boolean;
+  };
+  /** One of many rolls of the enemies: once seen, the panel moves on to the next one by itself. */
+  readonly movesOn?: true;
 };
-
-export type CombatSide = 'player' | 'goblin';
 
 const MODIFIER_LABELS: Readonly<Record<string, string>> = {
   ...ABILITY_NAMES,
-  goblin_attack: 'goblin bonus',
+  attack_bonus: 'attack bonus',
 };
 
 function modifierRows(modifiers: readonly Modifier[]) {
@@ -76,11 +82,12 @@ function damageRoll(title: string, damage: DamageResult, verdict: string): RollD
 }
 
 function attackRolls(attack: AttackResult): RollDisplay[] {
-  const byPlayer = attack.attackerId === 'player';
+  const byPlayer = attack.attackerId === HERO_ID;
+  const attacker = byPlayer ? '' : enemyInfo(attack.attackerId).name;
   const { verdict, tone } = ATTACK_VERDICT[attack.outcome];
   const rolls: RollDisplay[] = [
     {
-      title: byPlayer ? 'Your attack' : "Goblin's attack",
+      title: byPlayer ? 'Your attack' : `${attacker}'s attack`,
       stake: `against AC ${attack.roll.target}`,
       die: 'd20',
       dice: [attack.roll.natural],
@@ -88,16 +95,20 @@ function attackRolls(attack: AttackResult): RollDisplay[] {
       total: attack.roll.total,
       target: { label: 'AC', value: attack.roll.target },
       verdict,
-      // The goblin hitting the hero is bad news, whatever the dice say about the goblin.
+      // An enemy hitting the hero is bad news, whatever the dice say about the enemy.
       tone: byPlayer ? tone : invert(tone),
-      strike: { attacker: byPlayer ? 'player' : 'goblin', hit: attack.damage !== null },
+      strike: {
+        attacker: attack.attackerId,
+        target: attack.targetId,
+        hit: attack.damage !== null,
+      },
     },
   ];
   if (attack.damage) {
-    const target = byPlayer ? 'Goblin' : 'You';
+    const target = attack.targetId === HERO_ID ? 'You' : enemyInfo(attack.targetId).name;
     rolls.push(
       damageRoll(
-        byPlayer ? 'Damage' : "Goblin's damage",
+        byPlayer ? 'Damage' : `${attacker}'s damage`,
         attack.damage,
         `${target}: ${attack.targetHp.current}/${attack.targetHp.max} HP`,
       ),
@@ -128,6 +139,9 @@ export function isRollEvent(event: GameEvent): boolean {
 
 /** The rolls to show for a list of engine events, in the order they happened. */
 export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
+  const enemyAttacks = events.filter(
+    (event) => event.type === 'attack' && event.attack.attackerId !== HERO_ID,
+  );
   return events.flatMap((event): RollDisplay[] => {
     switch (event.type) {
       case 'ability_check': {
@@ -145,8 +159,11 @@ export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
           },
         ];
       }
-      case 'attack':
-        return attackRolls(event.attack);
+      case 'attack': {
+        const rolls = attackRolls(event.attack);
+        if (enemyAttacks.length < 2 || !enemyAttacks.includes(event)) return rolls;
+        return rolls.map((roll) => ({ ...roll, movesOn: true }));
+      }
       case 'healed':
         return [
           {

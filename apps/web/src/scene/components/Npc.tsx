@@ -2,13 +2,12 @@ import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Group } from 'three';
-import { facingFromDirection } from '@tiny-realms/engine';
+import { facingFromDirection, type EnemyId } from '@tiny-realms/engine';
 import type { WorldInteractable } from '../../game/interactables';
 import { isInView } from '../../game/world/chunks';
 import { dampAngle } from '../../game/motion/smoothing';
 import { useGameStore } from '../../store/gameStore';
 import type { CharacterModel } from '../assets/characterModels';
-import type { CombatSide } from '../../game/dice/rollDisplay';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
 import { cameraView } from './cameraView';
 import { useCombatAnimations } from './useCombatAnimations';
@@ -22,7 +21,7 @@ type Props = {
   readonly model: CharacterModel;
   readonly object: WorldInteractable;
   /** Set for a character the hero can fight: it then plays combat clips. */
-  readonly combatSide?: CombatSide;
+  readonly enemyId?: EnemyId;
 };
 
 /**
@@ -31,13 +30,13 @@ type Props = {
  * default heading afterwards. A character the hero can fight also plays combat clips, and once defeated it
  * stays lying where it fell. Purely visual: it never changes game state.
  */
-export function Npc({ model, object, combatSide }: Props) {
+export function Npc({ model, object, enemyId }: Props) {
   const { scene, animations } = useGLTF(model.url);
   const character = useMemo(() => prepareModel(scene, model.materialColors), [scene, model]);
   const root = useRef<Group>(null);
   const { actions, mixer } = useAnimations(animations, root);
   const baseClip = useCallback(() => model.clips.idle, [model]);
-  const combat = useCombatAnimations(combatSide ?? null, model, actions, mixer, baseClip);
+  const combat = useCombatAnimations(enemyId ?? null, model, actions, mixer, baseClip);
 
   useEffect(() => () => disposeModelMaterials(character), [character]);
 

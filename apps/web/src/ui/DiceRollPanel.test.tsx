@@ -5,7 +5,7 @@ import { rollsFromEvents } from '../game/dice/rollDisplay';
 import { startDialogue } from '../game/dialogue/dialogue';
 import { useGameStore } from '../store/gameStore';
 import { DialogueBox } from './DialogueBox';
-import { DiceRollPanel, ROLL_ANIMATION_MS } from './DiceRollPanel';
+import { DiceRollPanel, NEXT_ROLL_MS, ROLL_ANIMATION_MS } from './DiceRollPanel';
 
 const initialState = useGameStore.getState();
 const stats = { strength: 2, dexterity: 2, charisma: 1, constitution: 2 };
@@ -22,7 +22,7 @@ function queueRolls() {
       attack: {
         attackerId: 'goblin',
         targetId: 'player',
-        roll: resolveD20(4, [{ source: 'goblin_attack', value: 3 }], 12),
+        roll: resolveD20(4, [{ source: 'attack_bonus', value: 3 }], 12),
         outcome: 'miss',
         damage: null,
         targetHp: { current: 20, max: 20 },
@@ -55,6 +55,32 @@ describe('DiceRollPanel', () => {
     expect(panel).toHaveTextContent('Rolling…');
     expect(panel).not.toHaveTextContent('Success');
     expect(panel).toHaveTextContent('1 more roll');
+  });
+
+  it('goes through the rolls of several enemies by itself, but waits on the last', () => {
+    render(<DiceRollPanel />);
+    const attackBy = (attackerId: string) =>
+      ({
+        type: 'attack',
+        attack: {
+          attackerId,
+          targetId: 'player',
+          roll: resolveD20(4, [{ source: 'attack_bonus', value: 2 }], 12),
+          outcome: 'miss',
+          damage: null,
+          targetHp: { current: 20, max: 20 },
+        },
+      }) as const;
+    const pendingRolls = rollsFromEvents(['player', 'lake_crab_1', 'lake_crab_2'].map(attackBy))
+      .slice(1)
+      .map((roll, id) => ({ ...roll, id }));
+    act(() => useGameStore.setState({ pendingRolls, rollPhase: 'rolling' }));
+    act(() => vi.advanceTimersByTime(ROLL_ANIMATION_MS));
+    expect(screen.getByRole('dialog', { name: "Crab 1's attack" })).toHaveTextContent('Miss');
+    act(() => vi.advanceTimersByTime(NEXT_ROLL_MS));
+    act(() => vi.advanceTimersByTime(ROLL_ANIMATION_MS));
+    act(() => vi.advanceTimersByTime(NEXT_ROLL_MS * 5));
+    expect(screen.getByRole('dialog', { name: "Crab 2's attack" })).toHaveTextContent('Miss');
   });
 
   it('shows the face, the sum and the verdict when the animation ends', () => {

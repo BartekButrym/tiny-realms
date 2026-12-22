@@ -2,9 +2,9 @@ import type { Vec2 } from '../movement/types';
 
 /**
  * Kind of interactive map object. The type decides what an interaction means for the rules
- * (talk to an NPC, confront an enemy, open a chest); the id names one concrete object.
+ * (talk to an NPC, confront an enemy, open a chest, rest); the id names one concrete object.
  */
-export type InteractableType = 'npc' | 'enemy' | 'chest';
+export type InteractableType = 'npc' | 'enemy' | 'chest' | 'rest';
 
 /** A map object the player can interact with by pressing E when standing close to it. */
 export type Interactable<Id extends string = string> = {

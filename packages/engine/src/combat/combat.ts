@@ -4,7 +4,7 @@ import {
   type AbilityCheckResult,
   type D20Result,
 } from '../checks/checks';
-import { rollD20, rollDice } from '../dice/dice';
+import { rollD20, rollDice, rollDie } from '../dice/dice';
 import { applyDamage, isDefeated, type HitPoints } from '../hp/hp';
 import type { Rng } from '../rng/rng';
 import { abilityModifier, type Modifier, type Stats } from '../stats/stats';
@@ -108,70 +108,109 @@ export function performAttack(attacker: Combatant, target: Combatant, rng: Rng):
 /** DC of the Dexterity check to run away from a fight. */
 export const FLEE_DIFFICULTY_CLASS = 10;
 
-export type CombatAction = 'attack' | 'flee';
+/** What the member of the party whose turn it is does. Only the hero can call a retreat. */
+export type CombatCommand =
+  { readonly type: 'attack'; readonly targetId: string } | { readonly type: 'flee' };
 
-/** `ongoing`: the player acts next; the other values end the fight. */
+/** `ongoing`: somebody of the party acts next; the other values end the fight. */
 export type CombatOutcome = 'ongoing' | 'victory' | 'defeat' | 'fled';
 
-/** One step of a combat round, in the order it happened. */
+/** One step of a fight, in the order it happened. */
 export type CombatStep =
   | { readonly type: 'attack'; readonly attack: AttackResult }
   | { readonly type: 'flee'; readonly check: AbilityCheckResult };
 
-export type CombatRoundResult = {
-  readonly player: Combatant;
-  readonly enemy: Combatant;
+/**
+ * Both sides of a fight, each in the order they act (docs/EXPANSION.md, section 11). The hero is the
+ * first of the party. Those at 0 HP stay in the lists and are passed over.
+ */
+export type Fight = {
+  readonly party: readonly Combatant[];
+  readonly enemies: readonly Combatant[];
+  /** The member of the party who acts now. */
+  readonly turn: string;
+};
+
+export type CombatTurnResult = {
+  readonly fight: Fight;
+  /** The enemies have acted too, so the next turn opens a new round. */
+  readonly roundOver: boolean;
   readonly outcome: CombatOutcome;
   readonly steps: readonly CombatStep[];
 };
 
+const isStanding = ({ hp }: Combatant) => !isDefeated(hp);
+
+const hurt = (side: readonly Combatant[], { targetId, targetHp }: AttackResult): Combatant[] =>
+  side.map((one) => (one.id === targetId ? { ...one, hp: targetHp } : one));
+
 /**
- * One turn-based round (GDD 4.3). The player acts first:
- * - `attack`: d20 + attack modifiers vs enemy AC, then d6 + damage modifier on a hit;
- * - `flee`: Dexterity check vs DC 10; success ends the fight.
- * If the enemy survives and the player is still in the fight, the enemy attacks back.
- * The fight ends in victory (enemy at 0 HP), defeat (player at 0 HP) or a successful escape.
+ * Who an enemy strikes: a random one of those standing. With only one of them there is nothing to
+ * choose, so no random number is used.
  */
-export function resolveCombatRound(
-  player: Combatant,
-  enemy: Combatant,
-  playerStats: Stats,
-  action: CombatAction,
+function pickTarget(party: readonly Combatant[], rng: Rng): Combatant {
+  const standing = party.filter(isStanding);
+  const target = standing[standing.length > 1 ? rollDie(standing.length, rng) - 1 : 0];
+  if (!target) throw new Error('Nobody of the party is standing');
+  return target;
+}
+
+/**
+ * One turn of a member of the party (GDD 4.3):
+ * - `attack`: d20 + attack modifiers vs the target's AC, then d6 + damage modifier on a hit;
+ * - `flee`: the hero's Dexterity check vs DC 10; success ends the fight.
+ * After the last of the party every standing enemy attacks, and a new round begins. The fight ends
+ * in victory (all enemies at 0 HP), defeat (the hero at 0 HP) or a successful escape.
+ */
+export function resolveCombatTurn(
+  fight: Fight,
+  heroStats: Stats,
+  command: CombatCommand,
   rng: Rng,
-): CombatRoundResult {
-  if (isDefeated(player.hp) || isDefeated(enemy.hp)) {
-    throw new Error('Cannot fight a round when a combatant is already defeated');
+): CombatTurnResult {
+  const [hero] = fight.party;
+  const actorIndex = fight.party.findIndex(({ id }) => id === fight.turn);
+  const actor = fight.party[actorIndex];
+  if (!hero || !actor || !isStanding(hero) || !isStanding(actor)) {
+    throw new Error(`It cannot be the turn of "${fight.turn}"`);
   }
+  if (!fight.enemies.some(isStanding)) throw new Error('A fight needs an enemy that is standing');
+
   const steps: CombatStep[] = [];
-  let currentEnemy = enemy;
+  let { party, enemies } = fight;
+  const after = (outcome: CombatOutcome, turn: string, roundOver: boolean): CombatTurnResult => ({
+    fight: { party, enemies, turn },
+    roundOver,
+    outcome,
+    steps,
+  });
 
-  if (action === 'attack') {
-    const attack = performAttack(player, enemy, rng);
+  if (command.type === 'attack') {
+    const target = enemies.find(({ id }) => id === command.targetId);
+    if (!target || !isStanding(target)) throw new Error(`Cannot attack "${command.targetId}"`);
+    const attack = performAttack(actor, target, rng);
     steps.push({ type: 'attack', attack });
-    currentEnemy = { ...enemy, hp: attack.targetHp };
-    if (isDefeated(currentEnemy.hp)) {
-      return { player, enemy: currentEnemy, outcome: 'victory', steps };
-    }
+    enemies = hurt(enemies, attack);
+    if (!enemies.some(isStanding)) return after('victory', actor.id, false);
   } else {
-    const check = resolveAbilityCheck(
-      rollD20(rng),
-      playerStats,
-      'dexterity',
-      FLEE_DIFFICULTY_CLASS,
-    );
+    const check = resolveAbilityCheck(rollD20(rng), heroStats, 'dexterity', FLEE_DIFFICULTY_CLASS);
     steps.push({ type: 'flee', check });
-    if (check.success) return { player, enemy, outcome: 'fled', steps };
+    if (check.success) return after('fled', actor.id, false);
   }
 
-  const counter = performAttack(currentEnemy, player, rng);
-  steps.push({ type: 'attack', attack: counter });
-  const currentPlayer = { ...player, hp: counter.targetHp };
-  return {
-    player: currentPlayer,
-    enemy: currentEnemy,
-    outcome: isDefeated(currentPlayer.hp) ? 'defeat' : 'ongoing',
-    steps,
-  };
+  const next = party.slice(actorIndex + 1).find(isStanding);
+  if (next) return after('ongoing', next.id, false);
+
+  for (const enemy of enemies.filter(isStanding)) {
+    const attack = performAttack(enemy, pickTarget(party, rng), rng);
+    steps.push({ type: 'attack', attack });
+    party = hurt(party, attack);
+    // The fight is lost with the hero, whoever else still stands.
+    if (attack.targetId === hero.id && isDefeated(attack.targetHp)) {
+      return after('defeat', hero.id, true);
+    }
+  }
+  return after('ongoing', hero.id, true);
 }
 
 /** Builds the player's combat profile: attack and damage use Strength. */

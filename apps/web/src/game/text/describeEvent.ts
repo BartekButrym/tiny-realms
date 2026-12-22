@@ -1,14 +1,17 @@
-import type {
-  AttackResult,
-  D20Result,
-  DamageResult,
-  GameEvent,
-  RejectionReason,
+import {
+  HERO_ID,
+  type AttackResult,
+  type D20Result,
+  type DamageResult,
+  type GameEvent,
+  type RejectionReason,
 } from '@tiny-realms/engine';
+import { capitalized, describeGroup, enemyInfo } from '../combat/enemyInfo';
 import {
   ABILITY_NAMES,
   ITEM_NAMES,
   OUTCOME_NAMES,
+  REST_PLACE_NAMES,
   abilityPointsLabel,
   checkName,
   coinsLabel,
@@ -23,7 +26,8 @@ import { questTexts } from '../quests/questTexts';
  */
 
 const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
-  game_over: 'The adventure is over.',
+  hero_fallen: 'You have fallen. Wake up first.',
+  hero_not_fallen: 'You are wide awake.',
   in_combat: 'Not now: you are in a fight!',
   not_in_combat: 'You are not fighting anyone.',
   quest_locked: 'It is too early for that.',
@@ -34,9 +38,11 @@ const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
   approach_already_used: 'You have already found a way.',
   chest_already_opened: 'The chest is already empty.',
   inventory_full: 'That will not fit in your pack.',
-  goblin_defeated: 'The goblin is defeated.',
-  goblin_has_no_amulet: 'The goblin no longer has the amulet.',
-  goblin_hostile: 'The goblin will not listen to you.',
+  enemy_defeated: 'There is nobody left to face there.',
+  enemy_lacks_item: 'What you want is not there any more.',
+  enemy_hostile: 'They will not listen to you.',
+  invalid_target: 'You cannot attack that.',
+  not_enough_coins: 'You do not have enough coins.',
   missing_item: 'You do not have that item.',
   item_not_usable: 'That cannot be used.',
   full_health: 'You are at full health.',
@@ -59,8 +65,10 @@ function damageSum(damage: DamageResult): string {
 }
 
 function describeAttack(attack: AttackResult): string {
-  const byPlayer = attack.attackerId === 'player';
-  const who = byPlayer ? 'You attack' : 'The goblin attacks';
+  const who =
+    attack.attackerId === HERO_ID
+      ? 'You attack'
+      : `${capitalized(enemyInfo(attack.attackerId).inText)} attacks`;
   const hit = attack.outcome === 'hit' || attack.outcome === 'critical_hit';
   const verdict = {
     critical_hit: 'critical hit!',
@@ -73,7 +81,7 @@ function describeAttack(attack: AttackResult): string {
     `${who}: ${rollSum(attack.roll)} against AC ${attack.roll.target} — ${verdict}${end}`,
   ];
   if (hit && attack.damage) {
-    const target = byPlayer ? 'Goblin' : 'You';
+    const target = attack.targetId === HERO_ID ? 'You' : enemyInfo(attack.targetId).name;
     parts.push(
       `Damage: ${damageSum(attack.damage)}. ${target}: ${attack.targetHp.current}/${attack.targetHp.max} HP.`,
     );
@@ -112,28 +120,40 @@ export function describeEvent(event: GameEvent): string | null {
       return describeAttack(event.attack);
     case 'combat_started':
       return {
+        ambush: `${capitalized(describeGroup(event.enemies))} ${event.enemies.length === 1 ? 'attacks' : 'attack'} you!`,
         player_attack: 'You draw your weapon. The fight begins!',
         persuasion_backfired: 'The goblin flies into a rage and lunges at you. Fight!',
         theft_noticed: 'The goblin catches you red-handed. Fight!',
       }[event.reason];
+    case 'enemy_fallen':
+      return `${capitalized(enemyInfo(event.enemyId).inText)} falls, defeated.`;
     case 'combat_ended':
+      switch (event.outcome) {
+        case 'victory':
+          // With one enemy its fall has said it all.
+          return event.enemies.length === 1 ? null : 'The fight is won.';
+        case 'defeat':
+          return 'You fall to the ground…';
+        case 'fled':
+          return 'You manage to escape. Nobody follows you.';
+      }
+      break;
+    case 'enemy_disposition_changed': {
+      const who = capitalized(enemyInfo(event.enemyId).inText);
       return {
-        victory: 'The goblin falls, defeated.',
-        defeat: 'You fall to the ground…',
-        fled: 'You manage to escape. The goblin stays in the ruins.',
-      }[event.outcome];
-    case 'goblin_disposition_changed':
-      return {
-        friendly: 'The goblin looks at you more kindly.',
-        neutral: 'The goblin calms down.',
-        hostile: 'The goblin is hostile now.',
+        friendly: `${who} looks at you more kindly.`,
+        neutral: `${who} calms down.`,
+        hostile: `${who} is hostile now.`,
       }[event.to];
+    }
     case 'item_added':
       return `You get: ${ITEM_NAMES[event.itemId]} ×${event.quantity}.`;
     case 'item_removed':
       return `You lose: ${ITEM_NAMES[event.itemId]} ×${event.quantity}.`;
     case 'coins_added':
       return `You get ${coinsLabel(event.amount)}.`;
+    case 'coins_removed':
+      return `You lose ${coinsLabel(event.amount)}.`;
     case 'xp_gained':
       return `You gain ${event.amount} XP.`;
     case 'level_up':
@@ -159,7 +179,11 @@ export function describeEvent(event: GameEvent): string | null {
     case 'flag_set':
       return null;
     case 'player_defeated':
-      return 'The adventure ends.';
+      return null;
+    case 'rested':
+      return `You rest ${REST_PLACE_NAMES[event.place]}. Health: ${event.hp.current}/${event.hp.max}.`;
+    case 'woke_up':
+      return `You wake up ${REST_PLACE_NAMES[event.place]}, sore but alive. Health: ${event.hp.current}/${event.hp.max}.`;
   }
 }
 

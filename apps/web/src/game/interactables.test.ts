@@ -28,6 +28,7 @@ describe('interactable objects of the world', () => {
       ranger: 'npc',
       goblin: 'enemy',
       camp_chest: 'chest',
+      campfire: 'rest',
       elder: 'npc',
       innkeeper: 'npc',
       blacksmith: 'npc',
@@ -53,6 +54,8 @@ describe('interactable objects of the world', () => {
   it('does not place objects inside trees, rocks or each other', () => {
     const forest = createForestObstacles(WORLD_VEGETATION, WORLD_BOUNDS);
     for (const object of WORLD_INTERACTABLES) {
+      // The fire burns in the middle of the camp: between it and the others the hero must fit.
+      const byTheFire = object.id === 'campfire';
       expect(
         isPositionFree(object.position, object.collisionRadius, {
           ...WORLD_COLLISION_MAP,
@@ -62,8 +65,12 @@ describe('interactable objects of the world', () => {
       ).toBe(true);
       for (const other of WORLD_INTERACTABLES) {
         if (other === object) continue;
+        const needed =
+          byTheFire || other.id === 'campfire'
+            ? object.collisionRadius + PLAYER_MOVEMENT.radius * 2
+            : object.interactionRange;
         expect(distance(object.position, other.position)).toBeGreaterThan(
-          object.interactionRange + other.collisionRadius,
+          needed + other.collisionRadius,
         );
       }
     }
@@ -99,6 +106,7 @@ describe('interactable objects of the world', () => {
   it.each<[InteractableId, () => readonly Vec2[]]>([
     ['ranger', () => [getInteractable('ranger').position]],
     ['camp_chest', () => [getInteractable('camp_chest').position]],
+    ['campfire', () => [getInteractable('campfire').position]],
     ['goblin', () => [...PATH_POINTS, getInteractable('goblin').position]],
   ])('lets the hero walk from the spawn point into range of %s', (id, route) => {
     const hero = walkUntilInRange(route(), id);

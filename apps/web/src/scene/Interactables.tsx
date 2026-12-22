@@ -19,7 +19,7 @@ export function Interactables() {
   return (
     <>
       <Npc model={RANGER_MODEL} object={getInteractable('ranger')} />
-      <Npc model={GOBLIN_MODEL} object={getInteractable('goblin')} combatSide="goblin" />
+      <Npc model={GOBLIN_MODEL} object={getInteractable('goblin')} enemyId="goblin" />
       <Chest model={CHEST_MODEL} object={getInteractable('camp_chest')} />
       <InteractionMarker />
     </>

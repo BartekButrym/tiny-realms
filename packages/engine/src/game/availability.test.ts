@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { enemyState } from '../enemy/enemies';
+import type { EnemyState } from '../enemy/types';
 import { createScriptedRng, createSeededRng } from '../rng/rng';
 import { applyAction } from './applyAction';
 import { actionCheck, actionRejection, isActionAllowed } from './availability';
@@ -24,9 +26,13 @@ const ALL_ACTIONS: readonly GameAction[] = [
   { type: 'open_chest' },
   PERSUADE,
   STEAL,
-  { type: 'start_combat' },
-  { type: 'attack' },
+  { type: 'start_combat', encounterId: 'goblin' },
+  { type: 'attack', targetId: 'goblin' },
+  { type: 'attack', targetId: 'lake_crab_1' },
   { type: 'flee' },
+  { type: 'rest', place: 'camp' },
+  { type: 'rest', place: 'inn' },
+  { type: 'wake_up' },
   { type: 'use_item', itemId: 'health_potion' },
   { type: 'use_item', itemId: 'herbs' },
   { type: 'use_item', itemId: 'ranger_amulet' },
@@ -38,7 +44,11 @@ const ALL_ACTIONS: readonly GameAction[] = [
 
 const start = createInitialGameState();
 const accepted = applyAction(start, ACCEPT, createScriptedRng([])).state;
-const fighting = applyAction(accepted, { type: 'start_combat' }, createScriptedRng([])).state;
+const fighting = applyAction(
+  accepted,
+  { type: 'start_combat', encounterId: 'goblin' },
+  createScriptedRng([]),
+).state;
 const wounded: GameState = {
   ...accepted,
   player: {
@@ -54,11 +64,12 @@ const defeated: GameState = {
   ...accepted,
   player: { ...accepted.player, hp: { current: 0, max: 20 } },
 };
-const hostile: GameState = { ...accepted, goblin: { ...accepted.goblin, disposition: 'hostile' } };
-const goblinDead: GameState = {
+const withGoblin = (patch: Partial<EnemyState>): GameState => ({
   ...accepted,
-  goblin: { ...accepted.goblin, alive: false, hasAmulet: false },
-};
+  enemies: { ...accepted.enemies, goblin: { ...enemyState(accepted, 'goblin'), ...patch } },
+});
+const hostile = withGoblin({ disposition: 'hostile' });
+const goblinDead = withGoblin({ hp: { current: 0, max: 9 }, items: [] });
 const withPoint: GameState = { ...accepted, player: { ...accepted.player, unspentPoints: 1 } };
 
 describe('actionRejection', () => {
@@ -72,6 +83,7 @@ describe('actionRejection', () => {
       'attempt_approach',
       'attempt_approach',
       'start_combat',
+      'rest',
       'talk_to',
       'reach_place',
     ]);
@@ -85,15 +97,22 @@ describe('actionRejection', () => {
     expect(actionRejection(fighting, TURN_IN)).toBe('in_combat');
   });
 
-  it('refuses everything once the game is over', () => {
-    for (const action of ALL_ACTIONS) expect(actionRejection(defeated, action)).toBe('game_over');
+  it('allows a fallen hero only to wake up', () => {
+    for (const action of ALL_ACTIONS) {
+      expect(actionRejection(defeated, action)).toBe(
+        action.type === 'wake_up' ? null : 'hero_fallen',
+      );
+    }
+    expect(actionRejection(start, { type: 'wake_up' })).toBe('hero_not_fallen');
   });
 
   it('explains goblin refusals', () => {
-    expect(actionRejection(hostile, PERSUADE)).toBe('goblin_hostile');
+    expect(actionRejection(hostile, PERSUADE)).toBe('enemy_hostile');
     expect(actionRejection(hostile, STEAL)).toBeNull();
-    expect(actionRejection(goblinDead, PERSUADE)).toBe('goblin_defeated');
-    expect(actionRejection(goblinDead, { type: 'start_combat' })).toBe('goblin_defeated');
+    expect(actionRejection(goblinDead, PERSUADE)).toBe('enemy_defeated');
+    expect(actionRejection(goblinDead, { type: 'start_combat', encounterId: 'goblin' })).toBe(
+      'enemy_defeated',
+    );
   });
 
   it('explains item refusals', () => {
@@ -136,7 +155,7 @@ describe('actionCheck', () => {
   });
 
   it('is null for actions without a check', () => {
-    expect(actionCheck({ type: 'start_combat' })).toBeNull();
+    expect(actionCheck({ type: 'start_combat', encounterId: 'goblin' })).toBeNull();
     expect(actionCheck(ACCEPT)).toBeNull();
   });
 });

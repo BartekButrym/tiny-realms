@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isEnemyStanding } from '../enemy/enemies';
 import { QUESTS } from '../quest/definitions';
 import { questState, questStatus } from '../quest/progress';
 import { TEST_QUESTS } from '../quest/testQuests';
@@ -120,8 +121,8 @@ describe('quests from data', () => {
   });
 
   it('counts an enemy defeated before the quest was given', () => {
-    let state = act(fresh, { type: 'start_combat' }).state;
-    state = act(state, { type: 'attack' }, [d20(20), d6(6), d6(6)]).state;
+    let state = act(fresh, { type: 'start_combat', encounterId: 'goblin' }).state;
+    state = act(state, { type: 'attack', targetId: 'goblin' }, [d20(20), d6(6), d6(6)]).state;
     state = act(finishErrand(state), accept('gate')).state;
     expect(questState(state, 'gate').progress.goblin).toBe(1);
     expect(questStatus(act(state, force, [d20(15)]).state, 'gate')).toBe('ready_to_turn_in');
@@ -152,7 +153,11 @@ describe('the approach to the lost amulet', () => {
   });
   const approach = (state: GameState) => questState(state, 'lost_amulet').approach;
   const beatGoblin = (state: GameState) =>
-    act(act(state, { type: 'start_combat' }), { type: 'attack' }, [d20(20), d6(6), d6(6)]);
+    act(
+      act(state, { type: 'start_combat', encounterId: 'goblin' }),
+      { type: 'attack', targetId: 'goblin' },
+      [d20(20), d6(6), d6(6)],
+    );
 
   it('is the one that brought the amulet, also before the quest is accepted', () => {
     expect(approach(act(start, attempt('persuade_goblin'), [d20(15)]))).toBe('persuade_goblin');
@@ -162,7 +167,7 @@ describe('the approach to the lost amulet', () => {
 
   it('stays the same when the goblin falls after a theft', () => {
     const state = beatGoblin(act(start, attempt('steal_amulet'), [d20(15)]));
-    expect(state.goblin.alive).toBe(false);
+    expect(isEnemyStanding(state, 'goblin')).toBe(false);
     expect(approach(state)).toBe('steal_amulet');
   });
 });

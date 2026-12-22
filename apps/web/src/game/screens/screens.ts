@@ -18,11 +18,12 @@ export const TITLE_TEXT = {
   ],
   controls: [
     ['W A S D', 'move'],
-    ['E', 'talk, continue'],
+    ['E', 'talk, attack, continue'],
     ['M', 'open the world map'],
     ['J', 'open the quest journal'],
     ['C', 'open the character panel'],
-    ['1–4', 'choose a reply'],
+    ['1–4', 'choose a reply or an enemy'],
+    ['F', 'flee from a fight'],
     ['Esc', 'close the conversation or a panel'],
   ],
 } as const;

@@ -44,6 +44,11 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('KeyJ', true)).toBe('journal');
   });
 
+  it('maps F to an escape, only while something is open', () => {
+    expect(interactionCommandFromKey('KeyF', true)).toBe('flee');
+    expect(interactionCommandFromKey('KeyF', false)).toBeNull();
+  });
+
   it('maps C to the character panel', () => {
     expect(interactionCommandFromKey('KeyC', false)).toBe('character');
     expect(interactionCommandFromKey('KeyC', true)).toBe('character');

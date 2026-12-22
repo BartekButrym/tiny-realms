@@ -1,6 +1,7 @@
-import type { GameEvent, ItemId } from '@tiny-realms/engine';
+import { HERO_ID, type GameEvent, type ItemId } from '@tiny-realms/engine';
+import { enemyInfo } from '../game/combat/enemyInfo';
 import type { RollDisplay } from '../game/dice/rollDisplay';
-import type { SoundId } from './sounds';
+import { ENEMY_VOICES, type SoundId } from './sounds';
 
 /**
  * Which sounds go with what the player sees (GDD 8.4). Pure: the audio hook only plays what
@@ -47,8 +48,11 @@ export function eventSounds(events: readonly GameEvent[]): SoundId[] {
       case 'combat_started':
         sounds.push('drawWeapon');
         break;
-      case 'combat_ended':
-        if (event.outcome === 'victory') sounds.push('goblinDie');
+      case 'enemy_fallen':
+        sounds.push(ENEMY_VOICES[enemyInfo(event.enemyId).kind].die);
+        break;
+      case 'rested':
+        sounds.push('questUpdate');
         break;
       case 'action_rejected':
         sounds.push('error');
@@ -68,16 +72,17 @@ export function rollStartSounds(roll: RollDisplay): SoundId[] {
 
 /**
  * The die shows its face: it lands, and the result is heard. An attack is a swing (the hero's
- * sword or the goblin's lunge) and then a hit or a whoosh; a check is a success or a failure.
+ * sword or the lunge of an enemy) and then a hit or a whoosh; a check is a success or a failure.
  * Damage dice only land: their blow was heard with the attack roll.
  */
 export function rollRevealSounds(roll: RollDisplay): SoundId[] {
   const sounds: SoundId[] = ['diceLand'];
   if (roll.strike) {
-    const byHero = roll.strike.attacker === 'player';
-    sounds.push(byHero ? 'swordSwing' : 'goblinAttack');
-    if (!roll.strike.hit) sounds.push('miss');
-    else sounds.push(...(byHero ? (['hit', 'goblinHurt'] as const) : (['hit'] as const)));
+    const { attacker, target, hit } = roll.strike;
+    const voice = (id: string) => ENEMY_VOICES[enemyInfo(id).kind];
+    sounds.push(attacker === HERO_ID ? 'swordSwing' : voice(attacker).attack);
+    sounds.push(hit ? 'hit' : 'miss');
+    if (hit && target !== HERO_ID) sounds.push(voice(target).hurt);
     return sounds;
   }
   if (roll.target) {

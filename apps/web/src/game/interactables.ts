@@ -1,11 +1,12 @@
 import { facingFromDirection, type Interactable, type Vec2 } from '@tiny-realms/engine';
+import { CAMPFIRE_POSITION } from '../scene/forest/props';
 import { FISHING_SPOT } from './world/mirrorLake';
 
 /** The people of Birchford and Mirror Lake; they give the later quests. */
 export type VillagerId = 'elder' | 'innkeeper' | 'blacksmith' | 'fisherman';
 
 /** Every interactive object of the world has exactly one of these ids. */
-export type InteractableId = 'ranger' | 'goblin' | 'camp_chest' | VillagerId;
+export type InteractableId = 'ranger' | 'goblin' | 'camp_chest' | 'campfire' | VillagerId;
 
 export type WorldInteractable = Interactable<InteractableId> & {
   /** Name shown in the interaction hint and the dialogue panel. */
@@ -70,6 +71,17 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     facing: facingFromDirection({ x: 0.6, z: 1 }),
     interactionRange: 1.5,
     collisionRadius: 0.45,
+  },
+  {
+    id: 'campfire',
+    type: 'rest',
+    name: 'Campfire',
+    promptLabel: 'Rest',
+    position: CAMPFIRE_POSITION,
+    facing: 0,
+    interactionRange: 1.4,
+    // As wide as its stones (scene/forest/props.ts).
+    collisionRadius: 0.5,
   },
   {
     id: 'goblin',
