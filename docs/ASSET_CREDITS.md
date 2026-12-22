@@ -19,6 +19,7 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | Ultimate Stylized Nature Pack | Quaternius | https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr | CC0 1.0 | no license file |
 | Fantasy Props MegaKit | Quaternius | https://quaternius.com/packs/fantasypropsmegakit | CC0 1.0 (free version) | 94 models |
 | Low Poly Fantasy Village Props | Forja3D (AI-generated models) | https://forja3d.app | CC0 1.0 | license in `README.txt`; attribution appreciated |
+| Medieval Village Pack | Quaternius | https://quaternius.com (Medieval Village) | CC0 1.0 (per the website) | 39 FBX models, no license file, no textures |
 | Dungeon & Ruins (free edition) | Avramania | https://www.avramania.com/ | unknown | `ReadMe.txt` refers to a missing `License.txt`; used: `flame.glb` |
 | `low-poly-goblin.glb` | unknown | unknown | unknown | not in the MVP selection (no animations) |
 | Interface Sounds 1.0 | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | `License.txt` in the pack |
@@ -38,7 +39,27 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `models/characters/hero-knight.glb` | `glTF/Knight_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/characters/goblin.glb` | `glTF/Goblin_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/characters/ranger-elf.glb` | `glTF/Elf.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
+| `models/characters/elder-wizard.glb` | `glTF/Wizard.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
+| `models/characters/innkeeper-chef.glb` | `glTF/Chef_Female.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
+| `models/characters/blacksmith-viking.glb` | `glTF/Viking_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
+| `models/characters/fisherman-pirate.glb` | `glTF/Pirate_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/ruins/*.glb` (12 files, kebab-case names) | `OBJ/{Wall, Wall_Half, Wall_Broken, Wall_Overgrown, Wall_ArchRound_Overgrown_Broken, Column_Round, Column_Round_Short, Floor_Standard, Bricks, Pot1_Broken, Statue_Fox, Skull}.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/bridge-section.glb` | `FBX/BridgeSection.fbx` (FBX → GLB, see 2.3) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/village/inn.glb` | `Fantasy Inn/Inn.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/blacksmith.glb` | `Blacksmith/Blacksmith.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/house-1.glb` | `Fantasy House-BH2XHWUNmF/House_1.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/house-2.glb` | `Fantasy House-dcPho4SUA3/House_2.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/stable.glb` | `Fantasy Stable/Stable.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/well.glb` | `Well/Well.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/market-stand.glb` | `Market Stand/MarketStand_1.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/fence.glb` | `Fence/Fence.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/cart.glb` | `Cart/Cart.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/hay.glb` | `Hay/Hay.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/crate.glb` | `Crate/Crate.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/barrel.glb` | `Barrel/Barrel.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/bags.glb` | `Bags/Bags.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/bench.glb` | `Bench/Bench_1.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
+| `models/village/{lantern, anvil}.glb` | `GLB/{13_medieval_lantern_on_a_wooden_pole, 16_blacksmith_anvil_on_a_tree_stump}.glb` (`npx @gltf-transform/cli resize` to 512 px, `prune`, `webp`) | Low Poly Fantasy Village Props | CC0 — ✔ _in the game_ |
 | `models/nature/pine-trees.glb` | `Pine Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/trees.glb` | `Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/birch-trees.glb` | `Birch Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
@@ -77,6 +98,20 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `audio/world/chest-open.ogg` | `metalLatch` + `creak1`, joined with ffmpeg (`concat`) | Kenney RPG Audio | CC0 — ✔ _in the game_ |
 | `audio/world/coins.ogg` | `item_coins_01.ogg` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
 | `audio/world/pickup-{potion, herbs, amulet}.ogg` | `item_misc_01`, `cloth2` (Kenney RPG), `item_gem_01` | mixed | CC0 — ✔ _in the game_ |
+
+### 2.3. FBX → GLB
+
+`@gltf-transform/cli` cannot read FBX and Blender is not installed, so `scripts/fbx-to-glb.mjs` does
+the first step with the FBX loader of Three.js. The materials are then merged, so that a building is
+one draw call instead of up to ten. The colours end up in a tiny palette texture inside the file.
+
+```
+node scripts/fbx-to-glb.mjs <tmp> "assets/Medieval Village Pack/Fantasy Inn/Inn.fbx"
+npx @gltf-transform/cli palette <tmp>/Inn.glb   <tmp>/Inn.p.glb --min 1
+npx @gltf-transform/cli join    <tmp>/Inn.p.glb <tmp>/Inn.j.glb
+npx @gltf-transform/cli weld    <tmp>/Inn.j.glb <tmp>/Inn.w.glb
+npx @gltf-transform/cli prune   <tmp>/Inn.w.glb apps/web/public/assets/models/village/inn.glb
+```
 
 ---
 
