@@ -37,6 +37,8 @@ The first MVP should be a short, self-contained adventure that can be finished i
 
 ### 1.2. Out of MVP scope
 
+> The approved expansion beyond the MVP is in [`docs/EXPANSION.md`](./docs/EXPANSION.md), which wins over this list.
+
 Do not implement at first:
 
 - multiplayer and network synchronisation;
@@ -960,6 +962,8 @@ together and give the expected visual style.
 ---
 
 ## 17. Possible extensions after the MVP
+
+> The approved expansion (stages 7–17) is in [`docs/EXPANSION.md`](./docs/EXPANSION.md).
 
 Only after the first adventure is finished, consider:
 

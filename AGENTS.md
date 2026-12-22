@@ -4,7 +4,10 @@
 
 This repository contains Tiny Realms, a browser-based isometric fantasy RPG.
 
-Before implementing any feature, read `GAME_DESIGN.md`.
+The MVP is finished. `GAME_DESIGN.md` describes the MVP, and `docs/EXPANSION.md` describes the
+expansion (stages 7–17). Where they differ, `docs/EXPANSION.md` wins.
+
+Before implementing any feature, follow the "Stage workflow" below.
 
 ## Technology stack
 
@@ -23,9 +26,10 @@ Before implementing any feature, read `GAME_DESIGN.md`.
 
 ## Development principles
 
-1. Follow the scope and requirements defined in `GAME_DESIGN.md`.
+1. Follow the scope and requirements defined in `docs/EXPANSION.md`, and in `GAME_DESIGN.md` for
+   everything the expansion does not change.
 2. Prefer small, incremental implementations.
-3. Do not implement features outside the MVP without approval.
+3. Implement only the current stage of `docs/EXPANSION.md`.
 4. Keep game rules independent from React components.
 5. The game engine is the source of truth for game state.
 6. AI Game Master must never directly modify game state.
@@ -33,6 +37,19 @@ Before implementing any feature, read `GAME_DESIGN.md`.
 8. Keep TypeScript strict and avoid `any`.
 9. Write tests for game mechanics.
 10. Do not introduce unnecessary dependencies.
+
+## Stage workflow
+
+1. Read `docs/PROGRESS.md` and only the `docs/EXPANSION.md` sections the stage names. Inspect the
+   code before planning.
+2. Present a short plan (files, order, risks, open questions) and wait for approval.
+3. Work in small runnable slices, with tests for engine rules, and commit after each slice.
+4. Never break the static, no-AI playthrough.
+5. When the save format changes, bump `SAVE_VERSION` and write a tested migration from the previous
+   version.
+6. At the end run `npm run check`, and update `docs/PROGRESS.md`, `docs/ARCHITECTURE.md`,
+   `docs/ASSET_CREDITS.md` and `README.md` where affected. Report the changed files, the commands
+   run, the remaining issues and what the user should test by hand.
 
 ## Working rules
 

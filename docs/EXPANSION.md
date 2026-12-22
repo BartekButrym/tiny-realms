@@ -1,0 +1,322 @@
+# Tiny Realms — Expansion
+
+The source of truth for stages 7–17. [`GAME_DESIGN.md`](../GAME_DESIGN.md) describes the finished
+MVP; where the two differ, this document wins. Anything this document does not mention stays as in
+the MVP.
+
+Read section 2 first: it names the sections each stage needs. Progress and notes between sessions
+are in [`PROGRESS.md`](./PROGRESS.md).
+
+---
+
+## 1. Goal
+
+Grow the finished one-map adventure into one continuous world with five regions, six quests, five
+levels, party combat and one companion. The rules stay in the engine, and the whole game can be
+finished without AI at every stage.
+
+## 2. Stages
+
+| Stage | Scope | Sections to read |
+|---|---|---|
+| 7 | Docs: this specification | all |
+| 8 | Large world: bounds, ground, river, paths, sprint; the forest stays in place | 3, 4, 5, 6, 15 |
+| 9 | Birchford and Mirror Lake | 3, 4, 5 |
+| 10 | Gloomfen, Greyridge with the mine, the world map | 3, 4, 5, 7 |
+| 11 | Quest engine and journal; `lost_amulet` moved onto the engine | 7, 8, 15 |
+| 12 | Levels, XP, rest and defeat | 8.1, 9, 12, 15 |
+| 13 | Enemies and party-ready combat, free-roaming enemies | 9, 10, 11, 15 |
+| 14 | New quests 2–6 without the companion parts; the ending screen moves to `silent_mine` | 4, 8, 10, 15 |
+| 15 | Companion: Mira in the party, companion-only approaches | 8, 11, 12, 13, 15 |
+| 16 | AI Game Master for the new world | 8, 13, 14 |
+| 17 | Polish and balance, including coins | 8, 9, 10, 11, 12 |
+
+Things that are easy to put in the wrong stage:
+
+- **Bridge.** Greyridge is built in stage 10, but the quest that opens the bridge comes in stage 14.
+  Until then the bridge is closed for players, and a switch available only in development mode opens
+  it for testing.
+- **Mira.** In stage 14 `lost_healer` ends with Mira waiting at the inn, from where she gives
+  `fen_lights`. She joins the party in stage 15, which also adds DC 10 in `fen_lights` and the
+  "treat its wound" approach in `silent_mine`.
+- **Ending screen.** It stays after `lost_amulet` until stage 14 moves it to `silent_mine`.
+
+## 3. World and regions
+
+One continuous world without loading screens.
+
+| World | Value |
+|---|---|
+| Bounds, x | −54 to 54 |
+| Bounds, z | −54 to 54 |
+| Size | 108 × 108 units |
+| Camp | around (3, 3) |
+| Ruins | around (−7, −7) |
+
+The camera looks from +X/+Z, so −X/−Z is up on screen. The current Forgotten Forest keeps its
+coordinates.
+
+| Region id | Centre (x, z) | Radius | Look |
+|---|---|---|---|
+| `forgotten_forest` | (0, 0) | 14 | the existing pine forest |
+| `birchford` | (32, 26) | 13 | a village, birches, warm light |
+| `mirror_lake` | (34, −28) | 12 | a lake, maples, a fishing pier |
+| `gloomfen` | (−32, 30) | 15 | a swamp, dead trees, cold fog, a graveyard |
+| `greyridge` | (−34, −40) | 13 | rocky mountains with an open-top mine |
+
+The mine has no ceiling, because the camera looks from above.
+
+## 4. River, lake and bridge
+
+| Element | Value |
+|---|---|
+| River width | about 4 units |
+| River, west part | (−54, −14), (−38, −18), (−20, −22), (0, −28), (22, −28), then to the water's edge at about (26, −28) |
+| River, east part | from the water's edge at about (38, −35), (40, −38), (48, −54) at the map edge |
+| Lake water | centre (34, −28), radius 8 |
+| Bridge | about (−14, −24) |
+
+- The region radius (12) is larger than the water (8), which leaves a shore for the maples, the
+  fisherman and the pier.
+- The river must overlap the water at both ends, and neither the river, the lake nor the pier may
+  offer a way across. The river cuts Greyridge off, and the bridge is the only crossing.
+- The bridge is broken until `broken_bridge` is completed. Cover both states with a walkthrough test.
+
+## 5. Paths
+
+| Path | Through |
+|---|---|
+| Camp – mine | camp, ruins, bridge, mine |
+| Camp – Birchford | camp, `birchford` |
+| Camp – Gloomfen | camp, `gloomfen` |
+| Camp – Mirror Lake | camp, `mirror_lake` |
+| Birchford – Mirror Lake | `birchford`, `mirror_lake` |
+
+The ruin walls stand on the −X and −Z sides of the ruins. The path to the bridge has to use the
+broken arch or go around them.
+
+## 6. Movement
+
+| Movement | Value |
+|---|---|
+| Walking speed (unchanged) | 2.2 units/s |
+| Sprint factor, while Shift is held | 1.6 |
+| Sprint speed | 3.52 units/s |
+
+## 7. World map and journal
+
+| Screen | Key | Shows |
+|---|---|---|
+| World map (stage 10) | `M` | discovered regions, the hero, quest targets (from stage 11) |
+| Journal (stage 11) | `J` | active and completed quests, the current step of each |
+
+There is no fast travel.
+
+## 8. Quests
+
+### 8.1. Overview
+
+| # | Quest id | Given by | Needs | XP | Coins |
+|---|---|---|---|---|---|
+| 1 | `lost_amulet` | ranger | — | 100 | 10 |
+| 2 | `broken_bridge` | village elder | — | 100 | 0 |
+| 3 | `crab_trouble` | fisherman | — | 75 | 10 |
+| 4 | `lost_healer` | innkeeper | — | 150 | 0 |
+| 5 | `fen_lights` | Mira | quest 4 | 125 | 15 |
+| 6 | `silent_mine` | blacksmith | quest 2 | 250 | 30 |
+| | **Total** | | | **800** | **65** |
+
+Coins are a proposal, to be tuned in stage 17.
+
+### 8.2. Rules for all quests
+
+- Quests are hand-written data in the engine.
+- Every approach of a quest gives the same reward.
+- Quest enemies give no XP of their own.
+- A failed check closes only that approach or starts the fight. Every quest has at least one
+  approach without a check, so no quest can become impossible.
+
+### 8.3. Approaches
+
+| Quest | Approach | Check or cost |
+|---|---|---|
+| `lost_amulet` | persuade the goblin | Charisma DC 12 |
+| | steal the amulet | Dexterity DC 13 |
+| | fight the goblin | — |
+| `broken_bridge` | collect timber | 3 bundles |
+| | pay | 15 coins |
+| | repair by force | Strength DC 15 |
+| `crab_trouble` | fight | 2 crabs |
+| | lure them away with bait | Dexterity DC 12 |
+| `lost_healer` | fight | 2 poisonous mushrooms |
+| | sneak past | Dexterity DC 13 |
+| | move a fallen trunk | Strength DC 13 |
+| `fen_lights` | talk to the ghost | Charisma DC 13; DC 10 while Mira is in the party |
+| | find and bury its medallion | — |
+| | fight the ghost | — |
+| `silent_mine` | fight | 1 cyclops and 2 skulls |
+| | collapse the tunnel | Dexterity DC 15 |
+| | treat its wound | only with Mira in the party |
+
+### 8.4. Story and results
+
+- **`lost_amulet`**: the approaches and rules are those of the MVP; only the XP is new.
+- **`broken_bridge`**: the bridge opens.
+- **`crab_trouble`**: crabs bother the fisherman at Mirror Lake.
+- **`lost_healer`**: Mira the healer is trapped in Gloomfen. Completing the quest unlocks her.
+- **`fen_lights`**: a restless ghost in Gloomfen.
+- **`silent_mine`**: a wounded cyclops holds the mine. This is the finale and shows the ending
+  screen. The player can keep playing afterwards.
+
+## 9. Levels
+
+| Level | XP needed | Ability points so far | Max HP at Constitution +2 |
+|---|---|---|---|
+| 1 | 0 | 0 | 20 |
+| 2 | 100 | 1 | 22 |
+| 3 | 250 | 2 | 24 |
+| 4 | 450 | 3 | 26 |
+| 5 | 700 | 4 | 28 |
+
+| Rule | Value |
+|---|---|
+| Gained with each new level | 1 ability point and +2 max HP |
+| Max HP | 16 + 2 × CON + 2 × (level − 1) |
+| Ability cap | +5 |
+| XP for a free-roaming enemy | 15 |
+| XP for a quest enemy | 0 |
+| Free-roaming enemies reachable before the finale | at least 10 |
+
+- Gained max HP is also added to current HP, including the HP gained by raising Constitution.
+- The quests before the finale give 550 XP. Ten free-roaming enemies add the 150 XP needed to
+  reach level 5 before it.
+
+## 10. Enemies
+
+| Enemy | Used in | HP | AC | Attack | Damage |
+|---|---|---|---|---|---|
+| Goblin | `lost_amulet` | 9 | 12 | d20 + 3 | d6 |
+| Crab | `crab_trouble` | to be set in stage 13 | | | |
+| Poisonous mushroom | `lost_healer` | to be set in stage 13 | | | |
+| Ghost | `fen_lights` | to be set in stage 13 | | | |
+| Skull | `silent_mine` | to be set in stage 13 | | | |
+| Cyclops | `silent_mine` | to be set in stage 13 | | | |
+
+- Stage 13 proposes the missing numbers for approval, backed by a simulation of many fights as in
+  ARCHITECTURE decision 25, and adds them here.
+- Free-roaming enemies never respawn. Stage 13 also proposes their kinds and places.
+- The Cute Animated Monsters pack has Crab, Mushroom, Ghost, Skull and Cyclops as glTF.
+
+## 11. Party combat
+
+| Rule | Value |
+|---|---|
+| Party size | up to 2 (hero and companion) |
+| Enemies in one fight | up to 3 |
+| Order in a round | hero, companion, enemies |
+| Flee (unchanged) | hero's Dexterity check, DC 10 |
+
+- The player picks a target for each attack.
+- Each enemy attacks a random standing party member, using the injected RNG.
+- The fight is lost when the hero drops to 0 HP, even if the companion still stands.
+- After a successful escape the enemies keep their wounds, as in the MVP.
+
+## 12. Rest and defeat
+
+| Rule | Value |
+|---|---|
+| Rest at the campfire | free |
+| Rest at the inn | 5 coins |
+| Rest restores | full HP and Mira's 3 healing attempts |
+| HP after a defeat | half of max HP, rounded up |
+| Coins lost after a defeat | 20%, rounded down |
+
+- After a defeat the hero wakes at the last resting place. Before the first rest that is the camp.
+- Quests and items stay. The enemies of the lost fight are back at full HP.
+- This replaces the MVP defeat (game over, "Start over", the save deleted): a defeat now keeps the
+  save.
+
+## 13. Companion: Mira
+
+A herbalist, model `Witch` from the Ultimate Animated Character Pack. Unlocked by `lost_healer`.
+
+| Stat | Value |
+|---|---|
+| Strength | 0 |
+| Dexterity | +1 |
+| Charisma | +2 |
+| Constitution | +1 |
+| Max HP | 14 + 2 per hero level above 1 (22 at level 5) |
+| AC | 11 |
+
+Her HP and attack are fixed values in the data. They do not come from the hero's formulas.
+
+| Combat command | Effect |
+|---|---|
+| Attack | d20 + 2, damage d6 |
+| Guard | hero AC +2 until the end of the round |
+| Heal | a healing check, see below |
+
+| Healing | Value |
+|---|---|
+| Check | d20 + 3 against DC 11 |
+| Success | heals d6 + 3 |
+| Natural 20 | heals 2d6 + 3 |
+| Failure | heals nothing |
+| Attempts between rests | 3, each roll uses one |
+| Available | in and out of combat, whenever the hero is below max HP |
+
+| Other rules | Value |
+|---|---|
+| HP after a fight in which she fell | a quarter of her max HP, rounded up |
+| Bonus to checks marked for her in the data | +2 |
+
+- At 0 HP she is unconscious until the end of the fight.
+- The +2 bonus does not apply to `fen_lights`: its DC already drops to 10. No other check is marked
+  yet; stage 15 proposes which ones are.
+- She unlocks companion-only approaches.
+- She comments on places, quests and the hero's health.
+- She can be sent to wait at the inn.
+
+## 14. AI Game Master
+
+The limits are the same as in the MVP (GDD 5.2 and 5.5): the AI proposes, the engine decides, and
+every conversation has a static fallback. New characters speak static dialogues from the stage that
+adds them; stage 16 adds the AI on top.
+
+## 15. Saves
+
+| Rule | Value |
+|---|---|
+| `SAVE_VERSION` before the expansion | 1 |
+| XP for a version 1 save with `lost_amulet` completed | 100 |
+
+- Every change of the save format bumps `SAVE_VERSION` and adds a tested migration from the
+  previous version. Migrations run one after another, so the oldest saves still load.
+- The migration that introduces XP grants the 100 XP above, with the levels it gives.
+
+## 16. Out of scope
+
+For the whole expansion: multiplayer, a database, accounts, shops, crafting, procedural quests, and
+new libraries without the project owner's approval.
+
+## 17. Changes to the original specification
+
+Agreed on 2026-12-22, before this document was written:
+
+| Topic | Decision | Section |
+|---|---|---|
+| Companion parts of quests 5 and 6 | built in stage 15, not 14 | 2 |
+| Ghost check with Mira | DC 10 only, without the +2 bonus | 8, 13 |
+| Lake size | water radius 8 inside the region radius 12; the river is extended to it | 4 |
+| Bridge before stage 14 | a development-only switch | 2 |
+| Level 5 before the finale | at least 10 free-roaming enemies reachable | 9 |
+| Ending screen | moves from `lost_amulet` to `silent_mine` in stage 14 | 2 |
+| Rest and defeat | assigned to stage 12; the first resting place is the camp | 2, 12 |
+| Old saves | 100 XP for a completed `lost_amulet` | 15 |
+| Mira's HP and attack | fixed values, not the hero's formulas | 13 |
+| World map and journal | keys and contents defined | 7 |
+| Failed checks | never block a quest | 8.2 |
+| Enemies after a fight | full HP after a defeat, wounds kept after an escape | 11, 12 |
+| Rounding | HP up, lost coins down | 12, 13 |
+| Missing enemy numbers | set in stage 13 | 10 |

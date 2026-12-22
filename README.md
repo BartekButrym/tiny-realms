@@ -6,7 +6,9 @@ AI agent acting as the Game Master.
 Find the ranger's lost amulet in the Forgotten Forest. Get it back from the goblin in the old ruins
 by persuasion, by theft or in a fight, and return it to the ranger.
 
-More documentation: [`GAME_DESIGN.md`](./GAME_DESIGN.md) (scope and rules),
+More documentation: [`GAME_DESIGN.md`](./GAME_DESIGN.md) (MVP scope and rules),
+[`docs/EXPANSION.md`](./docs/EXPANSION.md) (the planned expansion),
+[`docs/PROGRESS.md`](./docs/PROGRESS.md) (its progress),
 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) (architecture decisions),
 [`AGENTS.md`](./AGENTS.md) (rules for coding agents).
 
