@@ -209,7 +209,6 @@ describe('saved game', () => {
     expect(withRules({ enemies: { ...enemies, goblin } })).not.toBeNull();
     expect(withRules({ enemies: { ...enemies, dragon: goblin } })).toBeNull();
     expect(withRules({ enemies: { ...enemies, toString: goblin } })).toBeNull();
-    expect(withRules({ enemies: { ...enemies, goblin: { ...goblin, hp: 10 } } })).toBeNull();
     const rich = { ...goblin, items: ['ranger_amulet', 'ranger_amulet'] };
     expect(withRules({ enemies: { ...enemies, goblin: rich } })).toBeNull();
     const crabWithAmulet = { ...goblin, hp: 7 };
@@ -231,6 +230,27 @@ describe('saved game', () => {
     expect(withRules({ restPlace: 'moon' })).toBeNull();
   });
 
+  it('keeps an adventure from when the skulls had 6 HP: they are whole, or as hurt as they were', () => {
+    const good = save({ ...midQuest, combat: fightWith(midQuest, 'mine_skulls') });
+    const skull = { disposition: 'hostile', items: [] };
+    const enemies = {
+      ...good.rules.enemies,
+      arena_skull_1: { ...skull, hp: 6 },
+      mine_skull_1: { ...skull, hp: 6 },
+      mine_skull_2: { ...skull, hp: 2 },
+    };
+    const loaded = fromSavedGame({ ...good, rules: { ...good.rules, enemies } });
+    expect(loaded?.rules).toMatchObject({
+      player: midQuest.player,
+      combat: good.rules.combat,
+      enemies: {
+        arena_skull_1: { hp: { current: 5, max: 5 } },
+        mine_skull_1: { hp: { current: 5, max: 5 } },
+        mine_skull_2: { hp: { current: 2, max: 5 } },
+      },
+    });
+  });
+
   it('starts an enemy the save does not know yet unhurt', () => {
     const good = save(midQuest);
     const loaded = fromSavedGame({ ...good, rules: { ...good.rules, enemies: {} } });
@@ -245,6 +265,11 @@ describe('saved game', () => {
     clearSave();
     expect(localStorage.getItem(SAVE_KEY)).toBeNull();
   });
+});
+
+/** The HP an enemy comes back with: the skulls had 6 until stage 17, and 5 is whole now. */
+const savedHp = (id: string, hp: number) => ({
+  current: Math.min(hp, fresh.enemies[id]?.hp.max ?? 0),
 });
 
 type OldGoblin = { hp: number; alive: boolean; hasAmulet: boolean; disposition: string };
@@ -456,7 +481,7 @@ describe('a version 4 save', () => {
       },
     });
     for (const [id, enemy] of Object.entries(enemies)) {
-      expect(loaded?.rules.enemies[id], id).toMatchObject({ ...enemy, hp: { current: enemy.hp } });
+      expect(loaded?.rules.enemies[id], id).toMatchObject({ ...enemy, hp: savedHp(id, enemy.hp) });
     }
   });
 
@@ -514,7 +539,7 @@ describe('a version 5 save', () => {
       expect(loaded?.rules.enemies[id], id).toMatchObject({
         ...enemy,
         disposition,
-        hp: { current: enemy.hp },
+        hp: savedHp(id, enemy.hp),
       });
     }
   });

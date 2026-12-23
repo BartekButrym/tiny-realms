@@ -656,6 +656,8 @@ on the fly, so there is no separate package build step.
     seeded dice, all six quests, Mira, level 5 before the finale, a reload on the way and no model call.
 143. **Mira fades when she goes in view.** Her materials are always in the transparent pass, like those of a building,
     so that no shader is compiled when it starts.
+144. **An enemy saved with more HP than it can have comes back whole.** Otherwise lowering the HP of an enemy in
+    `config.ts` would refuse every save made before. The hero and Mira are still checked strictly.
 
 ## Tools
 

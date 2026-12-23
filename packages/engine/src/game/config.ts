@@ -82,7 +82,7 @@ export const ENEMY_PROFILES: Readonly<Record<EnemyKind, EnemyProfile>> = {
     behaviour: { type: 'aggressive', noticeRange: 2.7, patrolSpeed: 1 },
   },
   skull: {
-    maxHp: 6,
+    maxHp: 5,
     armorClass: 12,
     attackBonus: 3,
     damageModifier: 0,

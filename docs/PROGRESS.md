@@ -16,7 +16,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 14 New quests | done |
 | 15 Companion | done |
 | 16 AI Game Master for the new world | done |
-| 17 Polish | in progress: the balance table waits for approval |
+| 17 Polish | done |
 
 Each entry has: status, what was built, decisions, known issues, notes for the next stage.
 
@@ -272,12 +272,15 @@ misses hints, and an innocent "pale as a ghost" costs the AI turn.
 
 ## Stage 17 — polish
 
-**Status:** in progress, 2026-12-23. Open: the balance changes wait for the user's decision.
+**Status:** done, 2026-12-23.
 
 **Built:** ambience per region with crossfades, real dice sounds, title text, controls on `?`, hints that appear once,
 names over the enemies of a group, the recommended level in the journal, Mira's fade, a bed under the mended bridge,
 smaller textures, development tools out of the production build, a playthrough test of the whole game, a test that
-every asset has a row in the credits. No change of the save. Architecture decisions 137–143.
+every asset has a row in the credits. No change of the save. Architecture decisions 137–144.
+
+**Balance:** a skull has 5 HP instead of 6, so a fighter alone wins the finale in 77% at level 4 (was 68%), the level
+the quests alone bring; the journal recommends 4. 75–95% is the target only without Mira. Coins and XP stay.
 
 **Measured** (production build, RTX 4090, 1920 × 1080 at pixel ratio 1.5, 120 Hz display): median frame 8.3 ms and p99
 8.5–8.6 ms in every region and in the fight with the cyclops and Mira. Draw calls / triangles at most: forest 214 / 2.54 M,

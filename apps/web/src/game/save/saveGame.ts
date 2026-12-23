@@ -206,7 +206,10 @@ function questFits(definition: QuestDefinition, saved: QuestState): boolean {
   );
 }
 
-/** The saved enemies laid over fresh ones, or null when one of them cannot be. */
+/**
+ * The saved enemies laid over fresh ones, or null when one of them cannot be. One with more HP than it
+ * can have now is whole: its max HP may have been lowered since, and that is not worth losing the save.
+ */
 function restoreEnemies(
   fresh: EnemyStates,
   saved: Readonly<Record<string, z.infer<typeof SavedEnemySchema>>>,
@@ -214,11 +217,12 @@ function restoreEnemies(
   const enemies = { ...fresh };
   for (const [id, { hp, disposition, items }] of Object.entries(saved)) {
     const enemy = Object.hasOwn(fresh, id) ? fresh[id] : undefined;
-    if (!enemy || hp > enemy.hp.max) return null;
+    if (!enemy) return null;
     if (items.length > enemy.items.length || !items.every((item) => enemy.items.includes(item))) {
       return null;
     }
-    enemies[id] = { ...enemy, hp: { ...enemy.hp, current: hp }, disposition, items };
+    const current = Math.min(hp, enemy.hp.max);
+    enemies[id] = { ...enemy, hp: { ...enemy.hp, current }, disposition, items };
   }
   return enemies;
 }

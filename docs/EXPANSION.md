@@ -132,7 +132,7 @@ There is no fast travel.
 | 6 | `silent_mine` | blacksmith | quest 2 | 250 | 30 |
 | | **Total** | | | **800** | **65** |
 
-Coins are a proposal, to be tuned in stage 17.
+The coins were checked in stage 17 and stay: nothing that costs coins is needed to finish the game.
 
 ### 8.2. Rules for all quests
 
@@ -206,7 +206,7 @@ Coins are a proposal, to be tuned in stage 17.
 | Crab | `crab_trouble`, free-roaming | 7 | 13 | d20 + 2 | d6 |
 | Poisonous mushroom | `lost_healer`, free-roaming | 9 | 11 | d20 + 3 | d6 |
 | Bat | free-roaming | 4 | 13 | d20 + 3 | d6 − 1 |
-| Skull | `silent_mine`, free-roaming | 6 | 12 | d20 + 3 | d6 |
+| Skull | `silent_mine`, free-roaming | 5 | 12 | d20 + 3 | d6 |
 | Ghost | `fen_lights` | 20 | 13 | d20 + 4 | d6 + 1 |
 | Cyclops | `silent_mine` | 12 | 11 | d20 + 3 | d6 + 1 |
 
@@ -220,10 +220,11 @@ for the fighter is 75–95%; the goblin keeps its old numbers and stays above it
 | 2 crabs | the woods by Mirror Lake; the crates by the pier (`crab_trouble`) | 2 | 82% | 72% |
 | 2 poisonous mushrooms | Gloomfen, among the pools; before Mira's island (`lost_healer`) | 3 | 87% | 70% |
 | 3 bats | Gloomfen, behind the graveyard | 3 | 87% | 70% |
-| skull and 2 bats | the woods before the canyon of Greyridge | 4 | 89% | 64% |
-| 2 skulls and a bat | the side chamber of the mine | 4 | 86% | 56% |
+| skull and 2 bats | the woods before the canyon of Greyridge | 4 | 90% | 65% |
+| 2 skulls and a bat | the side chamber of the mine | 4 | 89% | 60% |
 | ghost | the graveyard of Gloomfen (`fen_lights`) | 3 | 82% | 63% |
-| cyclops and 2 skulls | the end of the mine (`silent_mine`) | 5 | 77% | 33% |
+| cyclops and 2 skulls | the end of the mine (`silent_mine`) | 4 | 77% | 36% |
+| the same | | 5 | 85% | 40% |
 
 The same fights with Mira at the hero's side, who heals a hero at half HP or less and otherwise attacks
 (`combat/balanceWithMira.test.ts`), alone → with her:
@@ -234,11 +235,13 @@ The same fights with Mira at the hero's side, who heals a hero at half HP or les
 | 2 poisonous mushrooms | 3 | 87% → 100% | 70% → 100% |
 | 3 bats | 3 | 87% → 100% | 70% → 99% |
 | ghost | 3 | 82% → 100% | 63% → 99% |
-| skull and 2 bats | 4 | 89% → 100% | 64% → 99% |
-| 2 skulls and a bat | 4 | 86% → 100% | 55% → 98% |
-| cyclops and 2 skulls | 5 | 77% → 99% | 33% → 95% |
+| skull and 2 bats | 4 | 90% → 100% | 65% → 99% |
+| 2 skulls and a bat | 4 | 89% → 100% | 60% → 99% |
+| cyclops and 2 skulls | 4 | 77% → 99% | 36% → 95% |
+| cyclops and 2 skulls | 5 | 85% → 100% | 40% → 97% |
 
-That is above the target of 75–95%. The numbers stay as they are until stage 17.
+That is above 75–95%, which is the target only for a hero alone: her extra turn decides, and weaker healing
+changes almost nothing. The finale is balanced for level 4, which the quests alone bring (section 9).
 
 - The 13 free-roaming enemies never respawn and give 195 XP in all.
 - They attack a hero who comes closer than about 2.5 units. After an escape or a wake-up nobody does for

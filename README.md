@@ -226,7 +226,7 @@ Short hints appear once each, when they are first of use. To see them again, rem
 | Crab Trouble | the fisherman on the pier | 2 |
 | The Lost Healer | the innkeeper of Birchford | 3 |
 | Lights over the Fen | somebody you meet on the way | 3 |
-| The Silent Mine | the blacksmith of Birchford | 5 |
+| The Silent Mine | the blacksmith of Birchford | 4 |
 
 Every quest can be done in several ways, and never only by fighting; the journal lists them. The level is
 advice, nothing is locked. The last quest ends the story, but you can keep exploring afterwards.

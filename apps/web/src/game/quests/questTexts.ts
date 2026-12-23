@@ -206,7 +206,7 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
   },
   silent_mine: {
     title: 'The Silent Mine',
-    recommendedLevel: 5,
+    recommendedLevel: 4,
     giver: {
       name: 'The blacksmith in Birchford',
       position: getInteractable('blacksmith').position,

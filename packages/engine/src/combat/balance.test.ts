@@ -11,10 +11,12 @@ describe(`win rate in ${FIGHTS} fights`, () => {
     { encounter: 'lake_crabs', level: 2, fighter: 0.824, talker: 0.717 },
     { encounter: 'fen_mushrooms', level: 3, fighter: 0.867, talker: 0.699 },
     { encounter: 'fen_bats', level: 3, fighter: 0.872, talker: 0.701 },
-    { encounter: 'ridge_bats', level: 4, fighter: 0.89, talker: 0.635 },
-    { encounter: 'mine_skulls', level: 4, fighter: 0.861, talker: 0.555 },
+    { encounter: 'ridge_bats', level: 4, fighter: 0.904, talker: 0.654 },
+    { encounter: 'mine_skulls', level: 4, fighter: 0.892, talker: 0.599 },
     { encounter: 'fen_ghost', level: 3, fighter: 0.824, talker: 0.625 },
-    { encounter: 'silent_mine', level: 5, fighter: 0.77, talker: 0.329 },
+    // The quests alone bring the hero to level 4, some roaming enemies on the way to 5.
+    { encounter: 'silent_mine', level: 4, fighter: 0.769, talker: 0.357 },
+    { encounter: 'silent_mine', level: 5, fighter: 0.85, talker: 0.401 },
   ])('$encounter at level $level', ({ encounter, level, fighter, talker }) => {
     const rate = winRate(encounter, level, FIGHTER);
     expect(rate).toBeCloseTo(fighter, 2);
