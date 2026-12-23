@@ -19,7 +19,14 @@ import {
 } from '@tiny-realms/shared';
 import { REGION_IDS } from '../../apps/web/src/game/world/regions';
 import { NPC_PROFILES } from '../../apps/server/src/game-master/profiles';
+import {
+  POLISH_ITEMS,
+  POLISH_NPCS,
+  POLISH_QUESTS,
+  POLISH_REGIONS,
+} from '../../apps/server/src/game-master/language';
 import { QUEST_TEXTS } from '../../apps/server/src/game-master/world';
+import { pl } from '../../apps/web/src/i18n/pl';
 
 /** The contract repeats the ids of the engine, as neither package may import the other. */
 describe('the Game Master contract and the engine', () => {
@@ -63,5 +70,21 @@ describe('the numbers in the texts of the server', () => {
     expect(ways.bring_timber.attempt).toContain(`${BRIDGE_TIMBER} bundles`);
     expect(NPC_PROFILES.innkeeper.knowledge).toContain(`${REST_COST.inn} coins`);
     expect(ways.pay_masons.attempt).toContain(`${BRIDGE_COINS} coins`);
+  });
+});
+
+describe('the Polish names the server knows', () => {
+  it('are those the player reads', () => {
+    const lower = (names: object) =>
+      Object.fromEntries(
+        Object.entries(names).map(([id, name]) => [id, String(name).toLowerCase()]),
+      );
+    expect(POLISH_REGIONS).toEqual(pl.places.regions);
+    expect(POLISH_QUESTS).toEqual(
+      Object.fromEntries(Object.entries(pl.quests).map(([id, { title }]) => [id, title])),
+    );
+    expect(lower(POLISH_ITEMS)).toEqual(lower(pl.labels.items));
+    const names = Object.entries(POLISH_NPCS).map(([id, { name }]) => [id, name]);
+    expect(Object.fromEntries(names)).toEqual(pl.labels.speakers);
   });
 });

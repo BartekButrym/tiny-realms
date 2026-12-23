@@ -5,7 +5,7 @@ import { questFact, startContext, turnRequest } from './testFixtures';
 
 describe('systemPrompt', () => {
   it.each(GM_NPC_IDS)('gives %s the rules and a profile', (npcId) => {
-    const system = systemPrompt(npcId);
+    const system = systemPrompt(npcId, 'en');
     expect(system).toContain('only source of truth');
     expect(system).toContain('You cannot change the game state');
     expect(system).toContain("The hero's gender is unknown");

@@ -6,6 +6,7 @@ import type {
   GameMasterQuestId,
   GameMasterRegionId,
   GameMasterWorldFlag,
+  Language,
 } from '@tiny-realms/shared';
 
 /**
@@ -21,6 +22,11 @@ type WayText = {
   readonly done: string;
 };
 
+/**
+ * A word that gives a quest away, as a pattern without its borders. In Polish with its endings.
+ */
+type Spoiler = Readonly<Record<Language, string>>;
+
 type QuestText<Id extends GameMasterQuestId> = {
   readonly title: string;
   readonly giver: string;
@@ -31,7 +37,7 @@ type QuestText<Id extends GameMasterQuestId> = {
    * Words that give the quest away. A reply may use them only when the prompt has them, so never
    * before the hero has heard of the quest.
    */
-  readonly spoilers: readonly string[];
+  readonly spoilers: readonly Spoiler[];
 };
 
 export const QUEST_TEXTS: { readonly [Id in GameMasterQuestId]: QuestText<Id> } = {
@@ -70,7 +76,10 @@ export const QUEST_TEXTS: { readonly [Id in GameMasterQuestId]: QuestText<Id> } 
         done: 'lifted the fallen stones back by hand',
       },
     },
-    spoilers: ['masons', 'timber'],
+    spoilers: [
+      { en: 'masons', pl: 'murarz\\p{L}*' },
+      { en: 'timber', pl: 'wiązk\\p{L}*|wiązek' },
+    ],
   },
   crab_trouble: {
     title: 'Crab trouble',
@@ -84,7 +93,7 @@ export const QUEST_TEXTS: { readonly [Id in GameMasterQuestId]: QuestText<Id> } 
       },
       fight_crabs: { attempt: 'fight the crabs', done: 'beat the crabs' },
     },
-    spoilers: ['crab', 'crabs'],
+    spoilers: [{ en: 'crabs?', pl: 'krab\\p{L}*' }],
   },
   lost_healer: {
     title: 'The lost healer',
@@ -105,7 +114,11 @@ export const QUEST_TEXTS: { readonly [Id in GameMasterQuestId]: QuestText<Id> } 
         done: 'beat two poisonous mushrooms and freed Mira',
       },
     },
-    spoilers: ['Mira', 'healer', 'mushroom', 'mushrooms'],
+    spoilers: [
+      { en: 'Mira', pl: 'Mir(?:a|y|ze|ę|ą|o)' },
+      { en: 'healer', pl: 'uzdrowiciel\\p{L}*' },
+      { en: 'mushrooms?', pl: 'grzyb\\p{L}*' },
+    ],
   },
   fen_lights: {
     title: 'Fen lights',
@@ -123,7 +136,12 @@ export const QUEST_TEXTS: { readonly [Id in GameMasterQuestId]: QuestText<Id> } 
       },
       fight_ghost: { attempt: 'fight the ghost', done: 'fought the ghost' },
     },
-    spoilers: ['ghost', 'graveyard', 'medallion'],
+    spoilers: [
+      // Not "w duchu", which has nothing to do with ghosts.
+      { en: 'ghost', pl: 'duch(?:a|owi|em|y|ów|om|ami|ach)?|zjaw(?:a|y|ę|ą|ie)' },
+      { en: 'graveyard', pl: 'cmentarz\\p{L}*' },
+      { en: 'medallion', pl: 'medalion\\p{L}*' },
+    ],
   },
   silent_mine: {
     title: 'The silent mine',
@@ -141,7 +159,10 @@ export const QUEST_TEXTS: { readonly [Id in GameMasterQuestId]: QuestText<Id> } 
       },
       fight_cyclops: { attempt: 'fight the cyclops', done: 'beat the cyclops' },
     },
-    spoilers: ['cyclops', 'one-eyed', 'one eye'],
+    spoilers: [
+      { en: 'cyclops', pl: 'cyklop\\p{L}*' },
+      { en: 'one-eyed|one eye', pl: 'jednook\\p{L}*|jedn(?:o|ego|ym) ok(?:o|a|iem)' },
+    ],
   },
 };
 

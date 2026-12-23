@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLanguage } from '../i18n/language';
 import { applyAction, createActorMovement, rngForRolls, questStatus } from '@tiny-realms/engine';
 import type {
   GameMasterAiResponse,
@@ -120,6 +121,7 @@ describe('conversations with the AI Game Master', () => {
   });
 
   afterEach(() => {
+    useLanguage.setState({ language: 'en' });
     vi.useRealTimers();
   });
 
@@ -137,6 +139,15 @@ describe('conversations with the AI Game Master', () => {
       },
       recentLines: [],
     });
+  });
+
+  it('asks for the language the player reads', () => {
+    talkTo('ranger');
+    expect(gm.calls[0]?.request.language).toBe('en');
+    game().closeDialogue();
+    useLanguage.setState({ language: 'pl' });
+    talkTo('ranger');
+    expect(gm.calls[1]?.request.language).toBe('pl');
   });
 
   it('shows what the AI says and its options', async () => {

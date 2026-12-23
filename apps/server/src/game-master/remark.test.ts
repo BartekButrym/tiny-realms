@@ -1,13 +1,13 @@
 import type { GameMasterRemarkRequest, RemarkSubject } from '@tiny-realms/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMasterProvider } from './provider';
-import { AiRemarkSchema, buildRemarkPrompt, REMARK_SYSTEM_PROMPT } from './remark';
+import { AiRemarkSchema, buildRemarkPrompt, remarkSystemPrompt } from './remark';
 import { GameMasterService } from './service';
 import { goblinAiTurn, questFact, startContext, turnRequest } from './testFixtures';
 
 function remarkRequest(about: RemarkSubject, quests = [questFact()]): GameMasterRemarkRequest {
   const { availableActions: _, ...context } = startContext({ companion: 'following', quests });
-  return { about, context };
+  return { language: 'en', about, context };
 }
 const HEALING: RemarkSubject = { type: 'healing', outcome: 'failure', attemptsLeft: 0 };
 const LAKE: RemarkSubject = { type: 'region', regionId: 'mirror_lake' };
@@ -42,7 +42,7 @@ describe('GameMasterService.remark', () => {
       text: 'Mind the crab-sized holes in the pier.',
     });
     expect(complete).toHaveBeenCalledWith(
-      expect.objectContaining({ system: REMARK_SYSTEM_PROMPT, outputSchema: AiRemarkSchema }),
+      expect.objectContaining({ system: remarkSystemPrompt('en'), outputSchema: AiRemarkSchema }),
       expect.anything(),
     );
   });

@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { AiTurnSchema, validateReply } from './aiTurn';
 import { buildTurnPrompt, systemPrompt } from './prompt';
 import type { GameMasterProvider } from './provider';
-import { AiRemarkSchema, buildRemarkPrompt, REMARK_SYSTEM_PROMPT, reviewRemark } from './remark';
+import { AiRemarkSchema, buildRemarkPrompt, remarkSystemPrompt, reviewRemark } from './remark';
 import { reviewAiTurn } from './sanitize';
 
 export const DEFAULT_GAME_MASTER_TIMEOUT_MS = 12_000;
@@ -134,7 +134,7 @@ export class GameMasterService {
   async respond(request: GameMasterTurnRequest): Promise<GameMasterResult<GameMasterResponse>> {
     const prompt = buildTurnPrompt(request);
     const reply = await this.ask(
-      { system: systemPrompt(request.npcId), prompt },
+      { system: systemPrompt(request.npcId, request.language), prompt },
       AiTurnSchema,
       this.maxConcurrentRequests,
       this.timeoutMs,
@@ -151,7 +151,7 @@ export class GameMasterService {
   ): Promise<GameMasterResult<GameMasterRemarkResponse>> {
     const prompt = buildRemarkPrompt(request);
     const reply = await this.ask(
-      { system: REMARK_SYSTEM_PROMPT, prompt },
+      { system: remarkSystemPrompt(request.language), prompt },
       AiRemarkSchema,
       1,
       Math.min(this.timeoutMs, REMARK_TIMEOUT_MS),

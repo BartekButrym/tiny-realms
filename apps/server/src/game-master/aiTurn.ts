@@ -26,7 +26,7 @@ export const AiTurnSchema = z.strictObject({
     .trim()
     .min(1)
     .max(GM_LIMITS.narration)
-    .describe('What the speaker says or the narrator describes, in English.'),
+    .describe('What the speaker says or the narrator describes, in the language of the story.'),
   emotion: z.enum(GM_EMOTIONS).describe("The speaker's mood."),
   options: z
     .array(
@@ -36,7 +36,7 @@ export const AiTurnSchema = z.strictObject({
           .trim()
           .min(1)
           .max(GM_LIMITS.optionLabel)
-          .describe('What the hero says or does, in English, first person.'),
+          .describe('What the hero says or does, in the language of the story, first person.'),
         action: ActionKeySchema,
       }),
     )

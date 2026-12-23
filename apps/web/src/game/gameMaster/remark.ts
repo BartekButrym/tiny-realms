@@ -4,6 +4,7 @@ import {
   type GameMasterRemarkRequest,
   type RemarkSubject,
 } from '@tiny-realms/shared';
+import { useLanguage } from '../../i18n/language';
 import type { CommentSubject } from '../companion/commentary';
 import type { HealingEvent } from '../companion/comments';
 import { gameMasterFacts } from './facts';
@@ -25,5 +26,9 @@ export function remarkRequest(
 ): GameMasterRemarkRequest {
   const questId = about.type === 'quest' ? about.questId : undefined;
   const context = gameMasterFacts(state, 'mira', questId);
-  return GameMasterRemarkRequestSchema.parse({ about, context });
+  return GameMasterRemarkRequestSchema.parse({
+    language: useLanguage.getState().language,
+    about,
+    context,
+  });
 }

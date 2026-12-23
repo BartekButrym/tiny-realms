@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   ABILITIES,
   COMPANION_ID,
@@ -16,6 +16,7 @@ import {
 import { enemyPosition, groupNear } from '../../apps/web/src/game/world/enemies';
 import { REST_SPOTS } from '../../apps/web/src/game/world/restSpots';
 import { endingSummary } from '../../apps/web/src/game/screens/screens';
+import { useLanguage } from '../../apps/web/src/i18n/language';
 import { texts } from '../../apps/web/src/i18n/texts';
 import {
   bridgeShown,
@@ -39,13 +40,16 @@ import {
  * From the title screen to the ending without AI, the way a player gets there: the dice fall as they
  * may, fights are fought to the end, lost ones are tried again after a rest, the ability points are
  * spent and Mira helps. All six quests, and level 5 before the finale. Only the walks are skipped
- * (the walkthrough tests of the world cover them).
+ * (the walkthrough tests of the world cover them). Played in Polish too: the replies are picked by
+ * their words, and nothing the player reads on the way may be in English.
  */
 
 /** More tries than anybody needs; a quest that cannot be finished ends here. */
 const TRIES = 25;
 const POINTS: readonly Ability[] = ['strength', 'dexterity', 'strength', 'dexterity'];
 
+/** What the replies are called in the language of the game. */
+const words = () => texts().conversations;
 const status = (id: QuestId) => questState(game().rules, id).status;
 const offered = (prefix: string) => choiceLabels().some((label) => label.startsWith(prefix));
 
@@ -81,7 +85,7 @@ async function rest() {
   useGameStore.setState({ player: createActorMovement(REST_SPOTS.camp.position) });
   game().interact();
   await readOn();
-  if (offered('Rest by the fire')) await chooseWithLuck('Rest by the fire');
+  if (offered(words().camp.rest)) await chooseWithLuck(words().camp.rest);
   game().closeDialogue();
   const { hp } = game().rules.player;
   expect(hp.current).toBe(hp.max);
@@ -143,8 +147,42 @@ async function clear(encounterId: EncounterId, first: string) {
   spendPoints();
 }
 
+/** Everything the store has shown so far: conversations, replies, rolls, the log and Mira's words. */
+function readEverything(): { readonly seen: ReadonlySet<string>; readonly stop: () => void } {
+  const seen = new Set<string>();
+  const stop = useGameStore.subscribe((state) => {
+    const { dialogue, eventLog, combatNote, companionLine, pendingRolls } = state;
+    for (const { text } of dialogue?.lines ?? []) seen.add(text);
+    for (const { label } of dialogue?.choices ?? []) seen.add(label);
+    for (const { text } of eventLog) seen.add(text);
+    for (const text of combatNote) seen.add(text);
+    if (companionLine) seen.add(companionLine.text);
+    for (const { title, stake, verdict, modifiers } of pendingRolls) {
+      for (const text of [title, stake, verdict, ...modifiers.map(({ label }) => label)]) {
+        seen.add(text);
+      }
+    }
+  });
+  return { seen, stop };
+}
+
+const ENGLISH = /\b(?:the|you|your|and|with|of|is|against|DC|AC|HP|XP|d20|d6|coins?)\b/i;
+
 describe('the whole adventure, played honestly and without AI', () => {
-  it.each([1, 2, 3, 4, 5, 6])('can be finished with dice %i', async (seed) => {
+  afterEach(() => useLanguage.setState({ language: 'en' }));
+
+  it.each([
+    ['en', 1],
+    ['en', 2],
+    ['en', 3],
+    ['en', 4],
+    ['en', 5],
+    ['en', 6],
+    ['pl', 1],
+    ['pl', 2],
+  ] as const)('can be finished in %s with dice %i', async (language, seed) => {
+    useLanguage.setState({ language });
+    const { seen, stop } = readEverything();
     const backend = startAdventure(null);
     useGameStore.setState({ started: false, rng: createSeededRng(seed) });
     expect(screenShown(game())).toBe('title');
@@ -153,28 +191,28 @@ describe('the whole adventure, played honestly and without AI', () => {
     expect(screenShown(game())).toBeNull();
 
     // Quest 1, at level 1.
-    await say('ranger', 'I will help you');
-    await solve('lost_amulet', 'goblin', ['Try to take', 'Attack']);
-    await say('ranger', 'Here is your amulet');
+    await say('ranger', words().amulet.accept);
+    await solve('lost_amulet', 'goblin', [words().goblin.steal, words().goblin.attack]);
+    await say('ranger', words().amulet.turnIn);
     spendPoints();
     expect(game().rules.player.level).toBe(2);
 
     // Quest 4 brings Mira.
-    await say('innkeeper', 'I will look for Mira');
+    await say('innkeeper', words().healer.accept);
     await talkTo('fallen_trunk');
-    await chooseWithLuck('Heave the tree up');
+    await chooseWithLuck(words().healer.heave);
     if (status('lost_healer') === 'active') {
-      await solve('lost_healer', 'island_mushrooms', ['Attack']);
+      await solve('lost_healer', 'island_mushrooms', [words().healer.attack]);
     }
-    await say('innkeeper', 'Mira is safe');
+    await say('innkeeper', words().healer.turnIn);
     spendPoints();
-    await say('mira', 'Come with me');
+    await say('mira', words().mira.askToJoin);
     expect(game().rules.companion.status).toBe('following');
 
     // Quest 3 at the lake, and the enemies on this side of the river.
-    await say('fisherman', 'I will get rid');
-    await solve('crab_trouble', 'pier_crabs', ['Lure them', 'Attack']);
-    await say('fisherman', 'Your bait is safe');
+    await say('fisherman', words().crabs.accept);
+    await solve('crab_trouble', 'pier_crabs', [words().crabs.lure, words().crabs.attack]);
+    await say('fisherman', words().crabs.turnIn);
     spendPoints();
     await clear('lake_crabs', 'lake_crab_1');
     await clear('fen_mushrooms', 'fen_mushroom_1');
@@ -185,17 +223,17 @@ describe('the whole adventure, played honestly and without AI', () => {
     useGameStore.setState({ rng: createSeededRng(seed + 100) });
 
     // Quest 5, from Mira.
-    await sayToMira('I will look into');
-    await solve('fen_lights', 'fen_ghost', ['Stay with the ghost', 'Attack']);
-    await sayToMira('The ghost is at rest');
+    await sayToMira(words().lights.accept);
+    await solve('fen_lights', 'fen_ghost', [words().lights.comfort, words().lights.attack]);
+    await sayToMira(words().lights.turnIn);
     spendPoints();
 
     // Quest 2 opens the way over the river.
     expect(bridgeShown(game())).toBe('broken');
-    await say('elder', 'I will help you mend');
+    await say('elder', words().bridge.accept);
     for (const id of ['timber_bridge', 'timber_ruins', 'timber_road'] as const) await talkTo(id);
-    await say('elder', 'Here are 3 bundles');
-    await say('elder', 'Open the bridge');
+    await say('elder', words().bridge.giveTimber);
+    await say('elder', words().bridge.open);
     expect(bridgeShown(game())).toBe('open');
     spendPoints();
     await clear('ridge_bats', 'ridge_skull');
@@ -204,15 +242,21 @@ describe('the whole adventure, played honestly and without AI', () => {
     expect(game().rules.player).toMatchObject({ xp: 700, level: 5, unspentPoints: 0 });
 
     // The finale, the hard way.
-    await say('blacksmith', 'I will see what');
-    await solve('silent_mine', 'silent_mine', ['Attack']);
-    await say('blacksmith', 'It is over');
+    await say('blacksmith', words().mine.accept);
+    await solve('silent_mine', 'silent_mine', [words().mine.attack]);
+    await say('blacksmith', words().mine.turnIn);
     game().closeDialogue();
 
     for (const id of Object.keys(QUESTS)) expect(status(id), id).toBe('completed');
     expect(screenShown(game())).toBe('ending');
-    expect(endingSummary(game().shownRules).lines).toContain('Quests completed: 6 of 6');
+    expect(endingSummary(game().shownRules).lines).toContain(texts().ui.ending.quests(6, 6));
     expect(backend.modelCalls()).toBe(0);
+
+    stop();
+    expect(seen.size).toBeGreaterThan(200);
+    const english = [...seen].filter((text) => ENGLISH.test(text));
+    if (language === 'pl') expect(english).toEqual([]);
+    else expect(english.length).toBeGreaterThan(100);
 
     // And the world stays open afterwards.
     game().interact();

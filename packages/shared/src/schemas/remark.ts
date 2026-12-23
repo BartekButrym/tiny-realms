@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LanguageSchema } from './language';
 import { GameMasterContextSchema, GM_CHECK_OUTCOMES, GM_QUEST_IDS } from './gameMaster';
 
 /**
@@ -35,6 +36,7 @@ export const RemarkSubjectSchema = z.discriminatedUnion('type', [
 ]);
 
 export const GameMasterRemarkRequestSchema = z.strictObject({
+  language: LanguageSchema.default('en'),
   about: RemarkSubjectSchema,
   context: GameMasterContextSchema.omit({ availableActions: true }),
 });

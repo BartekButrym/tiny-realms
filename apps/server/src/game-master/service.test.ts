@@ -49,7 +49,7 @@ describe('GameMasterService', () => {
 
     const [request] = fake.complete.mock.calls[0] ?? [];
     expect(request).toMatchObject<Partial<GameMasterCompletionRequest>>({
-      system: systemPrompt('goblin'),
+      system: systemPrompt('goblin', 'en'),
       outputSchema: AiTurnSchema,
     });
     expect(request?.prompt).toContain('<player_message>Hand over the amulet!</player_message>');

@@ -2,7 +2,7 @@ import { actionKey, GM_LIMITS } from '@tiny-realms/shared';
 import { describe, expect, it } from 'vitest';
 import type { AiTurn } from './aiTurn';
 import { buildTurnPrompt } from './prompt';
-import { arrangeOptions, END_DIALOGUE_LABEL, reviewAiTurn } from './sanitize';
+import { arrangeOptions, END_DIALOGUE_LABELS, reviewAiTurn } from './sanitize';
 import { FIGHT, goblinAiTurn, questFact, startContext, STEAL, turnRequest } from './testFixtures';
 
 function review(turn: Partial<AiTurn>, request = turnRequest()) {
@@ -47,9 +47,9 @@ describe('options', () => {
       label: `Question ${index}`,
       action: { type: 'continue_dialogue' } as const,
     }));
-    const options = arrangeOptions(many);
+    const options = arrangeOptions(many, 'en');
     expect(options).toHaveLength(GM_LIMITS.options);
-    expect(options.at(-1)?.label).toBe(END_DIALOGUE_LABEL);
+    expect(options.at(-1)?.label).toBe(END_DIALOGUE_LABELS.en);
     expect(new Set(options.map(({ id }) => id)).size).toBe(options.length);
   });
 });

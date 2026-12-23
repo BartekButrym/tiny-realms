@@ -8,6 +8,7 @@ import {
   type GameMasterOption,
   type GameMasterSpeaker,
   type GameMasterTurnRequest,
+  type Language,
   type ProposedCheck,
 } from '@tiny-realms/shared';
 import type { AiTurn } from './aiTurn';
@@ -15,7 +16,10 @@ import { unsupportedClaim } from './claims';
 import { describeCharacter } from './prompt';
 
 /** Label of the exit option the server adds when a turn has none. */
-export const END_DIALOGUE_LABEL = 'End the conversation.';
+export const END_DIALOGUE_LABELS: Readonly<Record<Language, string>> = {
+  en: 'End the conversation.',
+  pl: 'Zakończ rozmowę.',
+};
 
 const CONTINUE = { type: 'continue_dialogue' } as const;
 const END = { type: 'end_dialogue' } as const;
@@ -44,7 +48,10 @@ type DraftOption = { readonly label: string; readonly action: GameMasterAction }
  * At most one option per engine action, and always a way out of the conversation, so the player
  * can never get stuck on a bad reply.
  */
-export function arrangeOptions(options: readonly DraftOption[]): GameMasterOption[] {
+export function arrangeOptions(
+  options: readonly DraftOption[],
+  language: Language,
+): GameMasterOption[] {
   const seen = new Set<string>();
   const kept = options.filter(({ action }) => {
     if (action.type === 'continue_dialogue' || action.type === 'end_dialogue') return true;
@@ -53,7 +60,7 @@ export function arrangeOptions(options: readonly DraftOption[]): GameMasterOptio
   });
   if (!kept.some(({ action }) => action.type === 'end_dialogue')) {
     kept.splice(GM_LIMITS.options - 1);
-    kept.push({ label: END_DIALOGUE_LABEL, action: END });
+    kept.push({ label: END_DIALOGUE_LABELS[language], action: END });
   }
   return kept.map(({ label, action }, index) => ({
     id: `${index + 1}-${action.type}`.replaceAll('_', '-'),
@@ -88,7 +95,7 @@ export function reviewAiTurn(
   prompt: string,
 ): AiTurnReview {
   const reject = (issues: string) => ({ ok: false, issues }) as const;
-  const { npcId } = request;
+  const { npcId, language } = request;
   const { availableActions } = request.context;
   if (!isSpeakerAllowed(turn.speaker, npcId)) {
     return reject(`speaker "${turn.speaker}" cannot talk in a conversation with ${npcId}`);
@@ -109,7 +116,7 @@ export function reviewAiTurn(
 
   const words = [turn.narration, proposed?.reason ?? '', ...options.map(({ label }) => label)];
   const heard = request.context.quests.map(({ questId }) => questId);
-  const claim = unsupportedClaim(words, `${describeCharacter(npcId)}\n${prompt}`, heard);
+  const claim = unsupportedClaim(words, `${describeCharacter(npcId)}\n${prompt}`, heard, language);
   if (claim !== null) return reject(claim);
 
   return {
@@ -119,7 +126,7 @@ export function reviewAiTurn(
       speaker: turn.speaker,
       narration: turn.narration,
       emotion: turn.emotion,
-      options: arrangeOptions(options),
+      options: arrangeOptions(options, language),
       proposedCheck,
     },
   };

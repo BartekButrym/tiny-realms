@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LanguageSchema } from './language';
 
 /**
  * Network contract of the AI Game Master (GDD 5, docs/EXPANSION.md section 14). The browser sends a
@@ -259,6 +260,8 @@ export const GameMasterTriggerSchema = z.discriminatedUnion('type', [
 ]);
 
 export const GameMasterTurnRequestSchema = z.strictObject({
+  /** The language the player reads; the reply is written in it. */
+  language: LanguageSchema.default('en'),
   npcId: z.enum(GM_NPC_IDS),
   trigger: GameMasterTriggerSchema,
   context: GameMasterContextSchema,

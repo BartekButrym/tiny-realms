@@ -16,6 +16,7 @@ import {
   type GameMasterTrigger,
   type GameMasterTurnRequest,
 } from '@tiny-realms/shared';
+import { useLanguage } from '../../i18n/language';
 import type { DialogueChoice } from '../dialogue/dialogue';
 import type { ConversationId } from '../interactables';
 import { gameMasterFacts } from './facts';
@@ -99,6 +100,7 @@ export function gameMasterRequest(
   choices: readonly DialogueChoice[],
 ): GameMasterTurnRequest {
   return GameMasterTurnRequestSchema.parse({
+    language: useLanguage.getState().language,
     npcId,
     trigger,
     context: {

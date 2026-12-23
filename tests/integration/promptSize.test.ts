@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createInitialGameState, questState, type GameState } from '@tiny-realms/engine';
 import type { DialogueLine, GameMasterNpcId } from '@tiny-realms/shared';
 import { buildTurnPrompt, systemPrompt } from '../../apps/server/src/game-master/prompt';
-import { buildRemarkPrompt, REMARK_SYSTEM_PROMPT } from '../../apps/server/src/game-master/remark';
+import { buildRemarkPrompt, remarkSystemPrompt } from '../../apps/server/src/game-master/remark';
 import { conversationFor } from '../../apps/web/src/game/dialogue/conversations';
 import { remarkRequest } from '../../apps/web/src/game/gameMaster/remark';
+import { useLanguage } from '../../apps/web/src/i18n/language';
 import { gameMasterRequest } from '../../apps/web/src/game/gameMaster/request';
 import { withMiraFollowing } from '../../apps/web/src/test/companion';
 
@@ -14,6 +15,8 @@ import { withMiraFollowing } from '../../apps/web/src/test/companion';
  */
 const OPENING = 3730;
 const IN_A_TALK = 4458;
+/** What the rules and the names for writing in Polish may add. */
+const POLISH = 1200;
 
 const known = (state: GameState, ids: readonly string[]): GameState => ({
   ...state,
@@ -55,7 +58,7 @@ function size(npc: Measured, state: GameState, lines: readonly DialogueLine[] = 
     lines,
     conversationFor(npc, state).choices,
   );
-  return systemPrompt(npc).length + buildTurnPrompt(request).length;
+  return systemPrompt(npc, request.language).length + buildTurnPrompt(request).length;
 }
 
 const start = known(createInitialGameState(), ['broken_bridge']);
@@ -78,6 +81,8 @@ const lateOpen: GameState = {
 };
 
 describe('the size of a prompt, in characters', () => {
+  afterEach(() => useLanguage.setState({ language: 'en' }));
+
   it.each([
     ['ranger', start],
     ['elder', start],
@@ -96,8 +101,21 @@ describe('the size of a prompt, in characters', () => {
 
   it('is smaller for a remark of Mira', () => {
     const request = remarkRequest({ type: 'region', regionId: 'gloomfen' }, lateOpen);
-    const total = REMARK_SYSTEM_PROMPT.length + buildRemarkPrompt(request).length;
+    const total = remarkSystemPrompt('en').length + buildRemarkPrompt(request).length;
     if (process.env.PROMPT_SIZES) process.stdout.write(`remark ${total}\n`);
     expect(total).toBeLessThan(size('mira', lateOpen));
+  });
+
+  it.each([
+    ['ranger', start],
+    ['elder', start],
+    ['mira', lateOpen],
+  ] as const)('grows by little for %s in Polish', (npc, state) => {
+    const english = size(npc, state);
+    useLanguage.setState({ language: 'pl' });
+    const polish = size(npc, state);
+    if (process.env.PROMPT_SIZES) process.stdout.write(`${npc} en ${english} pl ${polish}\n`);
+    expect(polish).toBeGreaterThan(english);
+    expect(polish - english).toBeLessThanOrEqual(POLISH);
   });
 });
