@@ -1,13 +1,13 @@
-# Tiny Realms — Forgotten Forest
+# Tiny Realms
 
 A small isometric fantasy RPG that runs in the browser, with D&D-style dice rolls and an optional
 AI agent acting as the Game Master.
 
-Find the ranger's lost amulet in the Forgotten Forest. Get it back from the goblin in the old ruins
-by persuasion, by theft or in a fight, and return it to the ranger.
+Five lands without loading screens, six quests that can each be done in several ways, five levels, and a
+companion who can walk and fight at your side. It takes no AI and no account to play from start to end.
 
 More documentation: [`GAME_DESIGN.md`](./GAME_DESIGN.md) (MVP scope and rules),
-[`docs/EXPANSION.md`](./docs/EXPANSION.md) (the planned expansion),
+[`docs/EXPANSION.md`](./docs/EXPANSION.md) (the expansion),
 [`docs/PROGRESS.md`](./docs/PROGRESS.md) (its progress),
 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) (architecture decisions),
 [`AGENTS.md`](./AGENTS.md) (rules for coding agents).
@@ -188,39 +188,48 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 
 | Key | Action |
 |---|---|
-| `W` / `↑` | move up the screen (towards the ruins) |
-| `S` / `↓` | move down the screen |
-| `A` / `←` | move left |
-| `D` / `→` | move right |
-| `Shift` (held) | sprint |
-| `Space` while walking or running | jump, just for fun: it does not clear obstacles |
-| `E` | talk to or use the nearest object, attack enemies nearby; in a dialogue: next line |
-| `Space` / `Enter` in a dialogue | next dialogue line |
-| `1`–`9` | choose a reply, or the enemy to attack (or click it) |
+| `W` `A` `S` `D` or the arrow keys | walk; two keys at once go diagonally |
+| `Shift` (held) | run |
+| `Space` while moving | jump, just for fun: it does not clear obstacles |
+| `E` | talk to, take, use or attack what is near; next line, next roll |
+| `Space` / `Enter` in a conversation | next line |
+| `1`–`9` | choose a reply, the enemy to attack, the quest to follow or the ability to raise |
 | `F` | flee from a fight |
-| `H` | let Mira heal you, once she is with you; in a fight on her turn |
+| `M` | world map |
+| `J` | quest journal |
+| `C` | character panel and ability points |
+| `H` | ask Mira to heal you, once she is with you; in a fight on her turn |
 | `G` | in a fight, on Mira's turn: guard the hero (AC +2 until the end of the round) |
-| `T` | talk to Mira while she is with you |
-| `M` | open or close the world map |
-| `J` | open or close the quest journal |
-| `C` | open or close the character panel |
-| `Esc` | close the dialogue (or the `×` button), the world map, the journal or the character panel |
+| `T` | talk to Mira on the way |
+| `?` | all controls |
+| `Esc` | close a panel or a conversation |
 
-The world is much larger than the forest: paths lead from the camp to Birchford, Mirror Lake and
-Gloomfen. In the village of Birchford you can talk to the elder, the innkeeper and the blacksmith, and
-on the pier of Mirror Lake to the fisherman. The elder, the fisherman and the innkeeper have a quest, and so have Mira, once she is back, and the blacksmith,
-once the bridge is mended. His is the finale: after it comes the ending screen, and you can keep exploring. Their
-lines are always static. Gloomfen is a swamp: its dark pools block the way, and a safe path winds to an old graveyard and
-a small island. A building that stands between you and the camera turns see-through.
+Short hints appear once each, when they are first of use. To see them again, remove the
+`tiny-realms.hints` key from localStorage in the browser's developer tools.
 
-Once Mira is rescued and back at the inn, you can ask her to come along. She follows you, heals you with a roll
-of the dice (three attempts between rests), fights at your side, helps with some checks and knows a peaceful way
-through the finale. Talk to her with `T` to send her back to the inn; ask her there to join again.
+### The world
 
-The bridge over the river in the north is broken, so Greyridge and its mine can only be reached after the
-elder's quest: bring 3 bundles of timber that lie along the paths, pay 15 coins, or lift the stones back
-yourself. For testing, a development build (`npm run dev`) opens it: add `?bridge=open` to the address, or call
-`__tinyRealms.setBridge('open')` in the browser console.
+| Region | What to find there |
+|---|---|
+| Forgotten Forest | the camp with its fire, the ranger and old ruins; the adventure starts here |
+| Birchford | a village with an inn, a smithy and an elder |
+| Mirror Lake | a lake with a fishing pier |
+| Gloomfen | a foggy swamp with dark pools, a graveyard and an island |
+| Greyridge | rocky mountains and a silent mine, across the river |
+
+### Quests
+
+| Quest | Given by | Level for a fight |
+|---|---|---|
+| The Lost Amulet | the ranger in the forest | 1 |
+| The Broken Bridge | the elder of Birchford | – |
+| Crab Trouble | the fisherman on the pier | 2 |
+| The Lost Healer | the innkeeper of Birchford | 3 |
+| Lights over the Fen | somebody you meet on the way | 3 |
+| The Silent Mine | the blacksmith of Birchford | 5 |
+
+Every quest can be done in several ways, and never only by fighting; the journal lists them. The level is
+advice, nothing is locked. The last quest ends the story, but you can keep exploring afterwards.
 
 Directions follow the screen, not the world axes. Two keys at once move diagonally at the same
 speed.
@@ -235,6 +244,7 @@ and a ring lights up under the object. The hero stands still during a dialogue.
   skips the remaining rolls (they stay in the event log).
 - Crabs, mushrooms, bats and skulls roam off the paths, in groups of two or three. They attack when you come
   too close; `E` attacks them first. Beaten ones stay beaten and give 15 XP each.
+- In a fight with several enemies each carries its name over its head, as on its card.
 - The fight has its own panel: the order of the turns, both sides with HP and AC, and the actions with
   their dice. `1`–`3` or a click on a card attacks that enemy, `F` flees. You cannot leave a fight with
   `Esc`. With Mira there, her turn comes after yours: Attack, Guard or Heal. At 0 HP she is out until the
@@ -247,7 +257,7 @@ and a ring lights up under the object. The hero stands still during a dialogue.
 - Regions appear on both maps once you have been there. A banner shows the name on entering, and the
   save remembers them.
 - `J` opens the quest journal: active, available (once the hero has heard of them) and completed quests,
-  with their objectives, where to go next and how they were done. A click or `1`–`9` picks the tracked
+  with their objectives, the level their fight is meant for, where to go next and how they were done. A click or `1`–`9` picks the tracked
   quest: the HUD shows its next step and `M` marks its target.
 - Completed quests and roaming enemies give experience (XP). Every new level brings an ability point and 2 health. `C` opens the
   character panel: what each ability is good for and what a point would change. A click or `1`–`4` spends
@@ -282,6 +292,9 @@ game still load.
 | `ANTHROPIC_API_KEY` | — | `anthropic` only, unless you signed in with `ant auth login` |
 | `GAME_MASTER_TIMEOUT_MS` | `12000` | after this many milliseconds the player gets the static dialogue (1000–60000) |
 
+In a development build (`npm run dev`) the address `?bridge=open`, or `__tinyRealms.setBridge('open')` in the
+browser console, opens the way to Greyridge for testing. A production build has neither.
+
 The frontend calls only `/api/*` paths; the Vite dev server forwards them to the backend. To point it
 at another backend address, set `TINY_REALMS_API_URL` in the environment of `npm run dev` /
 `npm run dev:web` (default `http://127.0.0.1:3001`).
@@ -299,7 +312,7 @@ at another backend address, set `TINY_REALMS_API_URL` in the environment of `npm
 | `npm run build` | production build of the frontend into `apps/web/dist` |
 | `npm run preview` | preview of the production build |
 | `npm test` | all tests (Vitest projects: web, server, shared, engine, integration) |
-| `npx vitest run --project integration` | only the GDD 14 integration tests (`tests/integration`) |
+| `npx vitest run --project integration` | only the integration tests, with a playthrough of the whole game (`tests/integration`) |
 | `npm run test:watch` | tests in watch mode |
 | `npm run typecheck` | `tsc` (strict) in all packages |
 | `npm run lint` | ESLint |
@@ -321,10 +334,11 @@ tiny-realms/
 │   │       ├── app/        # App, the main canvas
 │   │       ├── api/        # HTTP client for the backend (Zod validation)
 │   │       ├── audio/      # sound cues and Howler playback
-│   │       ├── game/       # map data, interactive objects, dialogues, input, texts — no React
-│   │       ├── scene/      # R3F components: forest, village, lake, characters, chest, camp, ruins, camera, light
+│   │       ├── dev/        # tools of the development build only
+│   │       ├── game/       # world map, objects, dialogues, quest texts, hints, input, saves — no React
+│   │       ├── scene/      # R3F components: the five regions, characters, enemies, camera, light
 │   │       ├── store/      # Zustand: adapters of the app state and the game state, saving
-│   │       ├── ui/         # HUD components
+│   │       ├── ui/         # HUD, panels and screens
 │   │       └── test/       # test setup (jsdom, jest-dom)
 │   └── server/             # Fastify: health check and the AI Game Master
 │       └── src/
@@ -334,11 +348,11 @@ tiny-realms/
 │           └── routes/
 ├── packages/
 │   ├── engine/             # game rules — pure TypeScript, no React/Three/I/O:
-│   │                       #   movement, interactions, dice, checks, HP, combat, inventory, loot, quests
+│   │                       #   movement, dice, checks, combat, enemies, companion, inventory, quests, levels
 │   └── shared/             # the network contract: types and Zod schemas
-├── tests/integration/      # GDD 14 integration tests: store → client → Fastify → GM (scripted model)
-├── docs/                   # architecture, asset catalog and credits
-├── scripts/dev.mjs         # runs the backend and the frontend together
+├── tests/integration/      # store → client → Fastify → GM (scripted model), the whole game, the build
+├── docs/                   # expansion, progress, architecture, asset catalog and credits
+├── scripts/                # dev.mjs runs both servers; fbx-to-glb.mjs converts models
 └── assets/                 # raw downloaded packs (outside git and the build)
 ```
 

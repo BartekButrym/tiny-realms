@@ -3,7 +3,7 @@
 A record of where every file used in the game (`apps/web/public/assets/`) comes from and which pack it belongs to.
 The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASSET_CATALOG.md).
 
-**As of:** 2026-12-22. Rows marked ✔ _in the game_ in section 2 are used by the game; the other rows are a planned selection.
+**As of:** 2026-12-23. Section 2 has a row for every file in the game, and no others; `tests/integration/assetCredits.test.ts` checks it.
 
 **Licenses:** the project is local-only, so licenses are neither verified nor used to limit the selection (decision of 2026-12-15). The "License (info)" column only records what the pack or its page says, in case the game is ever published.
 
@@ -27,12 +27,13 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | Interface Sounds 1.0 | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | `License.txt` in the pack |
 | RPG Audio | Kenney | https://kenney.nl/assets/rpg-audio | CC0 1.0 | no license file |
 | 80 CC0 RPG SFX | probably "rubberduck", OpenGameArt | to be confirmed | CC0 1.0 (per the pack name) | author not confirmed |
+| Casino Audio | Kenney | https://kenney.nl/assets/casino-audio | CC0 1.0 | `License.txt` in the pack; the dice |
 | Sound Effects Pack: Ambient loops | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/ambient | CC0 1.0 | `LICENSE.txt` in the pack |
 | `Birds and Wind - Ambient.ogg`, `Birds, Wind and Synth V2.ogg`, `Birds, Wind, Synth (Final).ogg`, `Birds, Wind, Synth (Final B Mix).ogg` | unknown | unknown | unknown | forest ambient and music |
 
 ---
 
-## 2. Files in the game and planned files
+## 2. Files in the game
 
 ### 2.1. Models
 
@@ -47,7 +48,18 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `models/characters/fisherman-pirate.glb` | `glTF/Pirate_Male.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/characters/mira-witch.glb` | `glTF/Witch.gltf` (converted with `npx @gltf-transform/cli copy`, all 17 clips) | Ultimate Animated Character Pack | CC0 — ✔ _in the game_ |
 | `models/monsters/{crab, mushroom, ghost, skull, bat, cyclops}.glb` | `glTF/{Crab, Mushroom, Ghost, Skull, Bat, Cyclops}.gltf` (converted with `npx @gltf-transform/cli copy`, all clips) | Cute Animated Monsters | CC0 — ✔ _in the game_ |
-| `models/ruins/*.glb` (12 files, kebab-case names) | `OBJ/{Wall, Wall_Half, Wall_Broken, Wall_Overgrown, Wall_ArchRound_Overgrown_Broken, Column_Round, Column_Round_Short, Floor_Standard, Bricks, Pot1_Broken, Statue_Fox, Skull}.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/wall.glb` | `OBJ/Wall.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/wall-half.glb` | `OBJ/Wall_Half.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/wall-broken.glb` | `OBJ/Wall_Broken.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/wall-overgrown.glb` | `OBJ/Wall_Overgrown.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/wall-archround-overgrown-broken.glb` | `OBJ/Wall_ArchRound_Overgrown_Broken.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/column-round.glb` | `OBJ/Column_Round.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/column-round-short.glb` | `OBJ/Column_Round_Short.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/floor-standard.glb` | `OBJ/Floor_Standard.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/bricks.glb` | `OBJ/Bricks.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/pot1-broken.glb` | `OBJ/Pot1_Broken.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/statue-fox.glb` | `OBJ/Statue_Fox.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
+| `models/ruins/skull.glb` | `OBJ/Skull.obj` (converted with `npx obj2gltf`, vertex colors only) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
 | `models/ruins/{column-square, candles}.glb` | `OBJ/{Column_Square, Candles_1}.obj` (OBJ → GLB, see 2.4) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
 | `models/mine/mine-cart.glb` | `OBJ/Cart.obj` (OBJ → GLB, see 2.4) | Ultimate Modular Ruins Pack | CC0 — ✔ _in the game_ |
 | `models/mine/{timber-support, rubble-large, torch, crates, barrels}.glb` | `Assets/gltf/{wall_open_scaffold, rubble_large, torch_lit, crates_stacked, barrel_small_stack}.gltf` (`npx @gltf-transform/cli resize` to 256 px, `webp`, `weld`, `prune`) | KayKit Dungeon Asset Pack | CC0 — ✔ _in the game_ |
@@ -67,21 +79,17 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `models/village/bags.glb` | `Bags/Bags.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
 | `models/village/bench.glb` | `Bench/Bench_1.fbx` (FBX → GLB, see 2.3) | Medieval Village Pack | CC0 — ✔ _in the game_ |
 | `models/village/{lantern, anvil}.glb` | `GLB/{13_medieval_lantern_on_a_wooden_pole, 16_blacksmith_anvil_on_a_tree_stump}.glb` (`npx @gltf-transform/cli resize` to 512 px, `prune`, `webp`) | Low Poly Fantasy Village Props | CC0 — ✔ _in the game_ |
-| `models/nature/pine-trees.glb` | `Pine Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
-| `models/nature/trees.glb` | `Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
-| `models/nature/birch-trees.glb` | `Birch Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
-| `models/nature/maple-trees.glb` | `Maple Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
-| `models/nature/dead-trees-a.glb` | `Dead Trees.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
-| `models/nature/dead-trees-b.glb` | `Dead Trees-F5I0Q7TwO5.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
-| `models/nature/rocks.glb` | `Rocks.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/pine-trees.glb` | `Pine Trees.glb` (bark as WebP, see 2.5) | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/trees.glb` | `Trees.glb` (bark as WebP, see 2.5) | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/birch-trees.glb` | `Birch Trees.glb` (bark as WebP, see 2.5) | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/maple-trees.glb` | `Maple Trees.glb` (bark as WebP, see 2.5) | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/dead-trees-a.glb` | `Dead Trees.glb` (bark as WebP, see 2.5) | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/dead-trees-b.glb` | `Dead Trees-F5I0Q7TwO5.glb` (bark as WebP, see 2.5) | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
+| `models/nature/rocks.glb` | `Rocks.glb` (texture at 1024 px as WebP, see 2.5) | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/bushes.glb` | `Bushes.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/grass.glb` | `Grass.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
 | `models/nature/flowers.glb` | `Flowers.glb` | Ultimate Stylized Nature Pack | CC0 — ✔ _in the game_ |
-| `models/items/chest-wood.glb` | `Exports/glTF/Chest_Wood.gltf` (`npx @gltf-transform/cli resize --width 512 --height 512`, then `prune`; the `Chest_Open`, `Chest_Opened` and `Chest_Closed` clips open the lid) | Fantasy Props MegaKit | CC0 — ✔ _in the game_ |
-| `models/items/sword-bronze.glb` | `Exports/glTF/Sword_Bronze.gltf` | Fantasy Props MegaKit | CC0 |
-| `models/items/coin-pile.glb` | `Exports/glTF/Coin_Pile.gltf` | Fantasy Props MegaKit | CC0 |
-| `models/items/potion-red.glb` | `Exports/glTF/Potion_1.gltf` | Fantasy Props MegaKit | CC0 |
-| `models/camp/{barrel, crate, bucket, bag, rope}.glb` | `Exports/glTF/{Barrel, Crate_Wooden, Bucket_Wooden_1, Bag, Rope_1}.gltf` | Fantasy Props MegaKit | CC0 |
+| `models/items/chest-wood.glb` | `Exports/glTF/Chest_Wood.gltf` (`npx @gltf-transform/cli resize --width 512 --height 512`, then `prune` and `webp --quality 90`; the `Chest_Open`, `Chest_Opened` and `Chest_Closed` clips open the lid) | Fantasy Props MegaKit | CC0 — ✔ _in the game_ |
 | `models/camp/{campfire, bench, stump-axe, signpost}.glb` | `GLB/{09_campfire_with_stones_and_logs, 10_wooden_bench, 02_tree_stump_with_an_axe_stuck_in_it, 14_wooden_signpost_with_three_arrows}.glb` (`npx @gltf-transform/cli resize` to 512 px, `prune`, `webp`) | Low Poly Fantasy Village Props | CC0 — ✔ _in the game_ |
 | `models/fx/flame.glb` | `glTF/mdvl_dungeon_flame_01.glb` (unchanged, `burn_loop` clip) | Dungeon & Ruins (Avramania) | unknown — ✔ _in the game_ |
 
@@ -89,9 +97,11 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 
 | Target file | Source file | Pack | License (info) |
 |---|---|---|---|
-| `audio/ambient/forest.ogg` | `Birds and Wind - Ambient.ogg` (alternative: SpritePilot `forest.ogg`) | loose file in `assets/` | unknown — ✔ _in the game_ |
+| `audio/ambient/forest.ogg` | `Birds and Wind - Ambient.ogg` | loose file in `assets/` | unknown — ✔ _in the game_ |
+| `audio/ambient/{river, night, wind, cave, campfire}.ogg` | `ogg/ambient/{river, night, wind, cave, campfire}.ogg` (unchanged) | Sound Effects Pack: Ambient loops | CC0 — ✔ _in the game_ |
 | `audio/music/forest-theme.ogg` | `Birds, Wind and Synth V2.ogg` | loose file in `assets/` | unknown — ✔ _in the game_ |
-| `audio/ui/{open, close, dialogue, error, quest-update}.ogg` | `open_002`, `close_002`, `question_001`, `error_004`, `confirmation_002` | Kenney Interface Sounds | CC0 — ✔ _in the game_ |
+| `audio/ui/{open, close}.ogg` | `open_002`, `close_002` | Kenney Interface Sounds | CC0 — not played yet |
+| `audio/ui/{dialogue, error, quest-update}.ogg` | `question_001`, `error_004`, `confirmation_002` | Kenney Interface Sounds | CC0 — ✔ _in the game_ |
 | `audio/ui/quest-complete.ogg` | `confirmation_004` (Kenney Interface) + `item_gem_04` (80 CC0 RPG SFX), mixed with ffmpeg (`amix`) | mixed | CC0 — ✔ _in the game_ |
 | `audio/ui/level-up.ogg` | `spell_01` + `item_gem_04` four times, each higher than the last, mixed with ffmpeg (`asetrate`, `adelay`, `amix`) | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
 | `audio/ui/inventory.ogg` | `handleSmallLeather.ogg` | Kenney RPG Audio | CC0 — ✔ _in the game_ |
@@ -106,7 +116,8 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | `audio/combat/skull-{attack, hurt, die}.ogg` | `creature_monster_02`, `creature_misc_04`, `creature_monster_03` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
 | `audio/combat/ghost-{attack, hurt, die}.ogg` | `creature_monster_04`, `creature_misc_03`, `spell_02` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
 | `audio/combat/cyclops-{attack, hurt, die}.ogg` | `creature_roar_01`, `creature_hurt_02`, `creature_roar_03` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
-| `audio/dice/{roll, land}.ogg` | `item_wood_02`, `item_stone_02` | 80 CC0 RPG SFX | CC0 — ✔ _in the game_ |
+| `audio/dice/roll-01..03.ogg` | `Audio/dice-shake-1–3.ogg` (cut to 0.85 s with a fade, ffmpeg) | Kenney Casino Audio | CC0 — ✔ _in the game_ |
+| `audio/dice/land-01..04.ogg` | `Audio/die-throw-1–4.ogg` (no. 2 is 5 dB quieter, ffmpeg) | Kenney Casino Audio | CC0 — ✔ _in the game_ |
 | `audio/dice/{success, fail}.ogg` | `confirmation_001`, `error_003` | Kenney Interface Sounds | CC0 — ✔ _in the game_ |
 | `audio/world/footstep-00..09.ogg` | `footstep00–09.ogg` | Kenney RPG Audio | CC0 — ✔ _in the game_ |
 | `audio/world/chest-open.ogg` | `metalLatch` + `creak1`, joined with ffmpeg (`concat`) | Kenney RPG Audio | CC0 — ✔ _in the game_ |
@@ -138,6 +149,18 @@ npx @gltf-transform/cli palette <tmp>/cart.glb   <tmp>/cart.p.glb --min 1
 npx @gltf-transform/cli join    <tmp>/cart.p.glb <tmp>/cart.j.glb
 npx @gltf-transform/cli weld    <tmp>/cart.j.glb <tmp>/cart.w.glb
 npx @gltf-transform/cli prune   <tmp>/cart.w.glb apps/web/public/assets/models/mine/mine-cart.glb
+```
+
+### 2.5. Smaller textures
+
+The bark of the trees, the rocks and the chest are WebP; the first download fell from 30.0 to 13.7 MB. The
+leaves, the grass, the bushes and the flowers stay PNG, because WebP at quality 90 changes them the most
+(SSIM 0.87–0.93; how that looks was not judged).
+
+```
+npx @gltf-transform/cli webp   Trees.glb trees.glb --quality 90 --pattern "*Bark*"
+npx @gltf-transform/cli resize Rocks.glb r-rocks.glb --width 1024 --height 1024
+npx @gltf-transform/cli webp   r-rocks.glb rocks.glb --quality 90
 ```
 
 ---

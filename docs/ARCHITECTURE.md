@@ -296,8 +296,8 @@ on the fly, so there is no separate package build step.
     dice panel, like the log (decision 40). The die rattles at the start, and on the reveal it plays
     the landing and the result: a swing and a hit or a whoosh for an attack, success or failure for
     a check. Damage dice only land, because the blow has already been heard.
-52. **Loading and playback.** Files load on first use. Loops (forest ambient, music) are streamed
-    (`html5`) and start after the first key press or click, because browsers block sound before a
+52. **Loading and playback.** Files load on first use. The two long loops (forest ambient, music) are streamed
+    (`html5`), the short ones of the other places are kept in memory (decision 138). They start after the first key press or click, because browsers block sound before a
     user gesture. Footsteps play every `FOOTSTEP_INTERVAL_MS` while the hero walks. Variants
     (footsteps, swings, hits) are picked at random.
 53. **Two switches (GDD 8.4).** "Sounds" (effects and ambient) and "Music" are saved in
@@ -639,6 +639,23 @@ on the fly, so there is no separate package build step.
     so that failures do not cost more calls. Healing is asked for by the player and not limited; its words are
     requested while the dice roll and held back until they have been seen. In a fight she keeps her static words.
 136. **Prompt sizes are tested** (`tests/integration/promptSize.test.ts`) against those of stage 15.
+
+## Polish (expansion, stage 17)
+
+137. **Development tools live in `apps/web/src/dev`**: `__tinyRealms`, `setBridge` and `?bridge=`. `GameCanvas`
+    imports them behind `import.meta.env.DEV`, so the production build leaves them out.
+    `tests/integration/productionBuild.test.ts` builds the game and looks for them.
+138. **Every place has its ambience** (`audio/ambience.ts`, pure). The levels follow the shares of the light
+    (`moodShares`); the river and the campfire are added by distance. `useGameAudio` moves the volumes towards them
+    in 2 seconds. A loop loads when it is first heard.
+139. **One list of controls** (`game/screens/controls.ts`) for the title screen and the `?` screen.
+140. **Hints belong to the player, not to an adventure** (`game/hints/hints.ts`). They are rules over the shown
+    state; those already seen are in localStorage (`tiny-realms.hints`), beside the save and not in it.
+141. **The recommended level is a text** in `questTexts.ts`, never a rule: nothing is locked by it.
+142. **The whole game is played by a test** (`tests/integration/fullPlaythrough.test.ts`): title to ending with
+    seeded dice, all six quests, Mira, level 5 before the finale, a reload on the way and no model call.
+143. **Mira fades when she goes in view.** Her materials are always in the transparent pass, like those of a building,
+    so that no shader is compiled when it starts.
 
 ## Tools
 

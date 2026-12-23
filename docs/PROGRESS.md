@@ -16,7 +16,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 14 New quests | done |
 | 15 Companion | done |
 | 16 AI Game Master for the new world | done |
-| 17 Polish | not started |
+| 17 Polish | in progress: the balance table waits for approval |
 
 Each entry has: status, what was built, decisions, known issues, notes for the next stage.
 
@@ -269,3 +269,27 @@ misses hints, and an innocent "pale as a ghost" costs the AI turn.
 
 - Stage 17: a new character needs an id in `GM_NPC_IDS`, a profile, its quests in `NPC_QUESTS` and a static
   conversation. Prices in `world.ts` and `profiles.ts` are texts; `contract.test.ts` compares them with the engine.
+
+## Stage 17 — polish
+
+**Status:** in progress, 2026-12-23. Open: the balance changes wait for the user's decision.
+
+**Built:** ambience per region with crossfades, real dice sounds, title text, controls on `?`, hints that appear once,
+names over the enemies of a group, the recommended level in the journal, Mira's fade, a bed under the mended bridge,
+smaller textures, development tools out of the production build, a playthrough test of the whole game, a test that
+every asset has a row in the credits. No change of the save. Architecture decisions 137–143.
+
+**Measured** (production build, RTX 4090, 1920 × 1080 at pixel ratio 1.5, 120 Hz display): median frame 8.3 ms and p99
+8.5–8.6 ms in every region and in the fight with the cyclops and Mira. Draw calls / triangles at most: forest 214 / 2.54 M,
+Birchford 190 / 2.48 M, Mirror Lake 192 / 2.52 M, Gloomfen 185 / 2.40 M, Greyridge 211 / 2.49 M, that fight 147 / 1.27 M.
+First download 30.0 → 13.7 MB, before sound. The largest models: birches 1.87 MB, trees 1.61, maples 1.26.
+
+**Known issues:** one hitch of 33–50 ms on the way into Birchford; the longer ones and the `glGetProgramiv` warnings are
+seen only in a development build. Measured on one fast graphics card. The timber, the medallion and the mine shaft are
+still simple shapes. No real AI model has been asked. The music is one theme everywhere: no files were added for the
+village, the fights and the finale. `audio/ui/open.ogg` and `close.ogg` are not played.
+
+## Later
+
+Ideas outside the expansion: music of its own for the village, the fights and the finale; more to spend coins on;
+models for the timber, the medallion and the shaft; a setting for the graphics on slower computers.
