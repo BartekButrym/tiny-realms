@@ -82,7 +82,7 @@ on the fly, so there is no separate package build step.
 14. **Interactive objects block movement.** Their collision circles (`interactableObstacles`) are
     part of the world's collision map. The goblin's follows the game state (decision 38).
 15. **Static dialogues in the future GM format.** Dialogue scripts
-    (`apps/web/src/game/dialogue/scripts.ts`) are lists of `{ speaker, text }` lines, where
+    (`apps/web/src/i18n/*/conversations.ts`) are lists of `{ speaker, text }` lines, where
     `speaker` is `ranger` | `goblin` | `narrator`, as in the GM response contract (GDD 5.4). The
     dialogue flow is made of pure functions (`startDialogue`, `advanceDialogue`). An open dialogue
     keeps its own lines, so in Stage 5 GM lines can go to the same panel and the static scripts
@@ -359,11 +359,26 @@ on the fly, so there is no separate package build step.
 
 ## Language
 
-61. **English everywhere.** The UI, the static conversations, the engine event texts, the screens
-    and the server fallbacks are in English, and the GM prompt asks the model to write in English.
-    The hero has no stated gender: static texts address the hero as "you" or "traveller", and the
-    prompt tells the model to do the same and never to use gendered words for the hero. Dice use
-    English notation (d20, d6, DC, AC, HP).
+61. **English and Polish.** The code, the engine, the prompt instructions and the docs are in English. What the
+    player reads is in one of two languages (`LanguageSchema` in `packages/shared`), picked by the player. The hero
+    has no stated gender in either: English says "you" or "traveller", Polish uses the present tense and
+    "udało ci się". Dice notation is d20, d6, DC, AC, HP, XP, in Polish k20, k6, ST, KP, PW, PD.
+145. **Our own text files, no library** (`apps/web/src/i18n/en` and `pl`). `Texts` is the type of the English ones, so
+    a missing Polish text is a type error. Texts that need a case or a plural are functions of the language file
+    (`enemies.attack`, `plural`), so the logic never puts a sentence together from words. `texts()` is for plain
+    functions, `useTexts()` for components, which render again when the language changes.
+146. **The language belongs to the player, not to an adventure**: localStorage (`tiny-realms.language`), beside the
+    save. Without a choice the browser decides. A save holds ids only, so it loads in either language. A switch works at
+    once, but an open conversation and earlier entries of the event log stay as they were written.
+147. **The prompt stays in English, the reply does not.** Both requests carry `language` (`en` when it is missing). For
+    Polish, `game-master/language.ts` adds a section on the hero's gender, the gender of the character and the
+    names of places, and the turn gets the Polish names of the quests and items its facts mention, never of others.
+    `contract.test.ts` compares the names with those of the game.
+148. **The check of claims knows both languages** (`claims.ts`): amounts and words that give a quest away have Polish
+    patterns with endings. A word counts as known when the facts have it in either language. A gendered word
+    for the hero does not reject a reply: losing the whole turn would be worse.
+149. **Tests watch the Polish texts**: `polish.test.ts` looks for gendered forms and for texts left in English, and
+    `fullPlaythrough.test.ts` plays the whole game in Polish too and reads everything the store shows.
 
 ## Large world (expansion, stage 8)
 
@@ -483,7 +498,7 @@ on the fly, so there is no separate package build step.
     fresh, so adding a quest needs no new version; an unknown quest, objective, approach or flag refuses
     the save. `restoreGameState` then brings the quests up to date with the inventory. The fixtures in
     `save/fixtures/savesV1.json` were written by the game before this stage; do not regenerate them.
-90. **Quest texts and places are in the web app** (`game/quests/questTexts.ts`), as the engine knows
+90. **Quest texts and places are in the web app** (`game/quests/questTexts.ts`, words in `i18n/*/quests.ts`), as the engine knows
     neither. A test compares them with the definitions. `questView.ts` builds what the HUD, the journal
     and the map show, always from `shownRules`, so nothing gives a roll away.
 91. **The tracked quest is a choice of the player**, not a rule: it lives in the store and in the save. It
@@ -648,10 +663,10 @@ on the fly, so there is no separate package build step.
 138. **Every place has its ambience** (`audio/ambience.ts`, pure). The levels follow the shares of the light
     (`moodShares`); the river and the campfire are added by distance. `useGameAudio` moves the volumes towards them
     in 2 seconds. A loop loads when it is first heard.
-139. **One list of controls** (`game/screens/controls.ts`) for the title screen and the `?` screen.
+139. **One list of controls** (`controls` in `i18n/*/ui.ts`) for the title screen and the `?` screen.
 140. **Hints belong to the player, not to an adventure** (`game/hints/hints.ts`). They are rules over the shown
     state; those already seen are in localStorage (`tiny-realms.hints`), beside the save and not in it.
-141. **The recommended level is a text** in `questTexts.ts`, never a rule: nothing is locked by it.
+141. **The recommended level is a text** in `i18n/*/quests.ts`, never a rule: nothing is locked by it.
 142. **The whole game is played by a test** (`tests/integration/fullPlaythrough.test.ts`): title to ending with
     seeded dice, all six quests, Mira, level 5 before the finale, a reload on the way and no model call.
 143. **Mira fades when she goes in view.** Her materials are always in the transparent pass, like those of a building,

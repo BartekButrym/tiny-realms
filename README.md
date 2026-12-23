@@ -4,7 +4,8 @@ A small isometric fantasy RPG that runs in the browser, with D&D-style dice roll
 AI agent acting as the Game Master.
 
 Five lands without loading screens, six quests that can each be done in several ways, five levels, and a
-companion who can walk and fight at your side. It takes no AI and no account to play from start to end.
+companion who can walk and fight at your side. It takes no AI and no account to play from start to end. The game is
+in English and in Polish.
 
 More documentation: [`GAME_DESIGN.md`](./GAME_DESIGN.md) (MVP scope and rules),
 [`docs/EXPANSION.md`](./docs/EXPANSION.md) (the expansion),
@@ -207,6 +208,13 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 Short hints appear once each, when they are first of use. To see them again, remove the
 `tiny-realms.hints` key from localStorage in the browser's developer tools.
 
+### Language
+
+Pick **English** or **Polski** on the title screen or in the corner of the game, beside the sound. The game starts in the
+language of the browser (Polish, or English for all others) and remembers your choice. The switch works at once and
+does not touch the save; only an open conversation and earlier entries of the event log stay in the old language. The AI Game Master
+writes in the chosen language too.
+
 ### The world
 
 | Region | What to find there |
@@ -336,6 +344,7 @@ tiny-realms/
 │   │       ├── audio/      # sound cues and Howler playback
 │   │       ├── dev/        # tools of the development build only
 │   │       ├── game/       # world map, objects, dialogues, quest texts, hints, input, saves — no React
+│   │       ├── i18n/       # every text of the game in English (`en/`) and Polish (`pl/`)
 │   │       ├── scene/      # R3F components: the five regions, characters, enemies, camera, light
 │   │       ├── store/      # Zustand: adapters of the app state and the game state, saving
 │   │       ├── ui/         # HUD, panels and screens

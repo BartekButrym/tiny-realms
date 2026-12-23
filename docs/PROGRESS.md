@@ -17,6 +17,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 15 Companion | done |
 | 16 AI Game Master for the new world | done |
 | 17 Polish | done |
+| After 17: the Polish language | done |
 
 Each entry has: status, what was built, decisions, known issues, notes for the next stage.
 
@@ -291,6 +292,24 @@ First download 30.0 → 13.7 MB, before sound. The largest models: birches 1.87 
 seen only in a development build. Measured on one fast graphics card. The timber, the medallion and the mine shaft are
 still simple shapes. No real AI model has been asked. The music is one theme everywhere: no files were added for the
 village, the fights and the finale. `audio/ui/open.ogg` and `close.ogg` are not played.
+
+## After stage 17 — the Polish language
+
+**Status:** done, 2026-12-23. Design: `superpowers/specs/2026-12-23-polish-language-design.md`.
+
+**Built:** a switch between English and Polish on the title screen and in the corner, all texts of the game in both
+languages (`apps/web/src/i18n`), the AI Game Master writing in the chosen one, and its checks in Polish. No change of the
+engine or the save. Architecture decisions 61 (rewritten) and 145–149.
+
+**Decisions:** the hero has no gender in Polish either (the user's choice). Names of places are translated, Mira is not.
+
+**Measured:** the rules and names for Polish add about 1000 characters to a prompt.
+
+**Known issues:** no real model has been asked, so its Polish, and how well it keeps to a hero without a gender, have
+not been judged. The check of claims still works by words and misses hints.
+
+**Notes:** a new text goes into `en/` and `pl/`; the type check asks for the second. A new quest or item also needs its
+Polish name in `game-master/language.ts`, and a word that gives a quest away needs its Polish pattern in `world.ts`.
 
 ## Later
 
