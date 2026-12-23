@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FINAL_QUEST,
+  MAX_LEVEL,
   QUESTS,
   createInitialGameState,
   questState,
@@ -36,6 +37,14 @@ describe('the texts of the quests', () => {
       }
     }
     expect(questTexts(FINAL_QUEST).ending).not.toBe('');
+  });
+});
+
+describe('the recommended level', () => {
+  it('is one the hero can reach, highest for the finale', () => {
+    const levels = Object.keys(QUESTS).map((id) => questTexts(id).recommendedLevel ?? 1);
+    for (const level of levels) expect(level).toBeLessThanOrEqual(MAX_LEVEL);
+    expect(questTexts(FINAL_QUEST).recommendedLevel).toBe(Math.max(...levels));
   });
 });
 

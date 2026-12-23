@@ -1070,6 +1070,20 @@ kbd {
   pointer-events: auto;
 }
 
+/* Over the head of an enemy that fights beside others. */
+.enemy-name {
+  padding: 1px 7px;
+  border: 1px solid #6b5a3a;
+  border-radius: 999px;
+  background: rgb(20 16 10 / 78%);
+  color: #ffe3a8;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
 /* A hint for a new player, once each. */
 .hint {
   position: absolute;

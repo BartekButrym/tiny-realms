@@ -1,7 +1,7 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Group } from 'three';
+import { Box3, type Group } from 'three';
 import {
   facingFromDirection,
   hasEnemyLeft,
@@ -20,6 +20,7 @@ import { useGameStore, type GameStoreState } from '../../store/gameStore';
 import { ENEMY_MODELS, type CharacterModel } from '../assets/characterModels';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
 import { cameraView } from './cameraView';
+import { EnemyName } from './EnemyName';
 import { useCombatAnimations } from './useCombatAnimations';
 
 /** How quickly an enemy turns where it walks, or towards the hero (1/s). */
@@ -70,6 +71,10 @@ function sunkDepth(id: EnemyId, p: Vec2): number {
 function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: CharacterModel }) {
   const { scene, animations } = useGLTF(model.url);
   const character = useMemo(() => prepareModel(scene, model.materialColors), [scene, model]);
+  const height = useMemo(
+    () => new Box3().setFromObject(character).max.y * model.scale,
+    [character, model],
+  );
   const root = useRef<Group>(null);
   const { actions, mixer } = useAnimations(animations, root);
   const clip = useRef(model.clips.idle);
@@ -156,6 +161,7 @@ function RoamingEnemy({ id, model }: { readonly id: EnemyId; readonly model: Cha
   return (
     <group ref={root} name={id}>
       <primitive object={character} scale={model.scale} />
+      <EnemyName id={id} height={height} />
     </group>
   );
 }

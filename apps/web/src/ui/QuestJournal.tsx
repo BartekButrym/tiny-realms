@@ -112,6 +112,9 @@ function Quest({ entry, number }: { readonly entry: JournalEntry; readonly numbe
           {regionName !== null && `, ${regionName}`}
         </p>
       )}
+      {entry.recommendedLevel !== null && (
+        <p className="journal__detail">For a fight: level {entry.recommendedLevel} or higher</p>
+      )}
       {entry.approach !== null && <p className="journal__detail">How: {entry.approach}</p>}
     </li>
   );

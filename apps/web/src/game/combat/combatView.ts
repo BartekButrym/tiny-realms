@@ -8,6 +8,7 @@ import {
   enemyCombatant,
   isEnemyStanding,
   isInCombat,
+  type EnemyId,
   playerCombatant,
   type CombatEndReason,
   type CombatState,
@@ -99,6 +100,12 @@ export function combatantCards(
     party: party.map((id) => card(partyCombatant(state, id))),
     enemies: enemies.map((id) => card(enemyCombatant(state, id))),
   };
+}
+
+/** Whether an enemy needs its name over its head: it still stands, and fights beside others. */
+export function isNamedInFight(state: GameState, id: EnemyId): boolean {
+  const enemies = state.combat?.enemies ?? [];
+  return enemies.length > 1 && enemies.includes(id) && isEnemyStanding(state, id);
 }
 
 /** Everybody in the order they act in a round (docs/EXPANSION.md, section 11). */

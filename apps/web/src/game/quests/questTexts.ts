@@ -36,6 +36,11 @@ export type QuestTexts = {
       }
     >
   >;
+  /**
+   * The hero's level at which its fight is won three times out of four or more, without help
+   * (docs/EXPANSION.md, section 10). Only a word to the player: nothing is locked. Left out for level 1.
+   */
+  readonly recommendedLevel?: number;
   /** How it was done, by the approach that worked. */
   readonly approaches: Readonly<Record<string, string>>;
   /** What the ending screen says when this is the final quest. */
@@ -119,6 +124,7 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
   },
   crab_trouble: {
     title: 'Crab Trouble',
+    recommendedLevel: 2,
     giver: {
       name: 'The fisherman at Mirror Lake',
       position: getInteractable('fisherman').position,
@@ -142,6 +148,7 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
   },
   lost_healer: {
     title: 'The Lost Healer',
+    recommendedLevel: 3,
     giver: { name: 'The innkeeper in Birchford', position: getInteractable('innkeeper').position },
     offer: 'Talk to the innkeeper in Birchford.',
     started: 'Find Mira on the small island in the south of Gloomfen.',
@@ -169,6 +176,7 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
   },
   fen_lights: {
     title: 'Lights over the Fen',
+    recommendedLevel: 3,
     giver: { name: 'Mira at the inn', position: getInteractable('mira').position },
     offer: 'Talk to Mira at the inn in Birchford.',
     offerBeside: 'Talk to Mira, who is with you.',
@@ -198,6 +206,7 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
   },
   silent_mine: {
     title: 'The Silent Mine',
+    recommendedLevel: 5,
     giver: {
       name: 'The blacksmith in Birchford',
       position: getInteractable('blacksmith').position,

@@ -20,6 +20,7 @@ import {
 } from './assets/characterModels';
 import { enemyModelsOf } from './assets/enemyModels';
 import { PLACE_MODELS } from './assets/placeModels';
+import { BridgeBed } from './components/BridgeBed';
 import { FallenTrunk } from './components/FallenTrunk';
 import { FlickeringLight } from './components/FlickeringLight';
 import { Gravestones } from './components/Gravestones';
@@ -132,7 +133,9 @@ export function Places() {
         <RoamingEnemies place="greyridge" />
       </Place>
       <FlickeringLight at={ARENA_LIGHT} height={2.4} color="#ff9d4d" intensity={34} distance={13} />
-      <Place id="bridge" placements={BRIDGE_PLACEMENTS[bridge]} />
+      <Place id="bridge" placements={BRIDGE_PLACEMENTS[bridge]}>
+        {bridge === 'open' && <BridgeBed />}
+      </Place>
     </>
   );
 }

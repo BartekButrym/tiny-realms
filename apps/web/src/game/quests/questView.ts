@@ -105,6 +105,8 @@ export type JournalEntry = {
   readonly ways: readonly JournalWay[];
   readonly step: string;
   readonly target: QuestTarget | null;
+  /** The hero's level its fights are meant for, until it is completed; null when any will do. */
+  readonly recommendedLevel: number | null;
   /** How it was done, or null while no approach has worked. */
   readonly approach: string | null;
 };
@@ -180,6 +182,7 @@ function journalEntry(state: GameState, id: QuestId): JournalEntry {
     ways: journalWays(state, id),
     step: text,
     target,
+    recommendedLevel: status === 'completed' ? null : (texts.recommendedLevel ?? null),
     approach: approach === null ? null : (texts.approaches[approach] ?? null),
   };
 }

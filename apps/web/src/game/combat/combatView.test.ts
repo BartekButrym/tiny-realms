@@ -8,7 +8,7 @@ import {
 } from '@tiny-realms/engine';
 import { withMiraFollowing } from '../../test/companion';
 import { withEnemyHp } from '../../test/enemies';
-import { combatChoices, combatantCards, fightTitle, turnOrder } from './combatView';
+import { combatChoices, combatantCards, fightTitle, isNamedInFight, turnOrder } from './combatView';
 
 const start = createInitialGameState();
 const fight = (encounterId: string, state = start) =>
@@ -74,6 +74,16 @@ describe('combatChoices', () => {
     expect(combatChoices(goblin, 'defeat')[0]?.detail).toBe(
       'by the campfire, with half of your health',
     );
+  });
+});
+
+describe('isNamedInFight', () => {
+  it('names the standing enemies of a group, and nobody who fights alone or not at all', () => {
+    expect(isNamedInFight(crabs, 'lake_crab_2')).toBe(true);
+    expect(isNamedInFight(withEnemyHp(crabs, 'lake_crab_2', 0), 'lake_crab_2')).toBe(false);
+    expect(isNamedInFight(crabs, 'fen_bat_1')).toBe(false);
+    expect(isNamedInFight(goblin, 'goblin')).toBe(false);
+    expect(isNamedInFight(start, 'lake_crab_1')).toBe(false);
   });
 });
 
