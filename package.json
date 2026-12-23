@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Tiny Realms: Forgotten Forest - a small isometric fantasy RPG with an AI Game Master.",
+  "description": "Tiny Realms - a small isometric fantasy RPG with an AI Game Master.",
   "workspaces": [
     "apps/*",
     "packages/*"

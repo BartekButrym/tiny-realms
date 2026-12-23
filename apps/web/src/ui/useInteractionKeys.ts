@@ -35,6 +35,9 @@ function runCommand(command: InteractionCommand): void {
     case 'character':
       game.toggleCharacter();
       break;
+    case 'help':
+      game.toggleHelp();
+      break;
     case 'talk_companion':
       game.talkToCompanion();
       break;
@@ -52,7 +55,7 @@ function runCommand(command: InteractionCommand): void {
   }
 }
 
-/** Connects the interaction keys (E, Space, Enter, Escape, M, J, C, T, H, G, F) to the game store. */
+/** Connects the interaction keys (E, Space, Enter, Escape, M, J, C, ?, T, H, G, F) to the game store. */
 export function useInteractionKeys(): void {
   useEffect(
     () =>

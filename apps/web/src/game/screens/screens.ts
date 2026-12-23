@@ -1,5 +1,6 @@
 import { FINAL_QUEST, QUESTS, questState, questStatus, type GameState } from '@tiny-realms/engine';
 import { questTexts } from '../quests/questTexts';
+import { FIRST_CONTROLS } from './controls';
 
 /**
  * The full-screen moments of the adventure (GDD 12, stage 6): the title before it starts and
@@ -11,24 +12,13 @@ export type ScreenChoice = { readonly label: string; readonly key: string };
 
 export const TITLE_TEXT = {
   title: 'Tiny Realms',
-  subtitle: 'Forgotten Forest',
+  subtitle: 'A small adventure in five lands',
   story: [
-    'The ranger lost a family amulet while on patrol. It was last seen near the old ruins.',
-    'They say a goblin found the trinket and carried it off to its hideout.',
+    'You reach a camp in the Forgotten Forest with a sword and an empty purse. The ranger by the fire has lost a family amulet near the old ruins.',
+    'Beyond the trees lie a village, a lake, a swamp and the mountains, and people there need help too.',
+    'Talk, sneak or fight your way through. The dice have the last word.',
   ],
-  controls: [
-    ['W A S D', 'move'],
-    ['E', 'talk, attack, continue'],
-    ['M', 'open the world map'],
-    ['J', 'open the quest journal'],
-    ['C', 'open the character panel'],
-    ['T', 'talk to a companion'],
-    ['H', 'ask a companion to heal you'],
-    ['G', 'have a companion guard you in a fight'],
-    ['1–4', 'choose a reply or an enemy'],
-    ['F', 'flee from a fight'],
-    ['Esc', 'close the conversation or a panel'],
-  ],
+  controls: FIRST_CONTROLS,
 } as const;
 
 export type EndingSummary = {

@@ -1043,6 +1043,57 @@ kbd {
   list-style: none;
 }
 
+/* All the keys (?). Over the title screen too. */
+.controls {
+  z-index: 30;
+}
+
+.controls__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 4px 28px;
+}
+
+.controls__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.controls__list dt {
+  min-width: 72px;
+}
+
+.hud > .sound-toggle {
+  margin-top: 6px;
+  pointer-events: auto;
+}
+
+/* A hint for a new player, once each. */
+.hint {
+  position: absolute;
+  bottom: 24px;
+  left: 12px;
+  box-sizing: border-box;
+  width: 270px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #6b5a3a;
+  border-left: 3px solid #ffd68a;
+  border-radius: 6px;
+  background: rgb(20 16 10 / 85%);
+  font-size: 14px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.hint__keys {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
 /* The world map (M), drawn from the same data as the minimap. */
 .world-map__card {
   box-sizing: border-box;

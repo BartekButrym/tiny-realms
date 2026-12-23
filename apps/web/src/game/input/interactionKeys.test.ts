@@ -44,6 +44,11 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('KeyJ', true)).toBe('journal');
   });
 
+  it('maps the key of the question mark to the controls, whatever is open', () => {
+    expect(interactionCommandFromKey('Slash', false)).toBe('help');
+    expect(interactionCommandFromKey('Slash', true)).toBe('help');
+  });
+
   it('maps T to a talk with the companion, only while nothing is open', () => {
     expect(interactionCommandFromKey('KeyT', false)).toBe('talk_companion');
     expect(interactionCommandFromKey('KeyT', true)).toBeNull();

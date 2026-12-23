@@ -207,6 +207,8 @@ export type GameStoreState = {
   readonly journalOpen: boolean;
   /** The character panel is open. The hero stands still meanwhile. */
   readonly characterOpen: boolean;
+  /** The controls are on screen, over whatever else there is. The hero stands still meanwhile. */
+  readonly helpOpen: boolean;
   /** The regions the hero has been to, in the order they were found; the maps show only these. */
   readonly discoveredRegions: DiscoveredRegions;
   /** The quest the HUD and the world map follow. The player's choice, not part of the rules. */
@@ -282,6 +284,8 @@ export type GameStoreState = {
   readonly toggleJournal: () => void;
   /** C: opens the character panel, unless something else is going on, or closes it. */
   readonly toggleCharacter: () => void;
+  /** `?`: shows the controls, whatever is going on, or closes them. */
+  readonly toggleHelp: () => void;
   /** Raises an ability for one of the hero's points, if the rules allow it. */
   readonly spendAbilityPoint: (ability: Ability) => void;
   /** Follows another quest, if the hero knows of it and it is not finished. */
@@ -395,11 +399,11 @@ export function isCombatShown(state: Pick<GameStoreState, 'rules' | 'combatResul
   return state.rules.combat !== null || state.combatResult !== null;
 }
 
-/** The map, the journal or the character panel is open; only one at a time. */
-function isPanelOpen(
-  state: Pick<GameStoreState, 'mapOpen' | 'journalOpen' | 'characterOpen'>,
+/** The map, the journal, the character panel or the controls are open; only one at a time. */
+export function isPanelOpen(
+  state: Pick<GameStoreState, 'mapOpen' | 'journalOpen' | 'characterOpen' | 'helpOpen'>,
 ): boolean {
-  return state.mapOpen || state.journalOpen || state.characterOpen;
+  return state.mapOpen || state.journalOpen || state.characterOpen || state.helpOpen;
 }
 
 /** Something other than walking has the player's attention: talk, dice, a fight, a screen, a panel. */
@@ -452,6 +456,7 @@ function initialState() {
     mapOpen: false,
     journalOpen: false,
     characterOpen: false,
+    helpOpen: false,
     bridgeSwitch: null as BridgeState | null,
     discoveredRegions: START_REGIONS,
     trackedQuest: nextTracked(rules, null),
@@ -951,6 +956,12 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       else if (!isBusy(state)) set({ characterOpen: true });
     },
 
+    toggleHelp: () => {
+      const state = get();
+      if (state.helpOpen) set({ helpOpen: false });
+      else if (!isPanelOpen(state)) set({ helpOpen: true });
+    },
+
     interact: () => {
       if (isPanelOpen(get())) return;
       if (screenShown(get())) {
@@ -1032,7 +1043,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
     chooseOption: (index) => {
       const state = get();
-      if (state.mapOpen) return;
+      if (state.mapOpen || state.helpOpen) return;
       if (state.journalOpen) {
         const id = trackableQuests(state.shownRules)[index];
         if (id !== undefined) state.trackQuest(id);
@@ -1129,7 +1140,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
     closeDialogue: () => {
       if (isPanelOpen(get())) {
-        set({ mapOpen: false, journalOpen: false, characterOpen: false });
+        set({ mapOpen: false, journalOpen: false, characterOpen: false, helpOpen: false });
         return;
       }
       // Escape leaves the ending to the forest; the title needs a start.

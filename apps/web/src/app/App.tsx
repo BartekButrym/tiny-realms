@@ -6,9 +6,11 @@ import { AdventureScreen } from '../ui/AdventureScreen';
 import { CharacterPanel } from '../ui/CharacterPanel';
 import { CombatPanel } from '../ui/CombatPanel';
 import { CompanionLine } from '../ui/CompanionLine';
+import { ControlsButton, ControlsHelp } from '../ui/ControlsHelp';
 import { DiceRollPanel } from '../ui/DiceRollPanel';
 import { DialogueBox } from '../ui/DialogueBox';
 import { EventLog } from '../ui/EventLog';
+import { Hint } from '../ui/Hint';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
 import { Minimap } from '../ui/Minimap';
 import { PlayerHud } from '../ui/PlayerHud';
@@ -37,9 +39,10 @@ export function App() {
       <GameCanvas />
       <div className="vignette" aria-hidden="true" />
       <div className="hud">
-        <h1>Tiny Realms — Forgotten Forest</h1>
+        <h1>Tiny Realms</h1>
         <ServerStatus />
         <SoundToggles />
+        <ControlsButton />
       </div>
       <aside className="hud-side">
         <Minimap />
@@ -58,7 +61,9 @@ export function App() {
       <WorldMap />
       <QuestJournal />
       <CharacterPanel />
+      <Hint />
       <AdventureScreen />
+      <ControlsHelp />
     </div>
   );
 }
