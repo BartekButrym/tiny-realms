@@ -31,11 +31,6 @@ export function DialogueBox() {
       <header className="dialogue__header">
         <h2 id="dialogue-speaker" className="dialogue__speaker">
           {title}
-          {line.ai && (
-            <span className="dialogue__ai" title="Written by the Game Master (AI)">
-              AI
-            </span>
-          )}
         </h2>
         <button
           type="button"
@@ -76,7 +71,7 @@ export function DialogueBox() {
         <footer className="dialogue__footer">
           <span className="dialogue__progress">
             {thinking
-              ? 'The Game Master is thinking…'
+              ? 'Waiting for an answer…'
               : `${dialogue.lineIndex + 1} / ${dialogue.lines.length}`}
           </span>
           <button type="button" className="dialogue__next" onClick={advance}>

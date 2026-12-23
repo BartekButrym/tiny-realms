@@ -873,19 +873,7 @@ kbd {
   font-size: 13px;
 }
 
-/* AI Game Master: a small mark on lines it wrote, a pulsing placeholder while it answers. */
-.dialogue__ai {
-  margin-left: 8px;
-  padding: 0 5px;
-  border: 1px solid #8a7348;
-  border-radius: 3px;
-  color: #c9b98f;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  vertical-align: middle;
-}
-
+/* A pulsing placeholder while a character thinks of an answer. */
 .dialogue__thinking {
   display: inline-block;
   color: #c9b98f;

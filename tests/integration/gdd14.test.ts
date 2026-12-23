@@ -79,7 +79,7 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
     // The proposal is the model's; the ability and the DC are the engine's.
     expect(dialogueText()).toContain('Mine! Everything in these ruins is mine!');
     expect(dialogueText()).toContain(
-      'The Game Master suggests a check: Charisma, DC 12. The goblin is afraid of trouble.',
+      'A check worth trying: Charisma, DC 12. The goblin is afraid of trouble.',
     );
     expect(choiceLabels()).toContain(
       'Hand over the amulet and nobody gets hurt. (Charisma, DC 12)',
@@ -181,7 +181,7 @@ describe('GDD 14: model failure → fallback → the adventure goes on', () => {
     await choose('I will help you');
     expect(questStatus(game().rules, 'lost_amulet')).toBe('active');
     expect(game().rules.player.coins).toBe(0);
-    expect(game().dialogue?.lines.some((line) => line.ai)).toBe(false);
+    expect(dialogueText()).not.toContain(ranger.thanks.narration);
 
     await talkTo('goblin');
     await choose('Try to take the amulet unseen', [d20(18)]);

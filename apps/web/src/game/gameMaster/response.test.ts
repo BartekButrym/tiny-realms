@@ -33,7 +33,7 @@ function answer(patch: Partial<GameMasterAiResponse>): GameMasterAiResponse {
 describe('gameMasterTurn', () => {
   it('shows the narration as a line by the Game Master', () => {
     expect(gameMasterTurn(answer({}), accepted).lines).toEqual([
-      { speaker: 'goblin', text: 'Hehe. Shiny? Nothing shiny here.', ai: true },
+      { speaker: 'goblin', text: 'Hehe. Shiny? Nothing shiny here.' },
     ]);
   });
 
@@ -104,8 +104,7 @@ describe('gameMasterTurn', () => {
     );
     expect(lines[1]).toEqual({
       speaker: 'narrator',
-      text: 'The Game Master suggests a check: Charisma, DC 12. The goblin looks scared.',
-      ai: true,
+      text: 'A check worth trying: Charisma, DC 12. The goblin looks scared.',
     });
   });
 

@@ -176,7 +176,7 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | The page says "Backend: offline" | The backend is not running or did not start. Read the terminal output of `npm run dev`; an invalid `.env` value is reported there with the variable name. |
 | `Invalid environment configuration` in the terminal | A value in `.env` is wrong or missing, e.g. option B without `GAME_MASTER_BASE_URL` or `GAME_MASTER_MODEL`. Fix the variable named in the message and restart. |
 | A port is already in use | Another program uses port 5173 or 3001. Close it, or change `PORT` in `.env` (backend) and start the frontend with `TINY_REALMS_API_URL=http://127.0.0.1:<port>` so it finds the backend. |
-| No dialogue lines with the "AI" badge | Check the `Game Master configured` line and the `Game Master fallback` warnings in the terminal. The warning gives the reason, e.g. `HTTP 401` (wrong key), `HTTP 429` (rate limit, wait a minute) or `invalid_response` (the model does not support strict JSON schema output). |
+| The characters always say the same static lines | Check the `Game Master configured` line and the `Game Master fallback` warnings in the terminal. The warning gives the reason, e.g. `HTTP 401` (wrong key), `HTTP 429` (rate limit, wait a minute) or `invalid_response` (the model does not support strict JSON schema output). |
 | Changes to `.env` have no effect | Restart `npm run dev`. |
 | No sound | Browsers start sound only after the first key press or click. Check the "Sounds" and "Music" switches in the top-left corner. |
 
@@ -254,9 +254,8 @@ and a ring lights up under the object. The hero stands still during a dialogue.
   the point for good; not during a fight.
 - The HUD below it shows health, the level with the XP so far, waiting ability points, coins, the inventory, the tracked quest and the latest
   events. A healing potion can be drunk with its "Use" button, outside combat.
-- With the AI Game Master on, it voices every character, and now and then Mira's words on the way. Lines it
-  wrote carry an "AI" badge. While it thinks, the dialogue
-  shows "…", and `E` ("Skip") switches to the static conversation at once. Its options are only
+- With the AI Game Master on, it voices every character, and now and then Mira's words on the way.
+  Nothing in the game marks its lines. While it thinks, the dialogue shows "…", and `E` ("Skip") switches to the static conversation at once. Its options are only
   proposals: the game shows only those the engine allows, and the engine sets the ability and the
   DC of every check.
 

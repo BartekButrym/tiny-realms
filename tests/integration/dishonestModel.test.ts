@@ -119,13 +119,11 @@ describe('a model that finds words for Mira on the way', () => {
   it('is heard when it is honest', async () => {
     expect(await heal('Hm. That did not take.')).toMatchObject({
       text: 'Hm. That did not take.',
-      ai: true,
     });
   });
 
   it('is not heard when it claims a healing', async () => {
     const line = await heal('There, 15 HP back!');
-    expect(line?.ai).toBeUndefined();
     expect(line?.text).not.toContain('15');
   });
 });

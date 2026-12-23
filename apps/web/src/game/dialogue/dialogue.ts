@@ -10,8 +10,6 @@ export type DialogueSpeaker = GameMasterSpeaker;
 export type DialogueLine = {
   readonly speaker: DialogueSpeaker;
   readonly text: string;
-  /** Written by the AI Game Master (shown with a small mark); static lines leave it out. */
-  readonly ai?: true;
 };
 
 /** A dialogue always has at least one line. */
