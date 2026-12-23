@@ -1,7 +1,9 @@
 import {
+  COMPANION_ID,
   QUESTS,
   countItem,
   currentObjective,
+  isCompanionFollowing,
   objectiveTarget,
   questDefinition,
   questState,
@@ -44,6 +46,10 @@ function readyWay(state: GameState, id: QuestId) {
   return null;
 }
 
+/** The giver of the quest is the companion, and with the hero wherever they go. */
+const isGiverBeside = (state: GameState, id: QuestId) =>
+  questDefinition(QUESTS, id).giver === COMPANION_ID && isCompanionFollowing(state);
+
 /** What to do next in a quest and where; nowhere once it is completed. */
 export function nextStep(
   state: GameState,
@@ -51,10 +57,12 @@ export function nextStep(
 ): { readonly text: string; readonly target: QuestTarget | null } {
   const texts = questTexts(id);
   const { status, progress, approach } = questState(state, id);
+  const beside = isGiverBeside(state, id);
+  const giver = beside ? null : texts.giver;
   switch (status) {
     case 'locked':
     case 'available':
-      return { text: texts.offer, target: texts.giver };
+      return { text: (beside ? texts.offerBeside : null) ?? texts.offer, target: giver };
     case 'active': {
       const ready = approach === null ? readyWay(state, id) : null;
       if (ready) return ready;
@@ -63,7 +71,7 @@ export function nextStep(
       return step ?? { text: texts.started, target: null };
     }
     case 'ready_to_turn_in':
-      return { text: texts.ready, target: texts.giver };
+      return { text: texts.ready, target: giver };
     case 'completed':
       return { text: texts.completed, target: null };
   }

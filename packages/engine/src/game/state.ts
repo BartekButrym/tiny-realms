@@ -1,3 +1,4 @@
+import { createCompanion } from '../companion/companion';
 import type { Combatant } from '../combat/combat';
 import { playerAttackModifiers } from '../combat/combat';
 import { ENCOUNTERS } from '../enemy/definitions';
@@ -31,6 +32,7 @@ export function createInitialGameState(
       inventory: [],
       coins: 0,
     },
+    companion: createCompanion(),
     enemies: createEnemies(encounters),
     ...createQuestLog(quests),
     chest: { opened: false },

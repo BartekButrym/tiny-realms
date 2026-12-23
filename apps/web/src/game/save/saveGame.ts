@@ -1,17 +1,22 @@
 import { z } from 'zod';
 import {
+  COMPANION,
+  COMPANION_QUEST,
   HERO_ID,
   ITEMS,
   QUESTS,
+  companionAtLevel,
   createInitialGameState,
   isDefeated,
   objectiveTarget,
   questDefinition,
   questState,
+  questStatus,
   restoreGameState,
   restoreProgress,
   spentAbilityPoints,
   type CombatState,
+  type CompanionState,
   type EnemyStates,
   type GameState,
   type ItemId,
@@ -36,7 +41,7 @@ import { migrateSave } from './migrations';
  * where the free-roaming enemies are on their routes.
  */
 export const SAVE_KEY = 'tiny-realms.save';
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const ITEM_IDS = Object.keys(ITEMS) as [ItemId, ...ItemId[]];
 const count = z.number().int().min(0).max(9999);
@@ -81,6 +86,12 @@ const SavedGameSchema = z.object({
       inventory: z
         .array(z.object({ id: z.enum(ITEM_IDS), quantity: z.number().int().min(1) }))
         .max(ITEM_IDS.length),
+    }),
+    /** Her max HP follows from the hero's level. */
+    companion: z.object({
+      status: z.enum(['unmet', 'available', 'following', 'waiting']),
+      hp: count,
+      healingAttempts: count,
     }),
     /** By enemy id. An enemy that is not there yet is new to the world. */
     enemies: z.record(z.string(), SavedEnemySchema),
@@ -129,6 +140,7 @@ export function toSavedGame(
         spentPoints: spentAbilityPoints(rules.player.stats),
         inventory: rules.player.inventory.map(({ id, quantity }) => ({ id, quantity })),
       },
+      companion: { ...rules.companion, hp: rules.companion.hp.current },
       enemies: Object.fromEntries(
         Object.entries(rules.enemies).map(([id, { hp, disposition, items }]) => [
           id,
@@ -205,6 +217,17 @@ function restoreEnemies(
   return enemies;
 }
 
+/** The saved companion with the max HP of the hero's level, or null when she cannot be. */
+function restoreCompanion(
+  fresh: CompanionState,
+  { status, hp, healingAttempts }: SavedGame['rules']['companion'],
+  heroLevel: number,
+): CompanionState | null {
+  const { max } = companionAtLevel(fresh, heroLevel).hp;
+  if (hp < 1 || hp > max || healingAttempts > COMPANION.healingAttempts) return null;
+  return { status, hp: { current: hp, max }, healingAttempts };
+}
+
 /** Whether the saved fight can be: a fallen hero has just lost one, any other still has an enemy. */
 function combatFits(combat: CombatState | null, enemies: EnemyStates, heroHp: number): boolean {
   if (combat === null) return heroHp > 0;
@@ -237,7 +260,8 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
       all.findIndex((other) => other.id === entry.id) === index,
   );
   const enemies = restoreEnemies(fresh.enemies, saved.enemies);
-  if (saved.player.hp > maxHp || enemies === null) return null;
+  const companion = restoreCompanion(fresh.companion, saved.companion, levels.level);
+  if (saved.player.hp > maxHp || enemies === null || companion === null) return null;
   if (!combatFits(saved.combat, enemies, saved.player.hp)) return null;
   const questsFit =
     Object.entries(saved.quests).every(
@@ -254,6 +278,7 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
       coins: saved.player.coins,
       inventory: saved.player.inventory,
     },
+    companion,
     enemies,
     quests: { ...fresh.quests, ...saved.quests },
     flags: [...new Set(saved.flags)],
@@ -262,6 +287,9 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
     restPlace: saved.restPlace,
     combat: saved.combat,
   });
+  // Nobody has met her without completing her quest.
+  const isMet = questStatus(rules, COMPANION_QUEST) === 'completed';
+  if (isMet !== (rules.companion.status !== 'unmet')) return null;
   // Whoever saved in a region has been there, even if the save does not say so.
   const discoveredRegions = discoverAt([...new Set(parsed.data.discoveredRegions)], hero);
   const { trackedQuest: tracked } = parsed.data;

@@ -6,8 +6,8 @@ import { useGameStore } from '../../store/gameStore';
 
 /**
  * Runs before every other frame callback (negative priority keeps automatic rendering):
- * reads the keyboard and asks the engine, through the store, to move the hero and then the free-roaming enemies. Renderers
- * and the camera then read the updated state in the same frame.
+ * reads the keyboard and asks the engine, through the store, to move the hero, then the companion and
+ * the free-roaming enemies. Renderers and the camera then read the updated state in the same frame.
  */
 const INPUT_PRIORITY = -1;
 
@@ -27,8 +27,9 @@ export function PlayerController() {
     const keyboard = input.current;
     if (!keyboard) return;
     const keys = keyboard.keys();
-    const { movePlayer, passTime } = useGameStore.getState();
+    const { movePlayer, moveCompanion, passTime } = useGameStore.getState();
     movePlayer(worldDirectionFromKeys(keys), delta, keys.sprint);
+    moveCompanion(delta);
     passTime(delta);
   }, INPUT_PRIORITY);
 

@@ -244,11 +244,75 @@ function fromV4(raw: unknown): unknown {
   };
 }
 
+const ITEMS_V5 = ['ranger_amulet', 'health_potion', 'herbs', 'timber', 'medallion'] as const;
+
+const SaveV5Schema = z.object({
+  version: z.literal(5),
+  rules: z.object({
+    player: SaveV4Schema.shape.rules.shape.player.extend({
+      inventory: z.array(z.object({ id: z.enum(ITEMS_V5), quantity: z.number().int().min(1) })),
+    }),
+    enemies: z.record(
+      z.string(),
+      z.object({
+        hp: count,
+        disposition: z.enum(['hostile', 'neutral', 'friendly']),
+        items: z.array(z.enum(ITEMS_V5)),
+      }),
+    ),
+    quests: z.record(
+      z.string(),
+      z.object({
+        status: z.enum(['locked', 'available', 'active', 'ready_to_turn_in', 'completed']),
+        known: z.boolean(),
+        progress: z.record(z.string(), count),
+        approach: z.string().nullable(),
+        closed: z.array(z.string()),
+      }),
+    ),
+    flags: z.array(z.string()),
+    taken: z.array(z.string()),
+    chestOpened: z.boolean(),
+    combat: SaveV4Schema.shape.rules.shape.combat,
+    restPlace: z.enum(['camp', 'inn']),
+  }),
+  hero: SaveV4Schema.shape.hero,
+  dismissedEnding: z.string().nullable(),
+  discoveredRegions: SaveV4Schema.shape.discoveredRegions,
+  trackedQuest: z.string().nullable(),
+});
+
+/** The XP of each level, and the HP Mira has at it, as they were when she joined the game. */
+const LEVEL_XP_V6 = [0, 100, 250, 450, 700];
+const MIRA_HP_V6 = [14, 16, 18, 20, 22];
+
+/** Version 6 (stage 15): the companion. Whoever has rescued Mira can ask her to come along. */
+function fromV5(raw: unknown): unknown {
+  const parsed = SaveV5Schema.safeParse(raw);
+  if (!parsed.success) return null;
+  const { rules, ...rest } = parsed.data;
+  const level = LEVEL_XP_V6.filter((xp) => rules.player.xp >= xp).length;
+  const rescued = rules.quests.lost_healer?.status === 'completed';
+  return {
+    ...rest,
+    version: 6,
+    rules: {
+      ...rules,
+      companion: {
+        status: rescued ? 'available' : 'unmet',
+        hp: MIRA_HP_V6[level - 1],
+        healingAttempts: 3,
+      },
+    },
+  };
+}
+
 const MIGRATIONS: ReadonlyMap<number, (raw: unknown) => unknown> = new Map([
   [1, fromV1],
   [2, fromV2],
   [3, fromV3],
   [4, fromV4],
+  [5, fromV5],
 ]);
 
 const VersionSchema = z.object({ version: z.number().int() });

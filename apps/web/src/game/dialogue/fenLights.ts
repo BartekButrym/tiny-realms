@@ -1,6 +1,13 @@
-import { GHOST_AT_REST, hasItem, questState, type GameState } from '@tiny-realms/engine';
+import {
+  GHOST_AT_REST,
+  hasItem,
+  isCompanionFollowing,
+  questState,
+  type GameState,
+} from '@tiny-realms/engine';
 import type { DialogueScript } from './dialogue';
 import { close, isClosed, narrator, offer, says, type Conversation } from './conversation';
+import { askToJoin } from './mira';
 
 /** Fen lights: Mira at the inn, the ghost in the graveyard of Gloomfen, and its grave. */
 const LIGHTS = { questId: 'fen_lights' } as const;
@@ -19,9 +26,22 @@ const READY_LINES: Readonly<Record<string, string>> = {
   fight_ghost: 'You fought it? Well. It is quiet there now. I will plant something on the grave.',
 };
 
-/** Mira, back at the inn. */
+/** The same while she is with the hero: she may have been there, or have joined only afterwards. */
+const READY_LINES_BESIDE: Readonly<Record<string, string>> = {
+  comfort_ghost: 'Somebody had to listen to it. All these years, and nobody ever did.',
+  bury_medallion: 'So that was all it wanted: its medallion, and its name. You have a good heart.',
+  fight_ghost: 'I wish there had been another way. I will plant something on the grave.',
+};
+
+/** Mira with her quest: back at the inn, or beside the hero. */
 export function miraConversation(state: GameState): Conversation {
   const { status, approach } = quest(state);
+  const beside = isCompanionFollowing(state);
+  const greeting = mira(
+    beside
+      ? 'You know, walking with you beats sitting on that island. There is something I wanted to ask you.'
+      : 'There you are! I have had three bowls of soup and slept in a dry bed.',
+  );
   const accept = { type: 'accept_quest', ...LIGHTS } as const;
   switch (status) {
     case 'locked':
@@ -29,24 +49,31 @@ export function miraConversation(state: GameState): Conversation {
       if (isAtRest(state)) {
         return {
           lines: [
-            mira('There you are! I have had three bowls of soup and slept in a dry bed.'),
-            mira('I meant to ask you about the lights over the old graveyard. But they are gone!'),
+            greeting,
+            mira('It was about the lights over the old graveyard. But they are gone!'),
           ],
           choices: [
             ...offer(state, 'There was a ghost. It is at rest now.', accept),
+            ...askToJoin(state),
             close('Maybe later.'),
           ],
         };
       }
       return {
         lines: [
-          mira('There you are! I have had three bowls of soup and slept in a dry bed.'),
+          greeting,
           mira(
-            'One thing will not let me go, though. Every night on that island I saw a light wander over the old graveyard.',
+            'One thing will not let me go. Every night on that island I saw a light wander over the old graveyard.',
           ),
-          mira('And I heard somebody weep. Whoever it is, they need help. Would you go and look?'),
+          mira(
+            `And I heard somebody weep. Whoever it is, they need help. ${beside ? 'Shall we' : 'Would you'} go and look?`,
+          ),
         ],
-        choices: [...offer(state, 'I will look into the lights.', accept), close('Maybe later.')],
+        choices: [
+          ...offer(state, 'I will look into the lights.', accept),
+          ...askToJoin(state),
+          close('Maybe later.'),
+        ],
       };
     case 'active':
       return {
@@ -58,16 +85,24 @@ export function miraConversation(state: GameState): Conversation {
               : 'The dead who find no rest have mostly lost something. Ask before you draw your sword.',
           ),
         ],
-        choices: [close('I am on my way.')],
+        choices: [...askToJoin(state), close(beside ? 'Let us go.' : 'I am on my way.')],
       };
     case 'ready_to_turn_in':
       return {
         lines: [
-          mira('No light last night! I sat at the window until morning. Was that you?'),
-          mira(READY_LINES[approach ?? ''] ?? 'Whatever you did, it worked.'),
+          mira(
+            beside
+              ? 'Do you feel it? The fen is quiet. No light, and nobody weeping.'
+              : 'No light last night! I sat at the window until morning. Was that you?',
+          ),
+          mira(
+            (beside ? READY_LINES_BESIDE : READY_LINES)[approach ?? ''] ??
+              'Whatever you did, it worked.',
+          ),
         ],
         choices: [
           ...offer(state, 'The ghost is at rest.', { type: 'turn_in_quest', ...LIGHTS }),
+          ...askToJoin(state),
           close('Not just yet.'),
         ],
       };
@@ -75,9 +110,13 @@ export function miraConversation(state: GameState): Conversation {
       return {
         lines: [
           mira('The nights are dark again, as nights should be. I have never slept better.'),
-          mira('If you get hurt out there, you know where to find me.'),
+          mira(
+            beside
+              ? 'If you get hurt, tell me. I am right behind you.'
+              : 'If you get hurt out there, you know where to find me.',
+          ),
         ],
-        choices: [close('Farewell.')],
+        choices: [...askToJoin(state), close(beside ? 'Let us go on.' : 'Farewell.')],
       };
   }
 }

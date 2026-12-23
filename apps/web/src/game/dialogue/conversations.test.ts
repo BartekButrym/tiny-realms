@@ -10,6 +10,7 @@ import {
 import { conversationFor } from './conversations';
 import type { DialogueChoice } from './dialogue';
 import type { ConversationId } from '../interactables';
+import { withMiraFollowing, withMiraRescued } from '../../test/companion';
 import { withEnemy } from '../../test/enemies';
 import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 
@@ -107,5 +108,23 @@ describe('conversationFor', () => {
         }
       }
     }
+  });
+});
+
+describe('Mira', () => {
+  it('can be asked to come along whatever her quest is at', () => {
+    const rescued = withMiraRescued();
+    expect(talk('mira', rescued)).toEqual(['accept_quest', 'recruit_companion', 'close']);
+    const accepted = apply(rescued, { type: 'accept_quest', questId: 'fen_lights' });
+    expect(talk('mira', accepted)).toEqual(['recruit_companion', 'close']);
+  });
+
+  it('is not asked again while she follows, but still gives her quest', () => {
+    expect(talk('mira', withMiraFollowing())).toEqual(['accept_quest', 'close']);
+  });
+
+  it('does not talk of the inn while she is with the hero', () => {
+    const lines = conversationFor('mira', withMiraFollowing()).lines.map(({ text }) => text);
+    expect(lines.join(' ')).not.toMatch(/There you are|slept in a dry bed/);
   });
 });

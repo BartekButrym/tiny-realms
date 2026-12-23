@@ -5,6 +5,7 @@ import { WORLD_HALF_SIZE } from '../game/world/regions';
 import { isCombatShown, useGameStore } from '../store/gameStore';
 import { ForestScene } from './ForestScene';
 import { Interactables } from './Interactables';
+import { Companion } from './components/Companion';
 import { IsometricCamera } from './components/IsometricCamera';
 import { Player } from './components/Player';
 import { PlayerController } from './components/PlayerController';
@@ -81,6 +82,7 @@ export function GameCanvas() {
           <Player />
           <SceneReady onReady={onReady} />
         </Suspense>
+        <Companion />
         <Places />
       </Canvas>
       <StartLoader ready={ready} />

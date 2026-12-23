@@ -1,40 +1,21 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { LoopOnce, type AnimationAction, type Group } from 'three';
-import { HERO_ID, PLAYER_MOVEMENT, type ActorMovement } from '@tiny-realms/engine';
+import { LoopOnce, type Group } from 'three';
+import { HERO_ID } from '@tiny-realms/engine';
 import { dampAngle } from '../../game/motion/smoothing';
 import { useGameStore } from '../../store/gameStore';
 import { HERO_MODEL } from '../assets/characterModels';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
 import { useCombatAnimations } from './useCombatAnimations';
+import { gaitClip, gaitOf, requireAction, useGait } from './useGait';
 
 /** How quickly the hero turns to face the movement direction (1/s). */
 const TURN_SHARPNESS = 14;
-/** Cross-fade between idle, walk and run, in seconds. */
-const FADE_SECONDS = 0.2;
 /** Into a jump and out of it: short, as the whole hop takes about half a second. */
 const JUMP_FADE_SECONDS = 0.1;
 
 useGLTF.preload(HERO_MODEL.url);
-
-type Gait = 'idle' | 'walk' | 'run';
-
-const GAIT_CLIPS: Readonly<Record<Gait, string>> = {
-  idle: HERO_MODEL.clips.idle,
-  walk: HERO_MODEL.clips.walk,
-  run: HERO_MODEL.run.clip,
-};
-
-function gaitOf({ moving, sprinting }: ActorMovement): Gait {
-  if (!moving) return 'idle';
-  return sprinting ? 'run' : 'walk';
-}
-
-function requireAction(action: AnimationAction | null | undefined, name: string): AnimationAction {
-  if (!action) throw new Error(`Animation clip "${name}" not found in ${HERO_MODEL.url}`);
-  return action;
-}
 
 /**
  * The hero's visual: follows the engine's player state every frame, turns smoothly towards
@@ -47,9 +28,9 @@ export function Player() {
   const character = useMemo(() => prepareModel(scene, HERO_MODEL.materialColors), [scene]);
   const root = useRef<Group>(null);
   const { actions, mixer } = useAnimations(animations, root);
-  const gait = useRef<Gait>('idle');
+  const { gait, changeGait } = useGait(HERO_MODEL, actions);
   const inAir = useRef(false);
-  const baseClip = useCallback(() => GAIT_CLIPS[gait.current], []);
+  const baseClip = useCallback(() => gaitClip(HERO_MODEL, gait.current), [gait]);
   const combat = useCombatAnimations(HERO_ID, HERO_MODEL, actions, mixer, baseClip);
 
   useEffect(() => () => disposeModelMaterials(character), [character]);
@@ -64,23 +45,11 @@ export function Player() {
   }, []);
 
   useEffect(() => {
-    const idle = requireAction(actions[GAIT_CLIPS.idle], GAIT_CLIPS.idle);
-    const walk = requireAction(actions[GAIT_CLIPS.walk], GAIT_CLIPS.walk);
-    const run = requireAction(actions[GAIT_CLIPS.run], GAIT_CLIPS.run);
-    const jump = requireAction(actions[HERO_MODEL.jump.clip], HERO_MODEL.jump.clip);
+    const jump = requireAction(actions, HERO_MODEL.jump.clip, HERO_MODEL.url);
     jump.setLoop(LoopOnce, 1);
     jump.clampWhenFinished = true;
-    // Playback rate follows the movement speed, so changing the speed keeps the feet planted.
-    const { speed, sprintFactor } = PLAYER_MOVEMENT;
-    walk.timeScale = speed / HERO_MODEL.walkClipSpeed;
-    run.timeScale = (speed * sprintFactor) / HERO_MODEL.run.clipSpeed;
-    idle.reset().play();
-    gait.current = 'idle';
     inAir.current = false;
     return () => {
-      idle.stop();
-      walk.stop();
-      run.stop();
       jump.stop();
     };
   }, [actions]);
@@ -97,7 +66,7 @@ export function Player() {
     if (jumping && !inAir.current && jump) {
       if (combat.current.playing) combat.current.interrupt();
       inAir.current = true;
-      actions[GAIT_CLIPS[gait.current]]?.fadeOut(JUMP_FADE_SECONDS);
+      actions[gaitClip(HERO_MODEL, gait.current)]?.fadeOut(JUMP_FADE_SECONDS);
       jump.reset().fadeIn(JUMP_FADE_SECONDS).play();
       jump.time = HERO_MODEL.jump.takeOff;
     }
@@ -108,26 +77,18 @@ export function Player() {
       inAir.current = false;
       land();
       jump.fadeOut(JUMP_FADE_SECONDS);
-      actions[GAIT_CLIPS[next]]?.reset().fadeIn(JUMP_FADE_SECONDS).play();
+      actions[gaitClip(HERO_MODEL, next)]?.reset().fadeIn(JUMP_FADE_SECONDS).play();
       return;
     }
 
     if (next !== gait.current) {
-      const previous = gait.current;
-      gait.current = next;
       // Walking off ends a combat clip (the victory cheer); it returns to the walk itself.
       if (combat.current.playing) {
+        gait.current = next;
         combat.current.interrupt();
         return;
       }
-      const from = actions[GAIT_CLIPS[previous]];
-      const to = actions[GAIT_CLIPS[next]];
-      if (!from || !to) return;
-      // Between walking and running the legs carry on from the same point of the stride.
-      const stride = from.time / from.getClip().duration;
-      from.fadeOut(FADE_SECONDS);
-      to.reset().fadeIn(FADE_SECONDS).play();
-      if (previous !== 'idle' && next !== 'idle') to.time = stride * to.getClip().duration;
+      changeGait(next);
     }
   });
 

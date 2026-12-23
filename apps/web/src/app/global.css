@@ -385,6 +385,13 @@ kbd {
   background: linear-gradient(#f0a04a, #c25e1e);
 }
 
+.companion-hud__commands {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
 .player-hud__coins,
 .player-hud__empty,
 .player-hud__quest {

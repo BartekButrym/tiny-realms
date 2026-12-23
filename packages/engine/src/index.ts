@@ -14,6 +14,7 @@ export {
   nearestFreePosition,
   stepMovement,
 } from './movement/movement';
+export * from './movement/follow';
 export { createCollisionMap } from './movement/grid';
 export { distanceToObstacle } from './movement/obstacles';
 export * from './interaction/types';
@@ -27,6 +28,8 @@ export * from './checks/checks';
 export * from './hp/hp';
 export * from './progression/progression';
 export * from './combat/combat';
+export * from './companion/types';
+export * from './companion/companion';
 export * from './enemy/types';
 export * from './enemy/definitions';
 export * from './enemy/enemies';

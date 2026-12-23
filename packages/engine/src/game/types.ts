@@ -1,5 +1,6 @@
 import type { AbilityCheckResult } from '../checks/checks';
 import type { AttackResult, DamageResult } from '../combat/combat';
+import type { CompanionState } from '../companion/types';
 import type { EncounterId, EnemyDisposition, EnemyId, EnemyStates } from '../enemy/types';
 import type { HitPoints } from '../hp/hp';
 import type { Inventory } from '../inventory/inventory';
@@ -47,6 +48,7 @@ export type CombatState = {
  */
 export type GameState = QuestLog & {
   readonly player: PlayerState;
+  readonly companion: CompanionState;
   readonly enemies: EnemyStates;
   readonly chest: ChestState;
   readonly restPlace: RestPlace;
@@ -74,6 +76,9 @@ export type GameAction =
   /** Take something a quest needs from the ground, also before the quest was accepted. */
   | { readonly type: 'pick_up'; readonly questId: QuestId; readonly pickupId: PickupId }
   | { readonly type: 'open_chest' }
+  /** Ask the companion to come along, or to wait at the inn. */
+  | { readonly type: 'recruit_companion' }
+  | { readonly type: 'dismiss_companion' }
   /** `ambush`: the enemies noticed the hero and attack; otherwise the hero does. */
   | {
       readonly type: 'start_combat';
@@ -116,6 +121,9 @@ export type RejectionReason =
   | 'missing_item'
   | 'item_not_usable'
   | 'full_health'
+  | 'companion_unavailable'
+  | 'companion_already_following'
+  | 'companion_not_following'
   | 'no_ability_points'
   | 'ability_at_cap';
 
@@ -187,6 +195,8 @@ export type GameEvent =
     }
   | { readonly type: 'chest_opened'; readonly loot: Loot }
   | { readonly type: 'healed'; readonly roll: DamageResult; readonly hp: HitPoints }
+  | { readonly type: 'companion_joined' }
+  | { readonly type: 'companion_left' }
   | { readonly type: 'talked_to'; readonly characterId: string }
   | { readonly type: 'place_reached'; readonly placeId: string }
   | { readonly type: 'flag_set'; readonly flag: WorldFlag }

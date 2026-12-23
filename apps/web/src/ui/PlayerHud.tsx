@@ -1,8 +1,9 @@
-import { isActionAllowed, questStatus } from '@tiny-realms/engine';
+import { isActionAllowed, isCompanionFollowing, questStatus } from '@tiny-realms/engine';
 import { questTexts } from '../game/quests/questTexts';
 import { nextStep } from '../game/quests/questView';
 import { ITEM_NAMES, abilityPointsLabel, coinsLabel } from '../game/text/labels';
 import { useGameStore } from '../store/gameStore';
+import { CompanionHud } from './CompanionHud';
 import { ExperienceBar } from './ExperienceBar';
 
 /**
@@ -60,6 +61,7 @@ export function PlayerHud() {
           )}
         </div>
       </div>
+      {isCompanionFollowing(rules) && <CompanionHud />}
       <p className="player-hud__coins">
         <span className="coin-icon" aria-hidden="true" />
         {coinsLabel(player.coins)}

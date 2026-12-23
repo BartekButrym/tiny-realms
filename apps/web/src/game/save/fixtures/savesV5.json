@@ -1,0 +1,3611 @@
+{
+  "notStarted": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": ["ranger_amulet"]
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "available",
+          "known": true,
+          "progress": {
+            "amulet": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "dismissedEnding": null,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "active": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": ["ranger_amulet"]
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "active",
+          "known": true,
+          "progress": {
+            "amulet": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "dismissedEnding": null,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "inCombat": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": ["ranger_amulet"]
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "active",
+          "known": true,
+          "progress": {
+            "amulet": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": {
+        "encounterId": "goblin",
+        "round": 1,
+        "turn": "player",
+        "party": ["player"],
+        "enemies": ["goblin"]
+      },
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": -6.2,
+      "z": -7.1,
+      "facing": -1.9
+    },
+    "dismissedEnding": null,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "amuletFound": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": [
+          {
+            "id": "ranger_amulet",
+            "quantity": 1
+          }
+        ]
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "friendly",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "ready_to_turn_in",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": -6.2,
+      "z": -7.1,
+      "facing": -1.9
+    },
+    "dismissedEnding": null,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "completedByPersuasion": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "friendly",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "completedByTheft": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "completedByCombat": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 18,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 0,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "fight_goblin",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "dismissedEnding": null,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "foundBeforeTheRanger": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": [
+          {
+            "id": "ranger_amulet",
+            "quantity": 1
+          }
+        ]
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "available",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": -6.2,
+      "z": -7.1,
+      "facing": -1.9
+    },
+    "dismissedEnding": null,
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "beforeTheWorldMap": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 20,
+        "coins": 0,
+        "xp": 0,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": [
+          {
+            "id": "ranger_amulet",
+            "quantity": 1
+          }
+        ]
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "friendly",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "ready_to_turn_in",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": -6.2,
+      "z": -7.1,
+      "facing": -1.9
+    },
+    "dismissedEnding": null,
+    "discoveredRegions": ["forgotten_forest"],
+    "trackedQuest": "lost_amulet"
+  },
+  "levelledUp": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 1,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "friendly",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "lateFightRoundThree": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 18,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 1,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 5,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": {
+        "encounterId": "goblin",
+        "round": 3,
+        "turn": "player",
+        "party": ["player"],
+        "enemies": ["goblin"]
+      },
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "fledFromTheGoblin": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 18,
+        "coins": 10,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 1,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 5,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "persuade_goblin",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "camp"
+    },
+    "hero": {
+      "x": 3.2,
+      "z": 4.1,
+      "facing": 0.4
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford"],
+    "trackedQuest": "lost_amulet"
+  },
+  "stayedInTheForest": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 5,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "inn"
+    },
+    "hero": {
+      "x": 27,
+      "z": -18,
+      "facing": 1
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford", "mirror_lake"],
+    "trackedQuest": "lost_amulet"
+  },
+  "fightingTheCrabs": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 5,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 0,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": {
+        "encounterId": "lake_crabs",
+        "round": 2,
+        "turn": "player",
+        "party": ["player"],
+        "enemies": ["lake_crab_1", "lake_crab_2"]
+      },
+      "restPlace": "inn"
+    },
+    "hero": {
+      "x": 27,
+      "z": -18,
+      "facing": 1
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford", "mirror_lake"],
+    "trackedQuest": "lost_amulet"
+  },
+  "fallen": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 0,
+        "coins": 5,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "free_mira": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": [],
+      "taken": [],
+      "chestOpened": false,
+      "combat": {
+        "encounterId": "lake_crabs",
+        "round": 1,
+        "turn": "player",
+        "party": ["player"],
+        "enemies": ["lake_crab_1", "lake_crab_2"]
+      },
+      "restPlace": "inn"
+    },
+    "hero": {
+      "x": 27,
+      "z": -18,
+      "facing": 1
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford", "mirror_lake"],
+    "trackedQuest": "lost_amulet"
+  },
+  "healerWaitsForTheNews": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 22,
+        "coins": 5,
+        "xp": 100,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "ready_to_turn_in",
+          "known": true,
+          "progress": {
+            "free_mira": 1
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": ["mira_free"],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "inn"
+    },
+    "hero": {
+      "x": 30.6,
+      "z": 22.6,
+      "facing": 0
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford", "gloomfen"],
+    "trackedQuest": "lost_healer"
+  },
+  "healerRescued": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 24,
+        "coins": 5,
+        "xp": 250,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "free_mira": 1
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": ["mira_free"],
+      "taken": [],
+      "chestOpened": false,
+      "combat": null,
+      "restPlace": "inn"
+    },
+    "hero": {
+      "x": 30.6,
+      "z": 22.6,
+      "facing": 0
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford", "gloomfen"],
+    "trackedQuest": "lost_healer"
+  },
+  "healerRescuedInCombat": {
+    "version": 5,
+    "rules": {
+      "player": {
+        "hp": 24,
+        "coins": 5,
+        "xp": 250,
+        "spentPoints": {
+          "strength": 0,
+          "dexterity": 0,
+          "charisma": 0,
+          "constitution": 0
+        },
+        "inventory": []
+      },
+      "enemies": {
+        "goblin": {
+          "hp": 9,
+          "disposition": "neutral",
+          "items": []
+        },
+        "lake_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "lake_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_1": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "pier_crab_2": {
+          "hp": 7,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "island_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_1": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_mushroom_2": {
+          "hp": 9,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_bat_3": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "fen_ghost": {
+          "hp": 20,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_skull": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_1": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "ridge_bat_2": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_bat": {
+          "hp": 4,
+          "disposition": "hostile",
+          "items": []
+        },
+        "mine_cyclops": {
+          "hp": 12,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_1": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        },
+        "arena_skull_2": {
+          "hp": 6,
+          "disposition": "hostile",
+          "items": []
+        }
+      },
+      "quests": {
+        "lost_amulet": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "amulet": 1
+          },
+          "approach": "steal_amulet",
+          "closed": []
+        },
+        "broken_bridge": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "mend": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "crab_trouble": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "crabs": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "lost_healer": {
+          "status": "completed",
+          "known": true,
+          "progress": {
+            "free_mira": 1
+          },
+          "approach": null,
+          "closed": []
+        },
+        "fen_lights": {
+          "status": "available",
+          "known": false,
+          "progress": {
+            "lay_ghost": 0
+          },
+          "approach": null,
+          "closed": []
+        },
+        "silent_mine": {
+          "status": "locked",
+          "known": false,
+          "progress": {
+            "free_mine": 0
+          },
+          "approach": null,
+          "closed": []
+        }
+      },
+      "flags": ["mira_free"],
+      "taken": [],
+      "chestOpened": false,
+      "combat": {
+        "encounterId": "fen_bats",
+        "round": 1,
+        "turn": "player",
+        "party": ["player"],
+        "enemies": ["fen_bat_1", "fen_bat_2", "fen_bat_3"]
+      },
+      "restPlace": "inn"
+    },
+    "hero": {
+      "x": -46,
+      "z": 31,
+      "facing": 0
+    },
+    "dismissedEnding": "lost_amulet",
+    "discoveredRegions": ["forgotten_forest", "birchford", "gloomfen"],
+    "trackedQuest": "lost_healer"
+  }
+}

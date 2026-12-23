@@ -22,6 +22,7 @@ export const TITLE_TEXT = {
     ['M', 'open the world map'],
     ['J', 'open the quest journal'],
     ['C', 'open the character panel'],
+    ['T', 'talk to a companion'],
     ['1–4', 'choose a reply or an enemy'],
     ['F', 'flee from a fight'],
     ['Esc', 'close the conversation or a panel'],

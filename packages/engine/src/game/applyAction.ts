@@ -1,4 +1,6 @@
 import { rollAbilityCheck } from '../checks/checks';
+import { COMPANION_QUEST, companionAtLevel } from '../companion/companion';
+import type { CompanionStatus } from '../companion/types';
 import {
   resolveCombatTurn,
   resolveDamage,
@@ -128,6 +130,8 @@ function giveXp(step: Step, amount: number): void {
   step.state = { ...step.state, player };
   step.events.push({ type: 'xp_gained', amount });
   if (player.level === before.level) return;
+  const companion = companionAtLevel(step.state.companion, player.level);
+  step.state = { ...step.state, companion };
   const points = player.unspentPoints - before.unspentPoints;
   step.events.push({ type: 'level_up', level: player.level, points, hp: player.hp });
 }
@@ -353,6 +357,10 @@ function combatTurn(
   return step;
 }
 
+function withCompanionStatus(state: GameState, status: CompanionStatus): GameState {
+  return { ...state, companion: { ...state.companion, status } };
+}
+
 function rest(state: GameState, place: RestPlace): ActionResult {
   const hp = createHitPoints(state.player.hp.max);
   const step: Step = {
@@ -456,6 +464,13 @@ function perform(
       return pickUp(state, questDefinition(quests, action.questId), action.pickupId);
     case 'open_chest':
       return openCampChest(state, action, rng);
+    case 'recruit_companion':
+      return {
+        state: withCompanionStatus(state, 'following'),
+        events: [{ type: 'companion_joined' }],
+      };
+    case 'dismiss_companion':
+      return { state: withCompanionStatus(state, 'waiting'), events: [{ type: 'companion_left' }] };
     case 'start_combat':
       return startCombatAction(state, action);
     case 'attack':
@@ -472,6 +487,14 @@ function perform(
   }
 }
 
+/** Once her quest is completed, the companion can be asked to come along. */
+function withCompanionMet(state: GameState): GameState {
+  const met = state.quests[COMPANION_QUEST]?.status === 'completed';
+  return met && state.companion.status === 'unmet'
+    ? withCompanionStatus(state, 'available')
+    : state;
+}
+
 /** The quests follow what the action has led to; their news come after its own events. */
 function withQuestProgress(result: ActionResult, quests: QuestCatalog): ActionResult {
   const { state, events } = result;
@@ -481,8 +504,9 @@ function withQuestProgress(result: ActionResult, quests: QuestCatalog): ActionRe
     reached: events.flatMap((event) => (event.type === 'place_reached' ? [event.placeId] : [])),
     defeated: events.flatMap((event) => (event.type === 'combat_ended' ? event.defeated : [])),
   });
+  const next = settled.quests === state.quests ? state : { ...state, quests: settled.quests };
   return {
-    state: settled.quests === state.quests ? state : { ...state, quests: settled.quests },
+    state: withCompanionMet(next),
     events: settled.events.length === 0 ? events : [...events, ...settled.events],
   };
 }

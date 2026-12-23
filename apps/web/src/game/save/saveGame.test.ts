@@ -10,6 +10,7 @@ import {
   type GameAction,
   type GameState,
 } from '@tiny-realms/engine';
+import { withMiraFollowing, withMiraRescued } from '../../test/companion';
 import { fightWith, withEnemy, withEnemyHp } from '../../test/enemies';
 import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 import { getRegion } from '../world/regions';
@@ -17,6 +18,7 @@ import savesV1 from './fixtures/savesV1.json';
 import savesV2 from './fixtures/savesV2.json';
 import savesV3 from './fixtures/savesV3.json';
 import savesV4 from './fixtures/savesV4.json';
+import savesV5 from './fixtures/savesV5.json';
 import { SAVE_KEY, clearSave, fromSavedGame, readSave, toSavedGame, writeSave } from './saveGame';
 
 const fresh = createInitialGameState();
@@ -89,6 +91,30 @@ describe('saved game', () => {
     const combat = { ...fightWith(fresh, 'fen_bats'), round: 3 };
     const fighting: GameState = { ...hurt, combat };
     expect(fromSavedGame(JSON.parse(JSON.stringify(save(fighting))))?.rules).toEqual(fighting);
+  });
+
+  it('keeps Mira: whether she follows, her HP and her healing attempts', () => {
+    const patch = { hp: { current: 9, max: 16 }, healingAttempts: 1 };
+    for (const rules of [withMiraRescued(), withMiraFollowing(undefined, patch)]) {
+      expect(fromSavedGame(JSON.parse(JSON.stringify(save(rules))))?.rules).toEqual(rules);
+    }
+  });
+
+  it('refuses a companion who cannot be', () => {
+    const good = save(withMiraFollowing());
+    const withCompanion = (patch: object, from = good) =>
+      fromSavedGame({
+        ...from,
+        rules: { ...from.rules, companion: { ...from.rules.companion, ...patch } },
+      });
+    expect(withCompanion({})).not.toBeNull();
+    expect(withCompanion({ status: 'waiting' })).not.toBeNull();
+    expect(withCompanion({ status: 'asleep' })).toBeNull();
+    expect(withCompanion({ hp: 17 })).toBeNull();
+    expect(withCompanion({ hp: 0 })).toBeNull();
+    expect(withCompanion({ healingAttempts: 4 })).toBeNull();
+    // Nobody has rescued her in this one.
+    expect(withCompanion({ status: 'following' }, save(midQuest))).toBeNull();
   });
 
   it('refuses broken, foreign or impossible saves', () => {
@@ -451,5 +477,70 @@ describe('a version 4 save', () => {
     const { active } = savesV4;
     expect(fromSavedGame({ ...active, endingDismissed: 'yes' })).toBeNull();
     expect(fromSavedGame({ ...active, rules: { ...active.rules, enemies: null } })).toBeNull();
+  });
+});
+
+/** Written by the game as it was before stage 15 (commit 5446824). */
+describe('a version 5 save', () => {
+  it.each(Object.entries(savesV5))('"%s" keeps everything', (_, old) => {
+    const { player, enemies, quests, flags, taken, chestOpened, combat, restPlace } = old.rules;
+    const loaded = fromSavedGame(old);
+    expect(loaded).toMatchObject({
+      hero: old.hero,
+      dismissedEnding: old.dismissedEnding,
+      discoveredRegions: old.discoveredRegions,
+      trackedQuest: old.trackedQuest,
+      rules: {
+        player: {
+          hp: { current: player.hp },
+          coins: player.coins,
+          xp: player.xp,
+          inventory: player.inventory,
+        },
+        quests,
+        flags,
+        taken,
+        chest: { opened: chestOpened },
+        combat,
+        restPlace,
+      },
+    });
+    for (const [id, enemy] of Object.entries(enemies)) {
+      expect(loaded?.rules.enemies[id], id).toMatchObject({ ...enemy, hp: { current: enemy.hp } });
+    }
+  });
+
+  it('is the same as the older saves it came from', () => {
+    for (const [name, old] of Object.entries(savesV4)) {
+      expect(fromSavedGame(old), name).toEqual(
+        fromSavedGame(savesV5[name as keyof typeof savesV5]),
+      );
+    }
+  });
+
+  it('has Mira available once lost_healer is completed, rested and as strong as the level says', () => {
+    // 250 XP: level 3.
+    expect(fromSavedGame(savesV5.healerRescued)?.rules.companion).toEqual({
+      status: 'available',
+      hp: { current: 18, max: 18 },
+      healingAttempts: 3,
+    });
+    expect(fromSavedGame(savesV5.healerWaitsForTheNews)?.rules.companion).toEqual({
+      status: 'unmet',
+      hp: { current: 16, max: 16 },
+      healingAttempts: 3,
+    });
+  });
+
+  it('goes on with a fight the hero began alone', () => {
+    const loaded = fromSavedGame(savesV5.healerRescuedInCombat);
+    expect(loaded?.rules.combat?.party).toEqual(['player']);
+    expect(loaded?.rules.companion.status).toBe('available');
+  });
+
+  it('is refused when it is broken', () => {
+    const { active } = savesV5;
+    expect(fromSavedGame({ ...active, trackedQuest: 5 })).toBeNull();
+    expect(fromSavedGame({ ...active, rules: { ...active.rules, taken: null } })).toBeNull();
   });
 });

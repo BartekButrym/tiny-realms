@@ -48,6 +48,9 @@ const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
   missing_item: 'You do not have that item.',
   item_not_usable: 'That cannot be used.',
   full_health: 'You are at full health.',
+  companion_unavailable: 'There is nobody to ask.',
+  companion_already_following: 'Mira is with you already.',
+  companion_not_following: 'Mira is not with you.',
   no_ability_points: 'You have no ability points to spend.',
   ability_at_cap: 'That ability cannot go any higher.',
 };
@@ -179,6 +182,10 @@ export function describeEvent(event: GameEvent): string | null {
       const text = objectives[event.objectiveId]?.text ?? event.objectiveId;
       return `Quest "${title}": ${text} (${event.current}/${event.required})`;
     }
+    case 'companion_joined':
+      return 'Mira joins you.';
+    case 'companion_left':
+      return 'Mira goes back to the inn.';
     case 'talked_to':
     case 'place_reached':
     case 'flag_set':

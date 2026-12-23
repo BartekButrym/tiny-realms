@@ -7,6 +7,7 @@ import {
   type GameState,
   type QuestState,
 } from '@tiny-realms/engine';
+import { withMiraFollowing, withMiraRescued } from '../../test/companion';
 import { AMULET_FOUND, withAmuletQuest } from '../../test/quests';
 import { checkName } from '../text/labels';
 import { REGIONS } from '../world/regions';
@@ -150,5 +151,29 @@ describe('tracking', () => {
   it('starts with a quest the hero knows, and stays on it when it is the last one', () => {
     expect(nextTracked(start, null)).toBe(id);
     expect(nextTracked(completed, id)).toBe(id);
+  });
+});
+
+describe('a quest of Mira', () => {
+  it('sends the hero to the inn while she is there', () => {
+    const { text, target } = nextStep(withMiraRescued(), 'fen_lights');
+    expect(text).toBe('Talk to Mira at the inn in Birchford.');
+    expect(target?.name).toBe('Mira at the inn');
+  });
+
+  it('sends the hero nowhere while she follows', () => {
+    const following = withMiraFollowing();
+    expect(nextStep(following, 'fen_lights')).toEqual({
+      text: 'Talk to Mira, who is with you.',
+      target: null,
+    });
+    const fen_lights = {
+      ...questState(following, 'fen_lights'),
+      status: 'ready_to_turn_in' as const,
+    };
+    const ready = { ...following, quests: { ...following.quests, fen_lights } };
+    expect(nextStep(ready, 'fen_lights').target).toBeNull();
+    // The quests of others stay where they are.
+    expect(nextStep(following, 'broken_bridge').target).not.toBeNull();
   });
 });

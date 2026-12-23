@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rngForRolls } from '@tiny-realms/engine';
 import { useGameStore } from '../store/gameStore';
+import { withMiraFollowing, withMiraRescued } from '../test/companion';
 import { EventLog } from './EventLog';
 import { PlayerHud } from './PlayerHud';
 
@@ -74,5 +75,28 @@ describe('EventLog', () => {
     useGameStore.setState({ eventLog: [{ id: 1, text: 'You get 3 coins.' }] });
     render(<EventLog />);
     expect(screen.getByRole('region', { name: 'Event log' })).toHaveTextContent('You get 3 coins.');
+  });
+});
+
+describe('Mira in the HUD', () => {
+  beforeEach(() => useGameStore.setState(initialState, true));
+  const show = (rules: ReturnType<typeof withMiraFollowing>) => {
+    useGameStore.setState({ started: true, rules, shownRules: rules });
+    render(<PlayerHud />);
+  };
+
+  it('is there with her HP and a way to talk to her while she follows', () => {
+    show(withMiraFollowing(undefined, { hp: { current: 9, max: 16 } }));
+    expect(screen.getByRole('meter', { name: 'Hit points: Mira' })).toHaveAttribute(
+      'aria-valuenow',
+      '9',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Talk/ }));
+    expect(useGameStore.getState().dialogue?.objectId).toBe('mira');
+  });
+
+  it('is not there while she waits at the inn', () => {
+    show(withMiraRescued());
+    expect(screen.queryByRole('meter', { name: 'Hit points: Mira' })).toBeNull();
   });
 });

@@ -24,6 +24,15 @@ export const HIT_POINTS_PER_LEVEL = 2;
 export const LEVEL_XP: readonly number[] = [0, 100, 250, 450, 700];
 /** Ability points that come with each new level. */
 export const ABILITY_POINTS_PER_LEVEL = 1;
+/** Mira, the companion (docs/EXPANSION.md, section 13). Her numbers do not come from the hero's. */
+export const COMPANION = {
+  baseHitPoints: 14,
+  /** For every level of the hero above the first. */
+  hitPointsPerLevel: 2,
+  /** Between two rests. */
+  healingAttempts: 3,
+} as const;
+
 /** The highest an ability can be raised to. */
 export const ABILITY_CAP = 5;
 

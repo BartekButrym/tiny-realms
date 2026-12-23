@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { Suspense, useEffect, type ReactNode } from 'react';
-import { questStatus } from '@tiny-realms/engine';
+import { isCompanionFollowing, questStatus } from '@tiny-realms/engine';
 import { getInteractable } from '../game/interactables';
 import { BIRCHFORD_PLACEMENTS } from '../game/world/birchford';
 import { bridgePlacements } from '../game/world/bridge';
@@ -78,12 +78,16 @@ const LAKE_CHARACTERS = [FISHERMAN_MODEL, ...enemyModelsOf('mirror_lake')];
 const FEN_CHARACTERS = [MIRA_MODEL, ...enemyModelsOf('gloomfen')];
 const RIDGE_CHARACTERS = enemyModelsOf('greyridge');
 
-/** Mira on her island until the innkeeper knows of her, then at the inn: never both in view. */
+/**
+ * Mira on her island until the innkeeper knows of her, then at the inn, unless she is with the hero
+ * (`Companion`): never both in view.
+ */
 function Mira({ at }: { readonly at: 'mira_trapped' | 'mira' }) {
   const isBack = useGameStore(
     (state) => questStatus(state.shownRules, 'lost_healer') === 'completed',
   );
-  if (isBack !== (at === 'mira')) return null;
+  const isAway = useGameStore((state) => isCompanionFollowing(state.shownRules));
+  if (isAway || isBack !== (at === 'mira')) return null;
   return <Npc model={MIRA_MODEL} object={getInteractable(at)} />;
 }
 

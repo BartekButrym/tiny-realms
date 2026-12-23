@@ -22,10 +22,14 @@ export type CharacterModel = {
   readonly materialColors?: Readonly<Record<string, string>>;
 };
 
-/** The hero also runs and jumps. */
-export type HeroModel = CharacterModel & {
+/** The hero and the companion also run. */
+export type WalkerModel = CharacterModel & {
   /** `clipSpeed` is to `clip` what `walkClipSpeed` is to the walk. */
   readonly run: { readonly clip: string; readonly clipSpeed: number };
+};
+
+/** The hero jumps too. */
+export type HeroModel = WalkerModel & {
   /** The part of the clip to play, in seconds: from `takeOff` until the feet are down again. */
   readonly jump: { readonly clip: string; readonly takeOff: number; readonly landing: number };
 };
@@ -91,13 +95,16 @@ export const BLACKSMITH_MODEL: CharacterModel = villager('blacksmith-viking');
 export const FISHERMAN_MODEL: CharacterModel = villager('fisherman-pirate');
 
 /** Mira, the healer (`Witch`): a plum dress and hat instead of the pack's black. */
-export const MIRA_MODEL: CharacterModel = villager('mira-witch', {
-  Clothes: '#7d3f5c',
-  Hat: '#543057',
-  Belt: '#5a4130',
-  Gold: '#d9a441',
-  Hair: '#a9592f',
-});
+export const MIRA_MODEL: WalkerModel = {
+  ...villager('mira-witch', {
+    Clothes: '#7d3f5c',
+    Hat: '#543057',
+    Belt: '#5a4130',
+    Gold: '#d9a441',
+    Hair: '#a9592f',
+  }),
+  run: { clip: 'Run', clipSpeed: HERO_RUN_CLIP_SPEED },
+};
 
 const GOBLIN_SCALE = 0.4;
 

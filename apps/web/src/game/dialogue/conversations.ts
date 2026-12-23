@@ -4,6 +4,7 @@ import {
   isEnemyStanding,
   isWounded,
   questStatus,
+  type GameEvent,
   type GameState,
   type RestPlace,
 } from '@tiny-realms/engine';
@@ -13,6 +14,7 @@ import { brokenBridgeConversation, elderConversation } from './brokenBridge';
 import { close, isBridgeOpen, narrator, offer, says, type Conversation } from './conversation';
 import { crabsConversation, fishermanConversation } from './crabTrouble';
 import { ghostConversation, ghostGraveConversation, miraConversation } from './fenLights';
+import { miraJoinsConversation } from './mira';
 import {
   fallenTrunkConversation,
   innkeeperNews,
@@ -190,6 +192,11 @@ function campfireConversation(state: GameState): Conversation {
       close('Not now.'),
     ],
   };
+}
+
+/** What is said right after an action that calls for words of its own, instead of the usual ones. */
+export function conversationAfter(events: readonly GameEvent[]): Conversation | null {
+  return events.some(({ type }) => type === 'companion_joined') ? miraJoinsConversation() : null;
 }
 
 /**

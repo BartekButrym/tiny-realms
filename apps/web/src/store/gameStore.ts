@@ -1,20 +1,25 @@
 import { create } from 'zustand';
 import {
   ABILITIES,
+  COMPANION_ID,
   ESCAPE_GRACE_SECONDS,
   FINAL_QUEST,
   PLAYER_MOVEMENT,
   applyAction,
   createActorMovement,
+  createFollower,
   createInitialGameState,
   createSeededRng,
   facingFromDirection,
   findNearestInteractable,
   isActionAllowed,
+  isCompanionFollowing,
   isHeroFallen,
   isPositionFree,
   nearestFreePosition,
+  placeFollower,
   questStatus,
+  stepFollower,
   stepMovement,
   type Ability,
   type ActionResult,
@@ -23,6 +28,7 @@ import {
   type ActorMovement,
   type EncounterId,
   type EnemyId,
+  type Follower,
   type GameAction,
   type GameEvent,
   type GameState,
@@ -43,7 +49,7 @@ import { clearSave, readSave, type LoadedGame } from '../game/save/saveGame';
 import type { ScreenId } from '../game/screens/screens';
 import { createGameMasterClient, type GameMasterClient } from '../api/gameMaster';
 import { combatChoices } from '../game/combat/combatView';
-import { conversationFor } from '../game/dialogue/conversations';
+import { conversationAfter, conversationFor } from '../game/dialogue/conversations';
 import {
   advanceDialogue,
   dialogueScript,
@@ -66,7 +72,12 @@ import {
   fightCollisionMap,
   heroPositionFrom,
 } from '../game/world/worldMap';
-import { isPickupObject, type ConversationId, type InteractableId } from '../game/interactables';
+import {
+  getInteractable,
+  isPickupObject,
+  type ConversationId,
+  type InteractableId,
+} from '../game/interactables';
 import { isTrackable, nextTracked, trackableQuests } from '../game/quests/questView';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
 import {
@@ -115,6 +126,11 @@ export type GameStoreState = {
   /** The current Game Master conversation so far; only its last lines are sent (GDD 5.6). */
   readonly gmTranscript: readonly GameMasterLine[];
   readonly player: ActorMovement;
+  /**
+   * Where the companion walks while she follows, or null while she does not. Only movement: whether
+   * she follows is in the rules. Not saved, as she is always near the hero.
+   */
+  readonly companion: Follower | null;
   /** The hero is in the middle of a hop: for the animation and the footsteps, never for the rules. */
   readonly jumping: boolean;
   /** The object E would interact with right now, or null when none is in range. */
@@ -184,6 +200,8 @@ export type GameStoreState = {
   readonly rollPhase: RollPhase;
   /** Advances the hero by one frame; the engine decides where it ends up. */
   readonly movePlayer: (direction: Vec2, deltaSeconds: number, sprint?: boolean) => void;
+  /** Moves the companion by one frame, after the hero. */
+  readonly moveCompanion: (deltaSeconds: number) => void;
   /** Lets `deltaSeconds` pass for the free-roaming enemies, who may notice the hero. */
   readonly passTime: (deltaSeconds: number) => void;
   /** Space: a hop while walking or running. Only for the eye: the engine never knows. */
@@ -192,6 +210,8 @@ export type GameStoreState = {
   readonly land: () => void;
   /** E: moves an open dialogue forward, otherwise interacts with the nearest object. */
   readonly interact: () => void;
+  /** T: a talk with the companion at the hero's side, unless something else is going on. */
+  readonly talkToCompanion: () => void;
   /** Shows the next dialogue line, or closes the dialogue after the last one. */
   readonly advanceDialogue: () => void;
   /** Picks the option of the combat panel with this key, if it is there and can be picked. */
@@ -353,6 +373,7 @@ function initialState() {
     gameMaster: defaultGameMaster(),
     gmTranscript: [] as readonly GameMasterLine[],
     player: createActorMovement(PLAYER_SPAWN, PLAYER_SPAWN_FACING),
+    companion: null as Follower | null,
     jumping: false,
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
     worldClock: 0,
@@ -506,6 +527,26 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     };
   }
 
+  /** The hero turns to somebody or something, and the conversation begins. */
+  function talkTo(id: ConversationId, position: Vec2, isCharacter: boolean) {
+    set({ gmTranscript: [], player: facing(get().player, position) });
+    // Quests may wait for this talk; what is said next already knows of it.
+    if (isCharacter) dispatch({ type: 'talk_to', characterId: id });
+    // The ranger and the goblin are voiced by the Game Master when there is one.
+    const npc = gameMasterNpc(id);
+    if (npc && askGameMaster(id, npc, { type: 'talk' }, [])) return;
+    const { lines, choices } = conversationFor(id, get().rules);
+    set({ dialogue: startDialogue(id, lines, choices) });
+  }
+
+  /** Whom the companion looks at in the open conversation. */
+  function speakerPosition(): Vec2 | null {
+    const { dialogue, player, rules } = get();
+    if (!dialogue) return null;
+    const isHers = dialogue.objectId === COMPANION_ID && isCompanionFollowing(rules);
+    return isHers ? player.position : getInteractable(dialogue.objectId).position;
+  }
+
   /** The enemies of the fight that has just begun step up to the hero. */
   function takeStances(encounterId: EncounterId) {
     const { rules, player, worldClock } = get();
@@ -611,6 +652,24 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       });
     },
 
+    moveCompanion: (deltaSeconds) => {
+      const state = get();
+      const { rules, player, started, companion } = state;
+      if (!started || !isCompanionFollowing(rules)) {
+        if (companion) set({ companion: null });
+        return;
+      }
+      const map = collisionMapFor(rules, bridgeShown(state));
+      const current = companion ?? placeFollower(player, map, PLAYER_MOVEMENT.radius);
+      // In a conversation she finishes her steps; a fight is no time to walk about.
+      let next = isCombatShown(state)
+        ? current
+        : stepFollower(current, player, deltaSeconds, map, PLAYER_MOVEMENT);
+      const speaker = speakerPosition();
+      if (speaker && !next.actor.moving) next = { ...next, actor: facing(next.actor, speaker) };
+      if (next !== companion) set({ companion: next });
+    },
+
     passTime: (deltaSeconds) => {
       const state = get();
       if (deltaSeconds <= 0 || isBusy(state)) return;
@@ -681,15 +740,13 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         });
         return;
       }
-      set({ gmTranscript: [], player: facing(player, target.position) });
-      // Quests may wait for this talk; what is said next already knows of it.
-      if (target.type === 'npc' || target.type === 'enemy')
-        dispatch({ type: 'talk_to', characterId: target.id });
-      // The ranger and the goblin are voiced by the Game Master when there is one.
-      const npc = gameMasterNpc(target.id);
-      if (npc && askGameMaster(target.id, npc, { type: 'talk' }, [])) return;
-      const { lines, choices } = conversationFor(target.id, get().rules);
-      set({ dialogue: startDialogue(target.id, lines, choices) });
+      talkTo(target.id, target.position, target.type === 'npc' || target.type === 'enemy');
+    },
+
+    talkToCompanion: () => {
+      const { rules, companion } = get();
+      if (isBusy(get()) || !isCompanionFollowing(rules)) return;
+      talkTo(COMPANION_ID, (companion?.actor ?? get().player).position, true);
     },
 
     advanceDialogue: () => {
@@ -777,6 +834,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         }
         case 'action': {
           const result = dispatch(choice.effect.action);
+          if (result.events.some((event) => event.type === 'companion_joined')) {
+            // She walks along from where she stands.
+            const { position, facing: heading } = getInteractable(COMPANION_ID);
+            set({ companion: createFollower(createActorMovement(position, heading)) });
+          }
           const outcome = outcomeTexts(result.events);
           if (result.state.combat !== null) {
             // The fight takes over: the combat panel replaces the conversation.
@@ -804,7 +866,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
             ? { type: 'check_result', check }
             : { type: 'talk', playerMessage: playerMessage(choice.label) };
           if (npc && askGameMaster(dialogue.objectId, npc, trigger, told)) return;
-          const next = conversationFor(dialogue.objectId, result.state);
+          const next =
+            conversationAfter(result.events) ?? conversationFor(dialogue.objectId, result.state);
           set({
             dialogue: startDialogue(
               dialogue.objectId,

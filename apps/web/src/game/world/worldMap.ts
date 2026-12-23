@@ -5,6 +5,7 @@ import {
   nearestFreePosition,
   PLAYER_MOVEMENT,
   questStatus,
+  isCompanionFollowing,
   isEnemyStanding,
   interactableObstacles,
   questState,
@@ -69,7 +70,7 @@ function isThere(object: WorldInteractable, state: GameState): boolean {
     case 'mira_trapped':
       return questStatus(state, 'lost_healer') !== 'completed';
     case 'mira':
-      return questStatus(state, 'lost_healer') === 'completed';
+      return questStatus(state, 'lost_healer') === 'completed' && !isCompanionFollowing(state);
     default:
       return true;
   }

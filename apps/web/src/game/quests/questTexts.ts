@@ -15,6 +15,8 @@ export type QuestTexts = {
   readonly giver: QuestTarget;
   /** What to do next: before the quest is accepted, once it is, and with everything done. */
   readonly offer: string;
+  /** The offer while the giver walks beside the hero. */
+  readonly offerBeside?: string;
   readonly started: string;
   readonly ready: string;
   readonly completed: string;
@@ -169,6 +171,7 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
     title: 'Lights over the Fen',
     giver: { name: 'Mira at the inn', position: getInteractable('mira').position },
     offer: 'Talk to Mira at the inn in Birchford.',
+    offerBeside: 'Talk to Mira, who is with you.',
     started: 'Find out who haunts the graveyard in Gloomfen.',
     ready: 'Tell Mira that the ghost is gone.',
     completed: 'Completed: the fen is dark and quiet at night.',

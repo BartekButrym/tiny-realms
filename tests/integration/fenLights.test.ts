@@ -53,7 +53,7 @@ async function turnIn(approach: string, thanks: string) {
   expect(game().rules.player).toMatchObject({ xp: xp + 125, coins: coins + 15 });
   expect(medallions()).toBe(0);
   await talkTo('mira');
-  expect(choiceLabels()).toEqual(['Farewell.']);
+  expect(choiceLabels()).toEqual(['Come with me, Mira.', 'Farewell.']);
   expect(journalPage(QUEST)).toMatchObject({ section: 'completed', target: null });
 }
 

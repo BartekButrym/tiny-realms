@@ -44,6 +44,11 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('KeyJ', true)).toBe('journal');
   });
 
+  it('maps T to a talk with the companion, only while nothing is open', () => {
+    expect(interactionCommandFromKey('KeyT', false)).toBe('talk_companion');
+    expect(interactionCommandFromKey('KeyT', true)).toBeNull();
+  });
+
   it('maps F to an escape, only while something is open', () => {
     expect(interactionCommandFromKey('KeyF', true)).toBe('flee');
     expect(interactionCommandFromKey('KeyF', false)).toBeNull();

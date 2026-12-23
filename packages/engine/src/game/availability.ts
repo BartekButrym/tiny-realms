@@ -1,3 +1,4 @@
+import { isCompanionFollowing } from '../companion/companion';
 import { addItem, hasItem } from '../inventory/inventory';
 import { enemyState, isEnemyStanding, standingEnemies } from '../enemy/enemies';
 import { isWounded } from '../hp/hp';
@@ -137,6 +138,17 @@ export function actionRejection(
       return pickUpRejection(state, action, quests);
     case 'open_chest':
       return state.chest.opened ? 'chest_already_opened' : null;
+    case 'recruit_companion':
+      switch (state.companion.status) {
+        case 'unmet':
+          return 'companion_unavailable';
+        case 'following':
+          return 'companion_already_following';
+        default:
+          return null;
+      }
+    case 'dismiss_companion':
+      return isCompanionFollowing(state) ? null : 'companion_not_following';
     case 'start_combat':
       return standingEnemies(state, action.encounterId).length > 0 ? null : 'enemy_defeated';
     case 'attack':
