@@ -602,7 +602,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     // Quests may wait for this talk; what is said next already knows of it.
     if (isCharacter) dispatch({ type: 'talk_to', characterId: id });
     // Characters are voiced by the Game Master when there is one.
-    const npc = gameMasterNpc(id);
+    const npc = gameMasterNpc(id, get().rules);
     const conversation = () => conversationFor(id, get().rules);
     if (npc && askGameMaster(id, npc, () => ({ type: 'talk' }), [], conversation)) return;
     const { lines, choices } = conversation();
@@ -976,7 +976,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         case 'talk': {
           // Said to the Game Master; nothing reaches the engine.
           const { objectId } = dialogue;
-          const npc = gameMasterNpc(objectId);
+          const npc = gameMasterNpc(objectId, get().rules);
           const message = playerMessage(choice.effect.message);
           set({ gmTranscript: [...state.gmTranscript, { speaker: 'player', text: message }] });
           const trigger = () => ({ type: 'talk', playerMessage: message }) as const;
@@ -1015,7 +1015,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
               ...transcriptLines(told),
             ],
           });
-          const npc = gameMasterNpc(objectId);
+          const npc = gameMasterNpc(objectId, get().rules);
           const trigger = () => triggerAfter(action, result.events, choice.label);
           const conversation = () =>
             conversationAfter(result.events) ?? conversationFor(objectId, get().rules);

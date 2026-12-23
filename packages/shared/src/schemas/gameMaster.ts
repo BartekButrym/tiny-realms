@@ -13,7 +13,15 @@ import { z } from 'zod';
 export const GAME_MASTER_TURN_ENDPOINT = '/api/game-master/turn';
 
 /** Characters the Game Master can voice in a conversation. */
-export const GM_NPC_IDS = ['ranger', 'goblin'] as const;
+export const GM_NPC_IDS = [
+  'ranger',
+  'goblin',
+  'elder',
+  'innkeeper',
+  'blacksmith',
+  'fisherman',
+  'ghost',
+] as const;
 export const GM_SPEAKERS = [...GM_NPC_IDS, 'narrator'] as const;
 export const GM_EMOTIONS = ['neutral', 'friendly', 'hostile', 'afraid'] as const;
 

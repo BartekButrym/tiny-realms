@@ -241,17 +241,28 @@ describe('conversations with the AI Game Master', () => {
     expect(game().dialogue?.lines).toEqual(conversationFor('camp_chest', game().rules).lines);
   });
 
-  it('leaves the villagers to their static lines', () => {
-    for (const { id } of VILLAGERS) {
-      talkTo(id);
-      expect(game().dialogue?.waiting, id).toBeUndefined();
-      expect(game().dialogue?.lines).toEqual(conversationFor(id, game().rules).lines);
-      for (let i = 0; i < 5; i += 1) game().advanceDialogue();
-      pick(id === 'elder' || id === 'fisherman' ? 'Maybe later' : 'Farewell');
-      expect(game().dialogue).toBeNull();
-    }
+  it.each(VILLAGERS)('voices $name, with the static lines in reserve', async ({ id }) => {
+    talkTo(id);
+    expect(game().dialogue?.waiting).toBe(true);
+    expect(gm.calls[0]?.request.npcId).toBe(id);
+    await gm.calls[0]?.answer(aiAnswer({ speaker: id, narration: 'Good day.', options: [] }));
+    expect(game().dialogue?.lines).toEqual([{ speaker: id, text: 'Good day.', ai: true }]);
+    game().closeDialogue();
+
+    talkTo(id);
+    await gm.calls[1]?.fail();
+    expect(game().dialogue?.lines).toEqual(conversationFor(id, game().rules).lines);
+  });
+
+  it('stays static when the contract does not fit', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rules } = game();
+    useGameStore.setState({ rules: { ...rules, player: { ...rules.player, coins: -1 } } });
+    talkTo('ranger');
     expect(gm.calls).toHaveLength(0);
-    expect(game().gmTranscript).toEqual([]);
+    expect(log).toHaveBeenCalledOnce();
+    expect(game().dialogue?.lines).toEqual(conversationFor('ranger', game().rules).lines);
+    log.mockRestore();
   });
 
   it('keeps the Game Master after a restart', () => {

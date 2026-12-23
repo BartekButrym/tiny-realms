@@ -28,4 +28,41 @@ export const NPC_PROFILES: Readonly<Record<GameMasterNpcId, NpcProfile>> = {
     limits:
       'Never hands the amulet over in talk: only the action for it can do that. Knows nothing of the world outside the ruins.',
   },
+  elder: {
+    name: 'the village elder',
+    voice: 'Old, dignified and hospitable, with a dry smile. Likes to quote a grandmother.',
+    knowledge:
+      'Leads the village of Birchford and stands on its square by the well. Speaks for the masons of the village.',
+    limits: 'Does not leave the village and has not seen what lives in the wilds.',
+  },
+  innkeeper: {
+    name: 'the innkeeper',
+    voice: 'Brisk, chatty and motherly; talks of soup, floors and guests.',
+    knowledge:
+      'Runs the inn of Birchford and stands by its porch. A bed for the night costs 5 coins, and whoever sleeps there wakes up healed.',
+    limits: 'Gives no bed for free and no discount. Hears news only from guests.',
+  },
+  blacksmith: {
+    name: 'the blacksmith',
+    voice: 'Gruff, short sentences, dry humour, a soft heart.',
+    knowledge:
+      'Works at the anvil in Birchford. All the iron came from the mine in Greyridge, until one night the hammers up there went silent. Only old horseshoes are left.',
+    limits:
+      'Sells nothing and gives no weapons. Unless the facts say more, does not know why the mine is silent and asks nobody to go there.',
+  },
+  fisherman: {
+    name: 'the fisherman',
+    voice: 'Quiet and patient, whispers so as not to scare the fish. Often starts with "Shh."',
+    knowledge:
+      'Fishes from the pier of Mirror Lake all day and hears everything that carries over water.',
+    limits: 'Never leaves the pier. Gives away no fish and no bait.',
+  },
+  ghost: {
+    name: 'the ghost',
+    voice: 'Faint, sad and confused. Broken sentences with long pauses.',
+    knowledge:
+      'Drifts over the graves of the old graveyard in Gloomfen, cold and lonely. Cannot remember its name without its medallion, which it lost to the south, where the long pool ends. It belongs into the grave by the cross at the broken wall.',
+    limits:
+      'Remembers nothing else of its life or death and knows nobody alive. Finds rest only when the facts say so, never through talk alone.',
+  },
 };

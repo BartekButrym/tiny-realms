@@ -3,8 +3,10 @@ import {
   applyAction,
   createInitialGameState,
   createScriptedRng,
+  questState,
   resolveAbilityCheck,
   type GameState,
+  type QuestState,
 } from '@tiny-realms/engine';
 import { GM_LIMITS, actionKey, type GameMasterNpcId } from '@tiny-realms/shared';
 import { withEnemy } from '../../test/enemies';
@@ -24,15 +26,39 @@ const withAmulet: GameState = {
   enemies: withEnemy(accepted, 'goblin', { items: [], disposition: 'friendly' }).enemies,
 };
 
-const requestFor = (npc: GameMasterNpcId, state: GameState) =>
-  gameMasterRequest(npc, state, { type: 'talk' }, [], conversationFor(npc, state).choices);
+const withQuest = (id: string, patch: Partial<QuestState>, state = start): GameState => ({
+  ...state,
+  quests: { ...state.quests, [id]: { ...questState(state, id), ...patch } },
+});
+
+const objectOf = (npc: GameMasterNpcId) => (npc === 'ghost' ? 'fen_ghost' : npc);
+const requestFor = (npc: GameMasterNpcId, state: GameState) => {
+  const { choices } = conversationFor(objectOf(npc), state);
+  return gameMasterRequest(npc, state, { type: 'talk' }, [], choices);
+};
 const contextOf = (npc: GameMasterNpcId, state: GameState) => requestFor(npc, state).context;
 
 describe('gameMasterNpc', () => {
   it('voices characters, not things', () => {
-    expect(gameMasterNpc('ranger')).toBe('ranger');
-    expect(gameMasterNpc('goblin')).toBe('goblin');
-    expect(gameMasterNpc('camp_chest')).toBeNull();
+    for (const id of [
+      'ranger',
+      'goblin',
+      'elder',
+      'innkeeper',
+      'blacksmith',
+      'fisherman',
+    ] as const) {
+      expect(gameMasterNpc(id, start)).toBe(id);
+    }
+    for (const id of ['camp_chest', 'broken_bridge', 'pier_crabs', 'ghost_grave'] as const) {
+      expect(gameMasterNpc(id, start)).toBeNull();
+    }
+  });
+
+  it('leaves the ghost silent until somebody can help it', () => {
+    expect(gameMasterNpc('fen_ghost', start)).toBeNull();
+    const available = withQuest('fen_lights', { status: 'available' });
+    expect(gameMasterNpc('fen_ghost', available)).toBe('ghost');
   });
 });
 
@@ -74,6 +100,47 @@ describe('the context of a request', () => {
       ability: 'charisma',
       difficultyClass: 12,
     });
+  });
+});
+
+describe('what a character is told of the quests', () => {
+  const questsOf = (npc: GameMasterNpcId, state: GameState) =>
+    contextOf(npc, state).quests.map(({ questId }) => questId);
+
+  it('is nothing the hero has not heard of', () => {
+    // The mine is locked, and nobody has told of the bridge.
+    expect(questsOf('blacksmith', start)).toEqual([]);
+    expect(questsOf('elder', start)).toEqual([]);
+    const free: GameState = { ...start, flags: ['mine_free'] };
+    expect(contextOf('blacksmith', free).flags).toEqual([]);
+  });
+
+  it('is only what concerns the character', () => {
+    const known = Object.keys(start.quests).reduce(
+      (state, id) => withQuest(id, { status: 'active', known: true }, state),
+      start,
+    );
+    expect(questsOf('fisherman', known)).toEqual(['crab_trouble', 'broken_bridge']);
+    expect(questsOf('goblin', known)).toEqual(['lost_amulet']);
+  });
+
+  it('has how an earlier quest was solved, and what it changed', () => {
+    const solved = { status: 'completed', known: true, approach: 'pay_masons' } as const;
+    const state = {
+      ...withQuest('broken_bridge', solved),
+      flags: ['bridge_mended', 'bridge_open', 'crabs_gone'],
+    };
+    const { quests, flags } = contextOf('fisherman', state);
+    expect(quests).toEqual([
+      { questId: 'broken_bridge', status: 'completed', approach: 'pay_masons', closed: [] },
+    ]);
+    expect(flags).toEqual(['bridge_mended', 'bridge_open']);
+  });
+
+  it('includes the ghost itself, whoever has asked for help', () => {
+    expect(questsOf('ghost', withQuest('fen_lights', { status: 'available' }))).toEqual([
+      'fen_lights',
+    ]);
   });
 });
 

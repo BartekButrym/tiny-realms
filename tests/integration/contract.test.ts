@@ -16,6 +16,7 @@ import {
   GM_WORLD_FLAGS,
   type GameMasterEngineAction,
 } from '@tiny-realms/shared';
+import { NPC_PROFILES } from '../../apps/server/src/game-master/profiles';
 import { QUEST_TEXTS } from '../../apps/server/src/game-master/world';
 
 /** The contract repeats the ids of the engine, as neither package may import the other. */
@@ -54,6 +55,7 @@ describe('the numbers in the texts of the server', () => {
     expect(about).toContain(`${BRIDGE_TIMBER} bundles of timber`);
     expect(about).toContain(`${BRIDGE_COINS} coins`);
     expect(ways.bring_timber.attempt).toContain(`${BRIDGE_TIMBER} bundles`);
+    expect(NPC_PROFILES.innkeeper.knowledge).toContain(`${REST_COST.inn} coins`);
     expect(ways.pay_masons.attempt).toContain(`${BRIDGE_COINS} coins`);
   });
 });

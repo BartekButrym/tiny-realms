@@ -4,6 +4,7 @@ import {
   type QuestId,
   type Vec2,
 } from '@tiny-realms/engine';
+import type { GameMasterNpcId } from '@tiny-realms/shared';
 import { CAMPFIRE_POSITION } from '../scene/forest/props';
 import { MIRA_INN_SPOT } from './world/birchford';
 import {
@@ -19,7 +20,10 @@ import { CRAB_SPOT, FISHING_SPOT } from './world/mirrorLake';
 import { BRIDGE } from './world/water';
 
 /** The people of Birchford and Mirror Lake; they give the later quests. */
-export type VillagerId = 'elder' | 'innkeeper' | 'blacksmith' | 'fisherman';
+export type VillagerId = Extract<
+  GameMasterNpcId,
+  'elder' | 'innkeeper' | 'blacksmith' | 'fisherman'
+>;
 
 /** What E opens a conversation with. */
 export type ConversationId =

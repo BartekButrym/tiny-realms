@@ -27,11 +27,25 @@ import {
 const NPC_QUESTS: Readonly<Record<GameMasterNpcId, readonly GameMasterQuestId[]>> = {
   ranger: ['lost_amulet', 'broken_bridge', 'silent_mine'],
   goblin: ['lost_amulet'],
+  elder: ['broken_bridge', 'silent_mine', 'lost_healer'],
+  innkeeper: ['lost_healer', 'broken_bridge', 'silent_mine'],
+  blacksmith: ['silent_mine', 'broken_bridge'],
+  fisherman: ['crab_trouble', 'broken_bridge'],
+  ghost: ['fen_lights'],
 };
 
-function questFact(state: GameState, questId: GameMasterQuestId): QuestFact | null {
+/** Whoever stands in front of the ghost knows of it, also before anybody has asked for help. */
+const IN_PERSON: Readonly<Partial<Record<GameMasterNpcId, GameMasterQuestId>>> = {
+  ghost: 'fen_lights',
+};
+
+function questFact(
+  state: GameState,
+  npcId: GameMasterNpcId,
+  questId: GameMasterQuestId,
+): QuestFact | null {
   const { status, known, approach, closed } = questState(state, questId);
-  if (!known || status === 'locked') return null;
+  if (status === 'locked' || !(known || IN_PERSON[npcId] === questId)) return null;
   // The contract checks the ids of the approaches before the request leaves.
   return { questId, status, approach, closed } as QuestFact;
 }
@@ -50,7 +64,7 @@ export function gameMasterFacts(
   npcId: GameMasterNpcId,
 ): Omit<GameMasterContext, 'availableActions'> {
   const { player, companion } = state;
-  const quests = NPC_QUESTS[npcId].flatMap((id) => questFact(state, id) ?? []);
+  const quests = NPC_QUESTS[npcId].flatMap((id) => questFact(state, npcId, id) ?? []);
   const theirs = new Set(quests.flatMap((q) => flagsOf(questDefinition(QUESTS, q.questId))));
   const isTold = (flag: GameMasterWorldFlag) => theirs.has(flag) && state.flags.includes(flag);
   return {

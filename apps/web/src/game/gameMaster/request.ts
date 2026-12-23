@@ -1,4 +1,10 @@
-import { actionCheck, type GameAction, type GameEvent, type GameState } from '@tiny-realms/engine';
+import {
+  actionCheck,
+  questStatus,
+  type GameAction,
+  type GameEvent,
+  type GameState,
+} from '@tiny-realms/engine';
 import {
   EngineActionSchema,
   GM_LIMITS,
@@ -25,7 +31,11 @@ const NPC_IDS: ReadonlySet<string> = new Set(GM_NPC_IDS);
 const isNpc = (id: string): id is GameMasterNpcId => NPC_IDS.has(id);
 
 /** Who of the Game Master's characters is talked to at an object; null keeps its static text. */
-export function gameMasterNpc(objectId: ConversationId): GameMasterNpcId | null {
+export function gameMasterNpc(objectId: ConversationId, state: GameState): GameMasterNpcId | null {
+  // While its quest is locked the ghost has no eyes for the living, and nothing to say.
+  if (objectId === 'fen_ghost') {
+    return questStatus(state, 'fen_lights') === 'locked' ? null : 'ghost';
+  }
   return isNpc(objectId) ? objectId : null;
 }
 
