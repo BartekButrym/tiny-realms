@@ -104,7 +104,7 @@ describe('gameMasterTurn', () => {
     );
     expect(lines[1]).toEqual({
       speaker: 'narrator',
-      text: 'A check worth trying: Charisma, DC 12. The goblin looks scared.',
+      text: 'The Game Master suggests a check: Charisma, DC 12. The goblin looks scared.',
     });
   });
 

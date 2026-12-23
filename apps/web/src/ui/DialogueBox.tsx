@@ -71,7 +71,7 @@ export function DialogueBox() {
         <footer className="dialogue__footer">
           <span className="dialogue__progress">
             {thinking
-              ? 'Waiting for an answer…'
+              ? 'The Game Master is thinking…'
               : `${dialogue.lineIndex + 1} / ${dialogue.lines.length}`}
           </span>
           <button type="button" className="dialogue__next" onClick={advance}>

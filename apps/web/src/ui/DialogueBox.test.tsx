@@ -95,7 +95,7 @@ describe('DialogueBox', () => {
     expect(useGameStore.getState().dialogue).toBeNull();
   });
 
-  it('shows that an answer is on its way, with a way to skip the wait', () => {
+  it('shows the Game Master thinking, with a way to skip the wait', () => {
     render(<DialogueBox />);
     act(() =>
       useGameStore.setState({
@@ -106,7 +106,7 @@ describe('DialogueBox', () => {
       }),
     );
     const dialog = screen.getByRole('dialog', { name: 'Ranger' });
-    expect(dialog).toHaveTextContent('Waiting for an answer…');
+    expect(dialog).toHaveTextContent('The Game Master is thinking…');
     fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
     // Without a pending request the static conversation is shown at once.
     expect(screen.getByRole('dialog')).toHaveTextContent('Greetings, traveller.');

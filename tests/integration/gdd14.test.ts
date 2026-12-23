@@ -79,7 +79,7 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
     // The proposal is the model's; the ability and the DC are the engine's.
     expect(dialogueText()).toContain('Mine! Everything in these ruins is mine!');
     expect(dialogueText()).toContain(
-      'A check worth trying: Charisma, DC 12. The goblin is afraid of trouble.',
+      'The Game Master suggests a check: Charisma, DC 12. The goblin is afraid of trouble.',
     );
     expect(choiceLabels()).toContain(
       'Hand over the amulet and nobody gets hurt. (Charisma, DC 12)',

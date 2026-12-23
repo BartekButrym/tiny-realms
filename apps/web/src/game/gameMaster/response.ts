@@ -63,7 +63,7 @@ export function gameMasterTurn(response: GameMasterAiResponse, state: GameState)
     if (check) {
       lines.push({
         speaker: 'narrator',
-        text: `A check worth trying: ${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass}. ${reason}`,
+        text: `The Game Master suggests a check: ${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass}. ${reason}`,
       });
     }
   }
