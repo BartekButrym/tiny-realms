@@ -19,12 +19,14 @@ import {
  * web client, the Fastify route and `GameMasterService`, with only the model scripted.
  */
 
+const PERSUADE = 'attempt_approach:lost_amulet:persuade_goblin';
+
 const ranger = {
   greets: aiTurn({
     speaker: 'ranger',
     emotion: 'afraid',
     narration: 'Traveller! A goblin from the ruins took my family amulet.',
-    options: [{ label: 'I will help you get it back.', action: 'accept_quest' }],
+    options: [{ label: 'I will help you get it back.', action: 'accept_quest:lost_amulet' }],
   }),
   thanks: aiTurn({
     speaker: 'ranger',
@@ -35,7 +37,7 @@ const ranger = {
   awaitsAmulet: aiTurn({
     speaker: 'ranger',
     narration: 'Is that… my amulet?',
-    options: [{ label: 'Here is your amulet.', action: 'return_amulet' }],
+    options: [{ label: 'Here is your amulet.', action: 'turn_in_quest:lost_amulet' }],
   }),
   rewards: aiTurn({
     speaker: 'ranger',
@@ -55,10 +57,10 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
         emotion: 'hostile',
         narration: 'Mine! Everything in these ruins is mine!',
         options: [
-          { label: 'Hand over the amulet and nobody gets hurt.', action: 'persuade_goblin' },
+          { label: 'Hand over the amulet and nobody gets hurt.', action: PERSUADE },
           { label: 'I am leaving.', action: 'end_dialogue' },
         ],
-        proposedCheck: { action: 'persuade_goblin', reason: 'The goblin is afraid of trouble.' },
+        proposedCheck: { action: PERSUADE, reason: 'The goblin is afraid of trouble.' },
       }),
       aiTurn({
         speaker: 'goblin',
@@ -91,7 +93,12 @@ describe('GDD 14: talk → proposed check → roll → narration', () => {
     expect(sent?.npcId).toBe('goblin');
     expect(sent?.trigger).toMatchObject({
       type: 'check_result',
-      check: { action: 'persuade_goblin', ability: 'charisma', natural: 15, difficultyClass: 12 },
+      check: {
+        approachId: 'persuade_goblin',
+        ability: 'charisma',
+        natural: 15,
+        difficultyClass: 12,
+      },
     });
     if (sent?.trigger.type !== 'check_result') throw new Error('expected a check result');
     const { check } = sent.trigger;
@@ -115,7 +122,7 @@ describe('GDD 14: goblin → fight → amulet → back to the ranger', () => {
         speaker: 'goblin',
         emotion: 'hostile',
         narration: 'Grrr! Away from my treasures!',
-        options: [{ label: 'Draw your sword!', action: 'start_combat' }],
+        options: [{ label: 'Draw your sword!', action: 'start_combat:goblin' }],
       }),
       ranger.awaitsAmulet,
       ranger.rewards,
@@ -139,8 +146,8 @@ describe('GDD 14: goblin → fight → amulet → back to the ranger', () => {
 
     await talkTo('ranger');
     const asked = backend.requests.at(-1);
-    expect(asked?.context.quest.status).toBe('amulet_found');
-    expect(asked?.context.availableActions.map((a) => a.action)).toContain('return_amulet');
+    expect(asked?.context.quests[0]?.status).toBe('ready_to_turn_in');
+    expect(asked?.context.availableActions.map((a) => a.action.type)).toContain('turn_in_quest');
     await choose('Here is your amulet');
     expect(questStatus(game().rules, 'lost_amulet')).toBe('completed');
     expect(game().rules.player.inventory).toEqual([]);

@@ -1,9 +1,16 @@
-import { actionCheck, isActionAllowed, type GameState } from '@tiny-realms/engine';
-import type { GameMasterResponse } from '@tiny-realms/shared';
+import {
+  QUESTS,
+  REST_COST,
+  actionCheck,
+  isActionAllowed,
+  questDefinition,
+  type GameAction,
+  type GameState,
+} from '@tiny-realms/engine';
+import type { GameMasterAiResponse } from '@tiny-realms/shared';
 import { actionLabel } from '../dialogue/conversation';
 import type { DialogueChoice, DialogueLine } from '../dialogue/dialogue';
-import { ABILITY_NAMES } from '../text/labels';
-import { engineAction } from './request';
+import { ABILITY_NAMES, ITEM_NAMES, coinsLabel } from '../text/labels';
 
 /** What one Game Master answer becomes in the dialogue. */
 export type GameMasterTurn = {
@@ -13,49 +20,66 @@ export type GameMasterTurn = {
 
 const LEAVE: DialogueChoice = { label: 'Walk away.', effect: { type: 'close' } };
 
+/** What the hero gives up for an action: "15 coins", "Bundle of timber ×3", or nothing. */
+function priceOf(action: GameAction): string | null {
+  if (action.type === 'rest') {
+    const coins = REST_COST[action.place];
+    return coins > 0 ? coinsLabel(coins) : null;
+  }
+  if (action.type !== 'attempt_approach') return null;
+  const { approaches } = questDefinition(QUESTS, action.questId);
+  const approach = approaches.find(({ id }) => id === action.approachId);
+  if (approach?.type === 'combat' || !approach?.cost) return null;
+  const { coins = 0, items = [] } = approach.cost;
+  const parts = [
+    ...(coins > 0 ? [coinsLabel(coins)] : []),
+    ...items.map(({ itemId, quantity }) => `${ITEM_NAMES[itemId]} ×${quantity}`),
+  ];
+  return parts.length > 0 ? parts.join(', ') : null;
+}
+
+/** The words are the model's; the check and the price behind them are the engine's. */
+function aiLabel(state: GameState, label: string, action: GameAction): string {
+  const price = priceOf(action);
+  return actionLabel(state, price === null ? label : `${label} (${price})`, action);
+}
+
 /**
  * Turns a validated AI answer into dialogue lines and replies (GDD 5.3 steps 7–8). The answer
  * is a proposal: an option that names an engine action is kept only if the engine allows that
  * action now, and a proposed check is shown with the ability and DC of the engine, not the
  * model. There is always a way out of the conversation.
  */
-export function gameMasterTurn(response: GameMasterResponse, state: GameState): GameMasterTurn {
+export function gameMasterTurn(response: GameMasterAiResponse, state: GameState): GameMasterTurn {
   const lines: [DialogueLine, ...DialogueLine[]] = [
     { speaker: response.speaker, text: response.narration, ai: true },
   ];
 
   const proposed = response.proposedCheck;
-  if (proposed && isActionAllowed(state, engineAction(proposed.action))) {
-    const check = actionCheck(state, engineAction(proposed.action));
+  if (proposed) {
+    const { questId, approachId, reason } = proposed;
+    const action = { type: 'attempt_approach', questId, approachId } as const;
+    const check = isActionAllowed(state, action) ? actionCheck(state, action) : null;
     if (check) {
       lines.push({
         speaker: 'narrator',
-        text: `The Game Master suggests a check: ${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass}. ${proposed.reason}`,
+        text: `The Game Master suggests a check: ${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass}. ${reason}`,
         ai: true,
       });
     }
   }
 
-  const choices: DialogueChoice[] = [];
-  for (const option of response.options) {
-    switch (option.action) {
+  const choices = response.options.flatMap(({ label, action }): DialogueChoice[] => {
+    switch (action.type) {
       case 'end_dialogue':
-        choices.push({ label: option.label, effect: { type: 'close' } });
-        break;
+        return [{ label, effect: { type: 'close' } }];
       case 'continue_dialogue':
-        choices.push({ label: option.label, effect: { type: 'talk', message: option.label } });
-        break;
-      default: {
-        const action = engineAction(option.action);
-        if (isActionAllowed(state, action)) {
-          choices.push({
-            label: actionLabel(state, option.label, action),
-            effect: { type: 'action', action },
-          });
-        }
-      }
+        return [{ label, effect: { type: 'talk', message: label } }];
+      default:
+        if (!isActionAllowed(state, action)) return [];
+        return [{ label: aiLabel(state, label, action), effect: { type: 'action', action } }];
     }
-  }
+  });
   if (!choices.some((choice) => choice.effect.type === 'close')) choices.push(LEAVE);
   return { lines, choices };
 }

@@ -4,9 +4,8 @@ import {
   type GameMasterTurnRequest,
 } from '@tiny-realms/shared';
 import { z } from 'zod';
-import { AiTurnSchema, validateAiTurn } from './aiTurn';
-import { fallbackTurn } from './fallback';
-import { buildTurnPrompt, GAME_MASTER_SYSTEM_PROMPT } from './prompt';
+import { AiTurnSchema, validateReply } from './aiTurn';
+import { buildTurnPrompt, systemPrompt } from './prompt';
 import type { GameMasterProvider } from './provider';
 import { reviewAiTurn } from './sanitize';
 
@@ -22,7 +21,7 @@ export type FallbackReason =
   | 'timeout'
   /** The provider threw: network, HTTP status, refusal, truncated or non-JSON reply. */
   | 'provider_error'
-  /** The reply did not match the schema or broke a conversation rule. */
+  /** The reply did not match the schema or the request. */
   | 'invalid_response';
 
 export type GameMasterTurnResult =
@@ -70,15 +69,19 @@ async function withTimeout<T>(task: (signal: AbortSignal) => Promise<T>, timeout
   }
 }
 
+function fallback(reason: FallbackReason, detail?: unknown): GameMasterTurnResult {
+  return { response: { source: 'fallback' }, fallback: { reason, detail } };
+}
+
 /**
  * The AI Game Master (GDD 5). It turns a validated request into a prompt, asks the provider for
- * a structured reply, validates the reply with Zod, applies the action allowlist and returns
+ * a structured reply, validates the reply with Zod and against the request, and returns
  * narration and options. It never touches game state: options and check proposals only name
  * actions that the engine may later apply under its own rules.
  *
  * `respond` never throws and always returns a valid response. Whatever goes wrong with the model
- * (no provider, timeout, error, invalid reply) the player gets the static fallback, so the
- * quest can always be finished.
+ * (no provider, timeout, error, invalid reply) the answer is `fallback`, and the browser shows its
+ * static conversation, so the game can always be finished.
  */
 export class GameMasterService {
   private readonly provider: GameMasterProvider | null;
@@ -99,50 +102,36 @@ export class GameMasterService {
 
   async respond(request: GameMasterTurnRequest): Promise<GameMasterTurnResult> {
     const provider = this.provider;
-    if (provider === null) return this.fallback(request, 'ai_disabled');
-    if (this.inFlight >= this.maxConcurrentRequests) return this.fallback(request, 'busy');
+    if (provider === null) return fallback('ai_disabled');
+    if (this.inFlight >= this.maxConcurrentRequests) return fallback('busy');
 
+    const system = systemPrompt(request.npcId);
+    const prompt = buildTurnPrompt(request);
     let raw: unknown;
     this.inFlight += 1;
     try {
       raw = await withTimeout(
-        (signal) =>
-          provider.complete(
-            {
-              system: GAME_MASTER_SYSTEM_PROMPT,
-              prompt: buildTurnPrompt(request),
-              outputSchema: AiTurnSchema,
-            },
-            { signal },
-          ),
+        (signal) => provider.complete({ system, prompt, outputSchema: AiTurnSchema }, { signal }),
         this.timeoutMs,
       );
     } catch (error: unknown) {
       const reason = error instanceof GameMasterTimeoutError ? 'timeout' : 'provider_error';
-      return this.fallback(request, reason, error);
+      return fallback(reason, error);
     } finally {
       this.inFlight -= 1;
     }
 
-    const validation = validateAiTurn(raw);
-    if (!validation.ok) return this.fallback(request, 'invalid_response', validation.issues);
+    const validation = validateReply(AiTurnSchema, raw);
+    if (!validation.ok) return fallback('invalid_response', validation.issues);
 
-    const review = reviewAiTurn(validation.turn, request);
-    if (!review.ok) return this.fallback(request, 'invalid_response', review.issues);
+    const review = reviewAiTurn(validation.value, request, prompt);
+    if (!review.ok) return fallback('invalid_response', review.issues);
 
-    // The allowlist cannot produce an invalid response, but the contract is checked anyway.
+    // The review cannot produce an invalid response, but the contract is checked anyway.
     const checked = GameMasterResponseSchema.safeParse(review.response);
     if (!checked.success) {
-      return this.fallback(request, 'invalid_response', z.prettifyError(checked.error));
+      return fallback('invalid_response', z.prettifyError(checked.error));
     }
     return { response: checked.data, fallback: null };
-  }
-
-  private fallback(
-    request: GameMasterTurnRequest,
-    reason: FallbackReason,
-    detail?: unknown,
-  ): GameMasterTurnResult {
-    return { response: fallbackTurn(request), fallback: { reason, detail } };
   }
 }

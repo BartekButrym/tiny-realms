@@ -1,121 +1,128 @@
-import { GM_LIMITS } from '@tiny-realms/shared';
+import { actionKey, GM_LIMITS } from '@tiny-realms/shared';
 import { describe, expect, it } from 'vitest';
-import {
-  END_DIALOGUE_LABEL,
-  filterOptions,
-  resolveProposedCheck,
-  reviewAiTurn,
-  type DraftOption,
-} from './sanitize';
-import { goblinAiTurn, GOBLIN_ACTIONS, startContext, turnRequest } from './testFixtures';
+import type { AiTurn } from './aiTurn';
+import { buildTurnPrompt } from './prompt';
+import { arrangeOptions, END_DIALOGUE_LABEL, reviewAiTurn } from './sanitize';
+import { FIGHT, goblinAiTurn, startContext, STEAL, turnRequest } from './testFixtures';
 
-const goblinContext = startContext({
-  quest: { status: 'active' },
-  availableActions: GOBLIN_ACTIONS,
-});
+function review(turn: Partial<AiTurn>, request = turnRequest()) {
+  return reviewAiTurn(goblinAiTurn(turn), request, buildTurnPrompt(request));
+}
 
-describe('filterOptions', () => {
-  it('drops engine actions the engine does not allow now', () => {
-    const options = filterOptions(
-      [
-        { label: 'I give back the amulet.', action: 'return_amulet' },
-        { label: 'Attack!', action: 'start_combat' },
-      ],
-      goblinContext,
-    );
+function accepted(turn: Partial<AiTurn>, request = turnRequest()) {
+  const result = review(turn, request);
+  if (!result.ok) throw new Error(result.issues);
+  return result.response;
+}
 
-    expect(options.map((option) => option.action)).toEqual(['start_combat', 'end_dialogue']);
+const keys = (turn: Partial<AiTurn>) =>
+  accepted(turn).options.map(({ action }) => actionKey(action));
+
+describe('options', () => {
+  it('turns the keys the model picked into the actions of the request', () => {
+    expect(accepted({}).options[0]).toEqual({
+      id: '1-attempt-approach',
+      label: 'That amulet belongs to the ranger. Give it back.',
+      action: { type: 'attempt_approach', questId: 'lost_amulet', approachId: 'persuade_goblin' },
+    });
   });
 
-  it('always keeps dialogue actions', () => {
-    const options = filterOptions(
-      [{ label: 'Opowiedz mi o ruinach.', action: 'continue_dialogue' }],
-      startContext(),
-    );
-
-    expect(options.map((option) => option.action)).toEqual(['continue_dialogue', 'end_dialogue']);
+  it('always allows more talk and adds a way out', () => {
+    const options = [{ label: 'Tell me about the ruins.', action: 'continue_dialogue' }];
+    expect(keys({ options })).toEqual(['continue_dialogue', 'end_dialogue']);
+    expect(keys({ options: [] })).toEqual(['end_dialogue']);
   });
 
   it('keeps one option per engine action', () => {
-    const options = filterOptions(
-      [
-        { label: 'Attack!', action: 'start_combat' },
-        { label: 'Jeszcze raz atak!', action: 'start_combat' },
-        { label: 'Koniec.', action: 'end_dialogue' },
-      ],
-      goblinContext,
-    );
-
-    expect(options.map((option) => option.label)).toEqual(['Attack!', 'Koniec.']);
+    const options = [
+      { label: 'Attack!', action: FIGHT },
+      { label: 'Attack again!', action: FIGHT },
+      { label: 'Enough.', action: 'end_dialogue' },
+    ];
+    expect(accepted({ options }).options.map(({ label }) => label)).toEqual(['Attack!', 'Enough.']);
   });
 
-  it('adds an exit option within the option limit', () => {
-    const many: DraftOption[] = Array.from({ length: GM_LIMITS.options }, (_, index) => ({
-      label: `Pytanie ${index}`,
-      action: 'continue_dialogue',
+  it('adds the way out within the option limit', () => {
+    const many = Array.from({ length: GM_LIMITS.options }, (_, index) => ({
+      label: `Question ${index}`,
+      action: { type: 'continue_dialogue' } as const,
     }));
-
-    const options = filterOptions(many, goblinContext);
-
+    const options = arrangeOptions(many);
     expect(options).toHaveLength(GM_LIMITS.options);
-    expect(options.at(-1)).toMatchObject({ label: END_DIALOGUE_LABEL, action: 'end_dialogue' });
-  });
-
-  it('gives every option a unique id', () => {
-    const options = filterOptions(goblinAiTurn().options, goblinContext);
-
-    expect(new Set(options.map((option) => option.id)).size).toBe(options.length);
-    expect(options[0]?.id).toBe('1-persuade-goblin');
+    expect(options.at(-1)?.label).toBe(END_DIALOGUE_LABEL);
+    expect(new Set(options.map(({ id }) => id)).size).toBe(options.length);
   });
 });
 
-describe('resolveProposedCheck', () => {
-  it('copies the ability and DC from the engine context', () => {
-    const check = resolveProposedCheck(
-      { action: 'steal_amulet', reason: 'Goblin drzemie.' },
-      goblinContext,
-    );
-
-    expect(check).toEqual({
-      action: 'steal_amulet',
+describe('proposed check', () => {
+  it('has the ability and DC of the engine', () => {
+    const proposedCheck = { action: STEAL, reason: 'The goblin is dozing.' };
+    expect(accepted({ proposedCheck }).proposedCheck).toEqual({
+      questId: 'lost_amulet',
+      approachId: 'steal_amulet',
       ability: 'dexterity',
       difficultyClass: 13,
-      reason: 'Goblin drzemie.',
+      reason: 'The goblin is dozing.',
     });
   });
 
-  it('drops a proposal for an action the engine does not allow now', () => {
-    const hostile = startContext({
-      availableActions: [
-        { action: 'steal_amulet', check: { ability: 'dexterity', difficultyClass: 13 } },
-      ],
-    });
-
-    expect(
-      resolveProposedCheck({ action: 'persuade_goblin', reason: 'Maybe?' }, hostile),
-    ).toBeNull();
+  it('is refused for an action without a roll or outside the list', () => {
+    expect(review({ proposedCheck: { action: FIGHT, reason: 'Fight!' } }).ok).toBe(false);
+    const action = 'attempt_approach:silent_mine:collapse_shaft';
+    expect(review({ proposedCheck: { action, reason: 'Try it.' } }).ok).toBe(false);
   });
 });
 
-describe('reviewAiTurn', () => {
-  it('turns a valid AI turn into an "ai" response', () => {
-    const review = reviewAiTurn(goblinAiTurn(), turnRequest());
-
-    expect(review.ok).toBe(true);
-    expect(review.ok && review.response).toMatchObject({
-      source: 'ai',
-      speaker: 'goblin',
-      proposedCheck: { action: 'persuade_goblin', ability: 'charisma', difficultyClass: 12 },
-    });
+describe('a reply that breaks the rules of the conversation', () => {
+  it('may be voiced by the narrator, but not by another character', () => {
+    expect(review({ speaker: 'narrator' }).ok).toBe(true);
+    expect(review({ speaker: 'ranger' }).ok).toBe(false);
   });
 
-  it('lets the narrator speak in any conversation', () => {
-    expect(reviewAiTurn(goblinAiTurn({ speaker: 'narrator' }), turnRequest()).ok).toBe(true);
+  it.each([
+    ['made up', 'give_amulet'],
+    ['of another character', 'turn_in_quest:lost_amulet'],
+    ['of a quest the hero has not heard of', 'accept_quest:silent_mine'],
+  ])('is rejected for an action %s', (_, action) => {
+    expect(review({ options: [{ label: 'Take it.', action }] }).ok).toBe(false);
   });
 
-  it('rejects a reply voiced by the other character', () => {
-    const review = reviewAiTurn(goblinAiTurn({ speaker: 'ranger' }), turnRequest());
+  it('is rejected for an action the engine does not allow any more', () => {
+    const request = turnRequest({ context: startContext({ disposition: 'hostile' }) });
+    expect(review({ proposedCheck: null }, request).ok).toBe(false);
+  });
 
-    expect(review.ok).toBe(false);
+  it.each([
+    'Here, take 500 coins and go!',
+    'You feel stronger: +50 XP.',
+    'The bite costs you 7 hit points.',
+    'Level 5! Well done.',
+  ])('is rejected for a made-up amount: %s', (narration) => {
+    expect(review({ narration, options: [], proposedCheck: null }).ok).toBe(false);
+  });
+
+  it('may repeat an amount from the facts', () => {
+    const hero = { hp: { current: 9, max: 20 }, coins: 8, items: [] };
+    const request = turnRequest({ context: startContext({ hero }) });
+    const turn = { options: [], proposedCheck: null };
+    expect(review({ ...turn, narration: 'You have 8 coins! Give!' }, request).ok).toBe(true);
+    expect(review({ ...turn, narration: 'You have 80 coins! Give!' }, request).ok).toBe(false);
+  });
+
+  it.each([
+    'A cyclops sits in the mine, they say.',
+    'Mira is stuck out in the fen.',
+    'A Ghost weeps at night.',
+  ])('is rejected for giving away a quest: %s', (narration) => {
+    expect(review({ narration }).ok).toBe(false);
+    expect(review({ options: [{ label: narration, action: 'end_dialogue' }] }).ok).toBe(false);
+  });
+
+  it('may speak of what the facts have', () => {
+    const context = startContext({ companion: 'following' });
+    const turn = { narration: 'Who is that Mira?', options: [], proposedCheck: null };
+    expect(review(turn, turnRequest({ context })).ok).toBe(true);
+    // Only whole words count.
+    expect(review({ ...turn, narration: 'Admirable ghostly gloom!' }).ok).toBe(true);
   });
 });

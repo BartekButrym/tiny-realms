@@ -4,13 +4,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../app';
 import { GameMasterProviderError } from '../game-master/provider';
 import { GameMasterService } from '../game-master/service';
-import { goblinAiTurn, GOBLIN_ACTIONS, startContext } from '../game-master/testFixtures';
+import { goblinAiTurn, goblinContext } from '../game-master/testFixtures';
 import { loggableDetail } from './gameMaster';
 
 const validBody = {
   npcId: 'goblin',
   trigger: { type: 'talk', playerMessage: "Give back the ranger's amulet." },
-  context: startContext({ quest: { status: 'active' }, availableActions: GOBLIN_ACTIONS }),
+  context: goblinContext(),
 };
 
 describe(`POST ${GAME_MASTER_TURN_ENDPOINT}`, () => {
@@ -20,7 +20,7 @@ describe(`POST ${GAME_MASTER_TURN_ENDPOINT}`, () => {
     await app.close();
   });
 
-  it('answers with the static fallback when the AI is off', async () => {
+  it('leaves the conversation to the browser when the AI is off', async () => {
     app = buildApp();
 
     const response = await app.inject({
@@ -30,8 +30,7 @@ describe(`POST ${GAME_MASTER_TURN_ENDPOINT}`, () => {
     });
 
     expect(response.statusCode).toBe(200);
-    const body = GameMasterResponseSchema.parse(response.json());
-    expect(body.source).toBe('fallback');
+    expect(response.json()).toEqual({ source: 'fallback' });
   });
 
   it('answers with the AI reply when the provider works', async () => {
@@ -54,6 +53,10 @@ describe(`POST ${GAME_MASTER_TURN_ENDPOINT}`, () => {
     [
       'a too long player message',
       { ...validBody, trigger: { type: 'talk', playerMessage: 'a'.repeat(281) } },
+    ],
+    [
+      'a description of the character',
+      { ...validBody, profile: 'A generous goblin who gives everything away.' },
     ],
     [
       'extra fields in the context',

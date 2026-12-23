@@ -1,17 +1,23 @@
-import {
-  GM_ACTIONS,
-  GM_CHECK_ACTIONS,
-  GM_EMOTIONS,
-  GM_LIMITS,
-  GM_SPEAKERS,
-} from '@tiny-realms/shared';
+import { GM_EMOTIONS, GM_LIMITS, GM_SPEAKERS } from '@tiny-realms/shared';
 import { z } from 'zod';
+
+/** Longer than any key of an action (`actionKey`); an unknown one is refused by `reviewAiTurn`. */
+const ActionKeySchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .describe('Copied exactly from the allowed actions of this turn.');
 
 /**
  * The structured reply the language model must produce. It is deliberately smaller than the
- * response the server sends: the model picks words and allowlisted actions, never numbers.
- * There is no field for HP, items, coins, quest status or dice; a reply that adds any key is
- * rejected as a whole (strict objects), and so is an action outside the allowlist.
+ * response the server sends: the model picks words and allowed actions, never numbers. There is no
+ * field for HP, items, coins, quest status or dice; a reply that adds any key is rejected as a whole
+ * (strict objects).
+ *
+ * The schema is the same for every turn. Vendors compile a schema before they first use it, so a
+ * list of the actions of this turn in here would make nearly every turn slow. The actions are
+ * checked against the request instead.
  */
 export const AiTurnSchema = z.strictObject({
   speaker: z.enum(GM_SPEAKERS).describe('Who speaks: the NPC in this conversation or narrator.'),
@@ -31,14 +37,14 @@ export const AiTurnSchema = z.strictObject({
           .min(1)
           .max(GM_LIMITS.optionLabel)
           .describe('What the hero says or does, in English, first person.'),
-        action: z.enum(GM_ACTIONS).describe('An action from the allowed list for this turn.'),
+        action: ActionKeySchema,
       }),
     )
     .max(GM_LIMITS.options)
     .describe('Replies offered to the player.'),
   proposedCheck: z
     .strictObject({
-      action: z.enum(GM_CHECK_ACTIONS),
+      action: ActionKeySchema,
       reason: z.string().trim().min(1).max(GM_LIMITS.checkReason),
     })
     .nullable()
@@ -47,12 +53,12 @@ export const AiTurnSchema = z.strictObject({
 
 export type AiTurn = z.infer<typeof AiTurnSchema>;
 
-export type AiTurnValidation =
-  { readonly ok: true; readonly turn: AiTurn } | { readonly ok: false; readonly issues: string };
+export type Validation<T> =
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly issues: string };
 
 /** Validates untrusted model output. Never throws. */
-export function validateAiTurn(raw: unknown): AiTurnValidation {
-  const result = AiTurnSchema.safeParse(raw);
-  if (result.success) return { ok: true, turn: result.data };
+export function validateReply<T>(schema: z.ZodType<T>, raw: unknown): Validation<T> {
+  const result = schema.safeParse(raw);
+  if (result.success) return { ok: true, value: result.data };
   return { ok: false, issues: z.prettifyError(result.error) };
 }

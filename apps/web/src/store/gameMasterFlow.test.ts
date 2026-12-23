@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createActorMovement, rngForRolls, questStatus } from '@tiny-realms/engine';
-import type { GameMasterResponse, GameMasterTurnRequest } from '@tiny-realms/shared';
+import type {
+  GameMasterAiResponse,
+  GameMasterResponse,
+  GameMasterTurnRequest,
+} from '@tiny-realms/shared';
 import type { GameMasterClient } from '../api/gameMaster';
 import { conversationFor } from '../game/dialogue/conversations';
 import { VILLAGERS, getInteractable, type InteractableId } from '../game/interactables';
@@ -38,16 +42,23 @@ function fakeGameMaster() {
   return { client, calls };
 }
 
-function aiAnswer(patch: Partial<GameMasterResponse> = {}): GameMasterResponse {
+const PERSUADE = {
+  type: 'attempt_approach',
+  questId: 'lost_amulet',
+  approachId: 'persuade_goblin',
+} as const;
+const ACCEPT = { type: 'accept_quest', questId: 'lost_amulet' } as const;
+
+function aiAnswer(patch: Partial<GameMasterAiResponse> = {}): GameMasterResponse {
   return {
     source: 'ai',
     speaker: 'ranger',
     narration: 'Ah, a traveller! The forest has whispered about you since morning.',
     emotion: 'friendly',
     options: [
-      { id: 'help', label: 'How can I help?', action: 'continue_dialogue' },
-      { id: 'yes', label: 'I will find your amulet.', action: 'accept_quest' },
-      { id: 'bye', label: 'Farewell.', action: 'end_dialogue' },
+      { id: 'help', label: 'How can I help?', action: { type: 'continue_dialogue' } },
+      { id: 'yes', label: 'I will find your amulet.', action: ACCEPT },
+      { id: 'bye', label: 'Farewell.', action: { type: 'end_dialogue' } },
     ],
     proposedCheck: null,
     ...patch,
@@ -90,7 +101,10 @@ describe('conversations with the AI Game Master', () => {
     expect(gm.calls[0]?.request).toMatchObject({
       npcId: 'ranger',
       trigger: { type: 'talk' },
-      context: { quest: { status: 'not_started' }, availableActions: [{ action: 'accept_quest' }] },
+      context: {
+        quests: [{ questId: 'lost_amulet', status: 'available' }],
+        availableActions: [{ action: ACCEPT }],
+      },
       recentLines: [],
     });
   });
@@ -120,7 +134,8 @@ describe('conversations with the AI Game Master', () => {
       GAME_MASTER_WAITING_TEXT,
     ]);
     expect(gm.calls[1]?.request.trigger).toEqual({
-      type: 'talk',
+      type: 'action_result',
+      action: ACCEPT,
       playerMessage: 'I will find your amulet.',
     });
     expect(gm.calls[1]?.request.recentLines).toEqual([
@@ -157,8 +172,8 @@ describe('conversations with the AI Game Master', () => {
         speaker: 'goblin',
         narration: 'Mine! All mine!',
         options: [
-          { id: 'talk', label: 'Let us talk.', action: 'persuade_goblin' },
-          { id: 'bye', label: 'I am going.', action: 'end_dialogue' },
+          { id: 'talk', label: 'Let us talk.', action: PERSUADE },
+          { id: 'bye', label: 'I am going.', action: { type: 'end_dialogue' } },
         ],
       }),
     );
@@ -169,7 +184,8 @@ describe('conversations with the AI Game Master', () => {
     expect(gm.calls[1]?.request.trigger).toEqual({
       type: 'check_result',
       check: {
-        action: 'persuade_goblin',
+        questId: 'lost_amulet',
+        approachId: 'persuade_goblin',
         ability: 'charisma',
         natural: 15,
         modifierTotal: 1,
@@ -180,9 +196,9 @@ describe('conversations with the AI Game Master', () => {
     });
   });
 
-  it('falls back to the static conversation when the server used its fallback', async () => {
+  it('shows the static conversation when the server has no AI turn', async () => {
     talkTo('ranger');
-    await gm.calls[0]?.answer(aiAnswer({ source: 'fallback' }));
+    await gm.calls[0]?.answer({ source: 'fallback' });
     const fallback = conversationFor('ranger', game().rules);
     expect(game().dialogue?.lines).toEqual(fallback.lines);
     expect(game().dialogue?.choices).toEqual(fallback.choices);

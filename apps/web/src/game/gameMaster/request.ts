@@ -1,127 +1,70 @@
+import { actionCheck, type GameAction, type GameEvent, type GameState } from '@tiny-realms/engine';
 import {
-  actionCheck,
-  enemyState,
-  isActionAllowed,
-  isEnemyStanding,
-  isInCombat,
-  questStatus,
-  type AbilityCheckResult,
-  type GameAction,
-  type GameEvent,
-  type GameState,
-  type QuestStatus,
-} from '@tiny-realms/engine';
-import {
-  GM_CHECK_ACTIONS,
-  GM_ITEM_IDS,
+  EngineActionSchema,
   GM_LIMITS,
+  GM_NPC_IDS,
   GameMasterTurnRequestSchema,
-  type CheckResult,
+  type AvailableAction,
   type DialogueLine as GameMasterLine,
-  type GameMasterCheckAction,
-  type GameMasterContext,
-  type GameMasterEngineAction,
   type GameMasterNpcId,
   type GameMasterTrigger,
   type GameMasterTurnRequest,
 } from '@tiny-realms/shared';
-import type { InteractableId } from '../interactables';
+import type { DialogueChoice } from '../dialogue/dialogue';
+import type { ConversationId } from '../interactables';
+import { gameMasterFacts } from './facts';
 
 /**
- * Builds what the browser sends to the AI Game Master (GDD 5.3, 5.5): a limited snapshot of
- * the engine state, the engine actions allowed in this conversation right now, the trigger and
- * the last few lines. The Game Master never sees more, and its options are filtered against
- * `availableActions` on the server and against the engine here.
+ * Builds what the browser sends to the AI Game Master (GDD 5.3, 5.5): a few facts of the engine
+ * state, the engine actions allowed in this conversation right now, the trigger and the last few
+ * lines. The Game Master never sees more, and its options are checked against `availableActions` on
+ * the server and against the engine here.
  */
 
-/** Engine actions that belong to each conversation; the rest are never offered there. */
-const NPC_ACTIONS: Readonly<Record<GameMasterNpcId, readonly GameMasterEngineAction[]>> = {
-  ranger: ['accept_quest', 'return_amulet'],
-  goblin: ['persuade_goblin', 'steal_amulet', 'start_combat'],
-};
+const NPC_IDS: ReadonlySet<string> = new Set(GM_NPC_IDS);
+const isNpc = (id: string): id is GameMasterNpcId => NPC_IDS.has(id);
 
-const AMULET = 'lost_amulet';
-
-/** What the contract's actions are in the engine; the contract knows only the lost amulet. */
-const ENGINE_ACTIONS: Readonly<Record<GameMasterEngineAction, GameAction>> = {
-  accept_quest: { type: 'accept_quest', questId: AMULET },
-  return_amulet: { type: 'turn_in_quest', questId: AMULET },
-  persuade_goblin: { type: 'attempt_approach', questId: AMULET, approachId: 'persuade_goblin' },
-  steal_amulet: { type: 'attempt_approach', questId: AMULET, approachId: 'steal_amulet' },
-  start_combat: { type: 'start_combat', encounterId: 'goblin' },
-};
-
-export function engineAction(action: GameMasterEngineAction): GameAction {
-  return ENGINE_ACTIONS[action];
+/** Who of the Game Master's characters is talked to at an object; null keeps its static text. */
+export function gameMasterNpc(objectId: ConversationId): GameMasterNpcId | null {
+  return isNpc(objectId) ? objectId : null;
 }
 
-const CONTRACT_STATUS: Readonly<Record<QuestStatus, GameMasterContext['quest']['status']>> = {
-  locked: 'not_started',
-  available: 'not_started',
-  active: 'active',
-  ready_to_turn_in: 'amulet_found',
-  completed: 'completed',
-};
-
-const CHECK_ACTIONS: ReadonlySet<string> = new Set(GM_CHECK_ACTIONS);
-const isCheckAction = (purpose: string): purpose is GameMasterCheckAction =>
-  CHECK_ACTIONS.has(purpose);
-
-/** The items of the contract; the Game Master knows nothing of the later quests (stage 16). */
-type ContractItem = GameMasterContext['player']['inventory'][number]['itemId'];
-const CONTRACT_ITEMS: ReadonlySet<string> = new Set(GM_ITEM_IDS);
-const isContractItem = (id: string): id is ContractItem => CONTRACT_ITEMS.has(id);
-
-/** Objects the Game Master voices; others (the chest) keep their static text. */
-export function gameMasterNpc(objectId: InteractableId): GameMasterNpcId | null {
-  return objectId === 'ranger' || objectId === 'goblin' ? objectId : null;
+/**
+ * The actions of a conversation: exactly those the static one offers at this moment, with the check
+ * of the engine. So the AI can lead to nothing that is not possible without it.
+ */
+export function availableActions(
+  state: GameState,
+  choices: readonly DialogueChoice[],
+): AvailableAction[] {
+  return choices.flatMap(({ effect }) => {
+    if (effect.type !== 'action') return [];
+    const action = EngineActionSchema.parse(effect.action);
+    const check = actionCheck(state, effect.action);
+    return [check ? { action, check } : { action }];
+  });
 }
 
-export function gameMasterContext(state: GameState, npcId: GameMasterNpcId): GameMasterContext {
-  const { player } = state;
-  const goblin = enemyState(state, 'goblin');
-  return {
-    quest: { status: CONTRACT_STATUS[questStatus(state, AMULET)] },
-    player: {
-      hp: player.hp,
-      stats: player.stats,
-      inventory: player.inventory.flatMap(({ id, quantity }) =>
-        isContractItem(id) ? [{ itemId: id, quantity }] : [],
-      ),
-      coins: player.coins,
-    },
-    goblin: {
-      hp: goblin.hp,
-      alive: isEnemyStanding(state, 'goblin'),
-      hasAmulet: goblin.items.includes('ranger_amulet'),
-      disposition: goblin.disposition,
-    },
-    inCombat: isInCombat(state),
-    availableActions: NPC_ACTIONS[npcId]
-      .filter((action) => isActionAllowed(state, engineAction(action)))
-      .map((action) => {
-        const check = actionCheck(state, engineAction(action));
-        return check ? { action, check } : { action };
-      }),
-  };
-}
-
-/** The check the engine rolled for the last action, if it was a persuasion or a theft. */
-export function checkResultFrom(events: readonly GameEvent[]): CheckResult | null {
-  for (const event of events) {
-    if (event.type !== 'ability_check' || !isCheckAction(event.purpose)) continue;
-    const check: AbilityCheckResult = event.check;
-    return {
-      action: event.purpose,
-      ability: check.ability,
-      natural: check.natural,
-      modifierTotal: check.modifierTotal,
-      total: check.total,
-      difficultyClass: check.target,
-      outcome: check.outcome,
-    };
+/** What the Game Master is told after an action: the roll of the engine, if there was one. */
+export function triggerAfter(
+  action: GameAction,
+  events: readonly GameEvent[],
+  message: string,
+): GameMasterTrigger {
+  const rolled = events.find((event) => event.type === 'ability_check');
+  if (action.type === 'attempt_approach' && rolled) {
+    const { ability, natural, modifierTotal, total, target, outcome } = rolled.check;
+    const { questId, approachId } = action;
+    const roll = { ability, natural, modifierTotal, total, difficultyClass: target, outcome };
+    // The contract checks the ids before the request leaves.
+    const check = { questId, approachId, ...roll };
+    return { type: 'check_result', check } as GameMasterTrigger;
   }
-  return null;
+  return {
+    type: 'action_result',
+    action: EngineActionSchema.parse(action),
+    playerMessage: playerMessage(message),
+  };
 }
 
 /** Keeps the transcript within the contract: the last lines, each one cut to the limit. */
@@ -133,19 +76,24 @@ export function recentLines(transcript: readonly GameMasterLine[]): GameMasterLi
 }
 
 /**
- * The request for one Game Master turn. It is checked against the shared schema before it
- * leaves, so a mismatch between the engine and the contract fails here, not on the server.
+ * The request for one Game Master turn; `choices` are those of the static conversation. It is
+ * checked against the shared schema before it leaves and throws when the two do not fit: the caller
+ * then shows the static conversation.
  */
 export function gameMasterRequest(
   npcId: GameMasterNpcId,
   state: GameState,
   trigger: GameMasterTrigger,
   transcript: readonly GameMasterLine[],
+  choices: readonly DialogueChoice[],
 ): GameMasterTurnRequest {
   return GameMasterTurnRequestSchema.parse({
     npcId,
     trigger,
-    context: gameMasterContext(state, npcId),
+    context: {
+      ...gameMasterFacts(state, npcId),
+      availableActions: availableActions(state, choices),
+    },
     recentLines: recentLines(transcript),
   });
 }

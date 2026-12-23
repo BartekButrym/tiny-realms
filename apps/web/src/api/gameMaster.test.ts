@@ -4,13 +4,13 @@ import { GAME_MASTER_TURN_ENDPOINT, type GameMasterResponse } from '@tiny-realms
 import { gameMasterRequest } from '../game/gameMaster/request';
 import { createGameMasterClient } from './gameMaster';
 
-const request = gameMasterRequest('ranger', createInitialGameState(), { type: 'talk' }, []);
+const request = gameMasterRequest('ranger', createInitialGameState(), { type: 'talk' }, [], []);
 const answer: GameMasterResponse = {
   source: 'ai',
   speaker: 'ranger',
   narration: 'Greetings, traveller.',
   emotion: 'friendly',
-  options: [{ id: 'bye', label: 'Farewell.', action: 'end_dialogue' }],
+  options: [{ id: 'bye', label: 'Farewell.', action: { type: 'end_dialogue' } }],
   proposedCheck: null,
 };
 
@@ -27,6 +27,12 @@ describe('createGameMasterClient', () => {
     expect(init?.method).toBe('POST');
     expect(init?.signal).toBe(signal);
     expect(JSON.parse(String(init?.body))).toEqual(request);
+  });
+
+  it('passes on that there is no AI turn', async () => {
+    const client = createGameMasterClient(reply({ source: 'fallback' }));
+    const { signal } = new AbortController();
+    await expect(client(request, signal)).resolves.toEqual({ source: 'fallback' });
   });
 
   it('rejects an HTTP error', async () => {

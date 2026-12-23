@@ -5,7 +5,7 @@ import { healthRoutes } from './routes/health';
 
 export type AppOptions = {
   readonly server?: FastifyServerOptions;
-  /** Defaults to a Game Master without a model, which answers with the static fallback. */
+  /** Defaults to a Game Master without a model, which leaves every conversation to the browser. */
   readonly gameMaster?: GameMasterService;
 };
 

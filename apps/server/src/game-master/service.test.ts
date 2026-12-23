@@ -1,7 +1,7 @@
 import { GameMasterResponseSchema } from '@tiny-realms/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { AiTurnSchema } from './aiTurn';
-import { GAME_MASTER_SYSTEM_PROMPT } from './prompt';
+import { systemPrompt } from './prompt';
 import type { GameMasterCompletionRequest, GameMasterProvider } from './provider';
 import { GameMasterService } from './service';
 import { goblinAiTurn, turnRequest } from './testFixtures';
@@ -32,8 +32,10 @@ describe('GameMasterService', () => {
     const result = await service.respond(turnRequest());
 
     expect(result.fallback).toBeNull();
-    expect(result.response.source).toBe('ai');
-    expect(result.response.narration).toBe(goblinAiTurn().narration);
+    expect(result.response).toMatchObject({
+      source: 'ai',
+      narration: goblinAiTurn().narration,
+    });
     expect(GameMasterResponseSchema.safeParse(result.response).success).toBe(true);
   });
 
@@ -47,7 +49,7 @@ describe('GameMasterService', () => {
 
     const [request] = fake.complete.mock.calls[0] ?? [];
     expect(request).toMatchObject<Partial<GameMasterCompletionRequest>>({
-      system: GAME_MASTER_SYSTEM_PROMPT,
+      system: systemPrompt('goblin'),
       outputSchema: AiTurnSchema,
     });
     expect(request?.prompt).toContain('<player_message>Hand over the amulet!</player_message>');
@@ -92,6 +94,8 @@ describe('GameMasterService', () => {
       { ...goblinAiTurn(), options: [{ label: 'Bierz!', action: 'give_amulet' }] },
     ],
     ['a state change', { ...goblinAiTurn(), playerHp: 0 }],
+    ['a made-up reward', { ...goblinAiTurn(), narration: 'Take 500 coins!' }],
+    ['an unknown quest', { ...goblinAiTurn(), narration: 'A cyclops holds the mine.' }],
   ])('uses the fallback for a reply with %s', async (_, reply) => {
     const service = new GameMasterService({ provider: provider(async () => reply) });
 

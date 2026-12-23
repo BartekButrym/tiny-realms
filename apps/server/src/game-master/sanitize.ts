@@ -1,123 +1,125 @@
 import {
-  GM_DIALOGUE_ACTIONS,
+  actionKey,
   GM_LIMITS,
+  type AvailableAction,
   type GameMasterAction,
-  type GameMasterContext,
+  type GameMasterAiResponse,
   type GameMasterNpcId,
   type GameMasterOption,
-  type GameMasterResponse,
   type GameMasterSpeaker,
   type GameMasterTurnRequest,
   type ProposedCheck,
 } from '@tiny-realms/shared';
 import type { AiTurn } from './aiTurn';
+import { unsupportedClaim } from './claims';
+import { describeCharacter } from './prompt';
 
 /** Label of the exit option the server adds when a turn has none. */
 export const END_DIALOGUE_LABEL = 'End the conversation.';
 
-export type DraftOption = { readonly label: string; readonly action: GameMasterAction };
-export type DraftCheck = { readonly action: ProposedCheck['action']; readonly reason: string };
+const CONTINUE = { type: 'continue_dialogue' } as const;
+const END = { type: 'end_dialogue' } as const;
 
-/** The content of a turn before the allowlist is applied, from the AI or from the fallback. */
-export type DraftTurn = {
-  readonly speaker: GameMasterSpeaker;
-  readonly narration: string;
-  readonly emotion: GameMasterResponse['emotion'];
-  readonly options: readonly DraftOption[];
-  readonly proposedCheck: DraftCheck | null;
-};
-
-const DIALOGUE_ACTIONS: ReadonlySet<GameMasterAction> = new Set(GM_DIALOGUE_ACTIONS);
-
-/** Whether an option's action may be offered now: dialogue steering always, engine actions only when allowed. */
-export function isActionAvailable(action: GameMasterAction, context: GameMasterContext): boolean {
-  if (DIALOGUE_ACTIONS.has(action)) return true;
-  return context.availableActions.some((entry) => entry.action === action);
-}
-
-/** Who may speak in a conversation with `npcId`: that NPC or the narrator, never the other NPC. */
+/** Who may speak in a conversation with `npcId`: that NPC or the narrator, nobody else. */
 export function isSpeakerAllowed(speaker: GameMasterSpeaker, npcId: GameMasterNpcId): boolean {
   return speaker === 'narrator' || speaker === npcId;
 }
 
 /**
- * Keeps only options the engine allows now, at most one per engine action, and always leaves a
- * way out of the conversation, so the player can never get stuck on a bad reply.
+ * The action a key stands for, or null when it is not on the list of this turn. The model never
+ * makes up an action: it only picks one the request has.
  */
-export function filterOptions(
-  options: readonly DraftOption[],
-  context: GameMasterContext,
-): GameMasterOption[] {
-  const seenEngineActions = new Set<GameMasterAction>();
-  const kept: DraftOption[] = [];
-  for (const option of options) {
-    if (!isActionAvailable(option.action, context)) continue;
-    if (!DIALOGUE_ACTIONS.has(option.action)) {
-      if (seenEngineActions.has(option.action)) continue;
-      seenEngineActions.add(option.action);
-    }
-    kept.push(option);
-  }
-  if (!kept.some((option) => option.action === 'end_dialogue')) {
+export function pickAction(
+  key: string,
+  available: readonly AvailableAction[],
+): GameMasterAction | null {
+  if (key === CONTINUE.type) return CONTINUE;
+  if (key === END.type) return END;
+  return available.find(({ action }) => actionKey(action) === key)?.action ?? null;
+}
+
+type DraftOption = { readonly label: string; readonly action: GameMasterAction };
+
+/**
+ * At most one option per engine action, and always a way out of the conversation, so the player
+ * can never get stuck on a bad reply.
+ */
+export function arrangeOptions(options: readonly DraftOption[]): GameMasterOption[] {
+  const seen = new Set<string>();
+  const kept = options.filter(({ action }) => {
+    if (action.type === 'continue_dialogue' || action.type === 'end_dialogue') return true;
+    const key = actionKey(action);
+    return !seen.has(key) && seen.add(key);
+  });
+  if (!kept.some(({ action }) => action.type === 'end_dialogue')) {
     kept.splice(GM_LIMITS.options - 1);
-    kept.push({ label: END_DIALOGUE_LABEL, action: 'end_dialogue' });
+    kept.push({ label: END_DIALOGUE_LABEL, action: END });
   }
-  return kept.slice(0, GM_LIMITS.options).map((option, index) => ({
-    id: `${index + 1}-${option.action}`.replaceAll('_', '-'),
-    label: option.label,
-    action: option.action,
+  return kept.map(({ label, action }, index) => ({
+    id: `${index + 1}-${action.type}`.replaceAll('_', '-'),
+    label,
+    action,
   }));
 }
 
-/**
- * A check proposal survives only when the engine offers that action with a check now. Its
- * ability and DC are copied from the engine's context: the Game Master cannot set the difficulty.
- */
-export function resolveProposedCheck(
-  draft: DraftCheck | null,
-  context: GameMasterContext,
+/** The ability and DC of a proposal are the engine's: the Game Master cannot set the difficulty. */
+function resolveCheck(
+  { action: key, reason }: NonNullable<AiTurn['proposedCheck']>,
+  available: readonly AvailableAction[],
 ): ProposedCheck | null {
-  if (draft === null) return null;
-  const check = context.availableActions.find((entry) => entry.action === draft.action)?.check;
-  if (check === undefined) return null;
-  return {
-    action: draft.action,
-    ability: check.ability,
-    difficultyClass: check.difficultyClass,
-    reason: draft.reason,
-  };
-}
-
-/** Applies the allowlist to a draft turn and produces the response sent to the browser. */
-export function finalizeTurn(
-  draft: DraftTurn,
-  request: GameMasterTurnRequest,
-  source: GameMasterResponse['source'],
-): GameMasterResponse {
-  return {
-    source,
-    speaker: draft.speaker,
-    narration: draft.narration,
-    emotion: draft.emotion,
-    options: filterOptions(draft.options, request.context),
-    proposedCheck: resolveProposedCheck(draft.proposedCheck, request.context),
-  };
+  const entry = available.find(({ action }) => actionKey(action) === key);
+  if (!entry?.check || entry.action.type !== 'attempt_approach') return null;
+  const { questId, approachId } = entry.action;
+  const { ability, difficultyClass } = entry.check;
+  return { questId, approachId, ability, difficultyClass, reason };
 }
 
 export type AiTurnReview =
-  | { readonly ok: true; readonly response: GameMasterResponse }
+  | { readonly ok: true; readonly response: GameMasterAiResponse }
   | { readonly ok: false; readonly issues: string };
 
 /**
- * Checks a schema-valid AI turn against the conversation. A reply voiced by the wrong character
- * is rejected as a whole; options and checks the engine does not allow are dropped.
+ * Checks a schema-valid AI turn against the conversation. The wrong speaker, an action that is not
+ * on the list, or a claim the prompt does not support rejects the reply as a whole.
  */
-export function reviewAiTurn(turn: AiTurn, request: GameMasterTurnRequest): AiTurnReview {
-  if (!isSpeakerAllowed(turn.speaker, request.npcId)) {
-    return {
-      ok: false,
-      issues: `speaker "${turn.speaker}" cannot talk in a conversation with ${request.npcId}`,
-    };
+export function reviewAiTurn(
+  turn: AiTurn,
+  request: GameMasterTurnRequest,
+  prompt: string,
+): AiTurnReview {
+  const reject = (issues: string) => ({ ok: false, issues }) as const;
+  const { npcId } = request;
+  const { availableActions } = request.context;
+  if (!isSpeakerAllowed(turn.speaker, npcId)) {
+    return reject(`speaker "${turn.speaker}" cannot talk in a conversation with ${npcId}`);
   }
-  return { ok: true, response: finalizeTurn(turn, request, 'ai') };
+
+  const options: DraftOption[] = [];
+  for (const { label, action: key } of turn.options) {
+    const action = pickAction(key, availableActions);
+    if (action === null) return reject(`action "${key}" is not allowed in this turn`);
+    options.push({ label, action });
+  }
+
+  const proposed = turn.proposedCheck;
+  const proposedCheck = proposed && resolveCheck(proposed, availableActions);
+  if (proposed && !proposedCheck) {
+    return reject(`"${proposed.action}" is not a check of this turn`);
+  }
+
+  const words = [turn.narration, proposed?.reason ?? '', ...options.map(({ label }) => label)];
+  const claim = unsupportedClaim(words, `${describeCharacter(npcId)}\n${prompt}`);
+  if (claim !== null) return reject(claim);
+
+  return {
+    ok: true,
+    response: {
+      source: 'ai',
+      speaker: turn.speaker,
+      narration: turn.narration,
+      emotion: turn.emotion,
+      options: arrangeOptions(options),
+      proposedCheck,
+    },
+  };
 }

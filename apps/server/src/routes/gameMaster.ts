@@ -26,7 +26,7 @@ export type GameMasterRoutesOptions = { readonly service: GameMasterService };
 
 /**
  * POST /api/game-master/turn: one Game Master turn. An invalid request gets 400. Any AI problem
- * still gets 200 with the static fallback (`source: "fallback"`), so the game never stalls;
+ * still gets 200 with `source: "fallback"`, so the browser shows its static conversation;
  * the reason is logged, not sent to the browser.
  */
 export const gameMasterRoutes: FastifyPluginAsync<GameMasterRoutesOptions> = async (

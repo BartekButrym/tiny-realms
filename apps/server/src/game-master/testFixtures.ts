@@ -3,32 +3,51 @@ import {
   type GameMasterContext,
   type GameMasterTurnRequest,
   type GameMasterTurnRequestInput,
+  type QuestFact,
 } from '@tiny-realms/shared';
 import type { AiTurn } from './aiTurn';
 
-/** The state at the start of the adventure (engine: `createInitialGameState`). */
+/** The facts at the start of the adventure (web: `gameMasterFacts`), before any quest is known. */
 export function startContext(overrides: Partial<GameMasterContext> = {}): GameMasterContext {
   return {
-    quest: { status: 'not_started' },
-    player: {
-      hp: { current: 20, max: 20 },
-      stats: { strength: 2, dexterity: 2, charisma: 1, constitution: 2 },
-      inventory: [],
-      coins: 0,
-    },
-    goblin: { hp: { current: 9, max: 9 }, alive: true, hasAmulet: true, disposition: 'neutral' },
-    inCombat: false,
+    quests: [],
+    flags: [],
+    hero: { hp: { current: 20, max: 20 }, coins: 0, items: [] },
+    companion: 'unmet',
+    disposition: null,
     availableActions: [],
     ...overrides,
   };
 }
 
-/** The goblin actions the engine allows while he is neutral and holds the amulet. */
+export function questFact(patch: Partial<QuestFact> = {}): QuestFact {
+  return { questId: 'lost_amulet', status: 'active', approach: null, closed: [], ...patch };
+}
+
+const AMULET = { type: 'attempt_approach', questId: 'lost_amulet' } as const;
+
+/** The goblin actions the engine allows while it is neutral and holds the amulet. */
 export const GOBLIN_ACTIONS: GameMasterContext['availableActions'] = [
-  { action: 'persuade_goblin', check: { ability: 'charisma', difficultyClass: 12 } },
-  { action: 'steal_amulet', check: { ability: 'dexterity', difficultyClass: 13 } },
-  { action: 'start_combat' },
+  {
+    action: { ...AMULET, approachId: 'persuade_goblin' },
+    check: { ability: 'charisma', difficultyClass: 12 },
+  },
+  {
+    action: { ...AMULET, approachId: 'steal_amulet' },
+    check: { ability: 'dexterity', difficultyClass: 13 },
+  },
+  { action: { type: 'start_combat', encounterId: 'goblin' } },
 ];
+export const PERSUADE = 'attempt_approach:lost_amulet:persuade_goblin';
+export const STEAL = 'attempt_approach:lost_amulet:steal_amulet';
+export const FIGHT = 'start_combat:goblin';
+
+export const goblinContext = (): GameMasterContext =>
+  startContext({
+    quests: [questFact()],
+    disposition: 'neutral',
+    availableActions: GOBLIN_ACTIONS,
+  });
 
 /** Builds a request the way the route would after parsing it. */
 export function turnRequest(
@@ -37,7 +56,7 @@ export function turnRequest(
   return GameMasterTurnRequestSchema.parse({
     npcId: 'goblin',
     trigger: { type: 'talk' },
-    context: startContext({ quest: { status: 'active' }, availableActions: GOBLIN_ACTIONS }),
+    context: goblinContext(),
     ...input,
   });
 }
@@ -49,11 +68,11 @@ export function goblinAiTurn(overrides: Partial<AiTurn> = {}): AiTurn {
     narration: 'Mine! Shiny is mine! What do you want, big human?',
     emotion: 'hostile',
     options: [
-      { label: 'That amulet belongs to the ranger. Give it back.', action: 'persuade_goblin' },
-      { label: 'I charge at it!', action: 'start_combat' },
+      { label: 'That amulet belongs to the ranger. Give it back.', action: PERSUADE },
+      { label: 'I charge at it!', action: FIGHT },
       { label: 'I am leaving.', action: 'end_dialogue' },
     ],
-    proposedCheck: { action: 'persuade_goblin', reason: 'The goblin looks scared.' },
+    proposedCheck: { action: PERSUADE, reason: 'The goblin looks scared.' },
     ...overrides,
   };
 }

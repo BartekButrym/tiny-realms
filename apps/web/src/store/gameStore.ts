@@ -47,11 +47,13 @@ import {
   type GameMasterResponse,
   type GameMasterSpeaker,
   type GameMasterTrigger,
+  type GameMasterTurnRequest,
 } from '@tiny-realms/shared';
 import { clearSave, readSave, type LoadedGame } from '../game/save/saveGame';
 import type { ScreenId } from '../game/screens/screens';
 import { createGameMasterClient, type GameMasterClient } from '../api/gameMaster';
 import { combatChoices } from '../game/combat/combatView';
+import type { Conversation } from '../game/dialogue/conversation';
 import { conversationAfter, conversationFor } from '../game/dialogue/conversations';
 import {
   advanceDialogue,
@@ -98,10 +100,10 @@ import { healingComment } from '../game/companion/comments';
 import { isTrackable, nextTracked, trackableQuests } from '../game/quests/questView';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
 import {
-  checkResultFrom,
   gameMasterNpc,
   gameMasterRequest,
   playerMessage,
+  triggerAfter,
 } from '../game/gameMaster/request';
 import { gameMasterTurn } from '../game/gameMaster/response';
 import { describeEvents } from '../game/text/describeEvent';
@@ -142,7 +144,7 @@ export type GameStoreState = {
   /** Randomness for the engine; replaced with a scripted one in tests. */
   readonly rng: Rng;
   /**
-   * Asks the AI Game Master for the next turn of a conversation with the ranger or the goblin.
+   * Asks the AI Game Master for the next turn of a conversation.
    * Null: no Game Master, the static conversations are used (tests, or no backend).
    */
   readonly gameMaster: GameMasterClient | null;
@@ -310,6 +312,8 @@ let pendingTurn: {
   readonly id: number;
   readonly controller: AbortController;
   readonly timer: ReturnType<typeof setTimeout>;
+  /** The static conversation this turn stands in for. */
+  readonly fallback: () => Conversation;
 } | null = null;
 
 function cancelGameMasterRequest() {
@@ -515,19 +519,28 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
   /**
    * Shows `prefix` (what just happened), then a waiting line, and asks the Game Master for the
-   * next turn (GDD 5.3). Returns false when there is no Game Master: the caller then shows the
-   * static conversation. Whatever the answer, the engine state is not touched here.
+   * next turn (GDD 5.3). Returns false when there is no Game Master, or nothing it could be asked:
+   * the caller then shows the static conversation, which is also what `fallback` gives when no
+   * answer comes. Whatever the answer, the engine state is not touched here.
    */
   function askGameMaster(
     objectId: ConversationId,
     npcId: GameMasterNpcId,
-    trigger: GameMasterTrigger,
+    trigger: () => GameMasterTrigger,
     prefix: readonly DialogueLine[],
+    fallback: () => Conversation,
   ): boolean {
     const { gameMaster, rules, gmTranscript } = get();
     if (!gameMaster) return false;
     cancelGameMasterRequest();
-    const request = gameMasterRequest(npcId, rules, trigger, gmTranscript);
+    let request: GameMasterTurnRequest;
+    try {
+      const { choices } = fallback();
+      request = gameMasterRequest(npcId, rules, trigger(), gmTranscript, choices);
+    } catch (error: unknown) {
+      console.error('The Game Master contract does not cover this conversation', error);
+      return false;
+    }
     const waiting: DialogueLine = { speaker: npcId, text: GAME_MASTER_WAITING_TEXT };
     set({
       dialogue: { ...startDialogue(objectId, dialogueScript([...prefix, waiting])), waiting: true },
@@ -536,7 +549,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     const controller = new AbortController();
     const id = nextGameMasterRequestId++;
     const timer = setTimeout(() => controller.abort(), GAME_MASTER_CLIENT_TIMEOUT_MS);
-    pendingTurn = { id, controller, timer };
+    pendingTurn = { id, controller, timer, fallback };
     gameMaster(request, controller.signal).then(
       (response) => {
         if (pendingTurn?.id === id) settleGameMaster(response);
@@ -553,13 +566,14 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
    * (fallback, error, timeout, skipped) the static conversation for the current state.
    */
   function settleGameMaster(response: GameMasterResponse | null) {
-    cancelGameMasterRequest();
     const { dialogue, rules, gmTranscript } = get();
+    const fallback = pendingTurn?.fallback;
+    cancelGameMasterRequest();
     if (!dialogue?.waiting) return;
     const turn =
       response?.source === 'ai'
         ? gameMasterTurn(response, rules)
-        : conversationFor(dialogue.objectId, rules);
+        : (fallback?.() ?? conversationFor(dialogue.objectId, rules));
     set({
       dialogue: {
         objectId: dialogue.objectId,
@@ -587,10 +601,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     set({ gmTranscript: [], player: facing(get().player, position) });
     // Quests may wait for this talk; what is said next already knows of it.
     if (isCharacter) dispatch({ type: 'talk_to', characterId: id });
-    // The ranger and the goblin are voiced by the Game Master when there is one.
+    // Characters are voiced by the Game Master when there is one.
     const npc = gameMasterNpc(id);
-    if (npc && askGameMaster(id, npc, { type: 'talk' }, [])) return;
-    const { lines, choices } = conversationFor(id, get().rules);
+    const conversation = () => conversationFor(id, get().rules);
+    if (npc && askGameMaster(id, npc, () => ({ type: 'talk' }), [], conversation)) return;
+    const { lines, choices } = conversation();
     set({ dialogue: startDialogue(id, lines, choices) });
   }
 
@@ -960,20 +975,20 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
           return;
         case 'talk': {
           // Said to the Game Master; nothing reaches the engine.
-          const npc = gameMasterNpc(dialogue.objectId);
+          const { objectId } = dialogue;
+          const npc = gameMasterNpc(objectId);
           const message = playerMessage(choice.effect.message);
           set({ gmTranscript: [...state.gmTranscript, { speaker: 'player', text: message }] });
-          if (
-            npc &&
-            askGameMaster(dialogue.objectId, npc, { type: 'talk', playerMessage: message }, [])
-          ) {
-            return;
-          }
+          const trigger = () => ({ type: 'talk', playerMessage: message }) as const;
+          const conversation = () => conversationFor(objectId, get().rules);
+          if (npc && askGameMaster(objectId, npc, trigger, [], conversation)) return;
           get().closeDialogue();
           return;
         }
         case 'action': {
-          const result = dispatch(choice.effect.action);
+          const { objectId } = dialogue;
+          const { action } = choice.effect;
+          const result = dispatch(action);
           if (result.events.some((event) => event.type === 'companion_joined')) {
             // She walks along from where she stands.
             const { position, facing: heading } = getInteractable(COMPANION_ID);
@@ -1000,21 +1015,14 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
               ...transcriptLines(told),
             ],
           });
-          const npc = gameMasterNpc(dialogue.objectId);
-          const check = checkResultFrom(result.events);
-          const trigger: GameMasterTrigger = check
-            ? { type: 'check_result', check }
-            : { type: 'talk', playerMessage: playerMessage(choice.label) };
-          if (npc && askGameMaster(dialogue.objectId, npc, trigger, told)) return;
-          const next =
-            conversationAfter(result.events) ?? conversationFor(dialogue.objectId, result.state);
-          set({
-            dialogue: startDialogue(
-              dialogue.objectId,
-              dialogueScript([...told, ...next.lines]),
-              next.choices,
-            ),
-          });
+          const npc = gameMasterNpc(objectId);
+          const trigger = () => triggerAfter(action, result.events, choice.label);
+          const conversation = () =>
+            conversationAfter(result.events) ?? conversationFor(objectId, get().rules);
+          if (npc && askGameMaster(objectId, npc, trigger, told, conversation)) return;
+          const next = conversation();
+          const lines = dialogueScript([...told, ...next.lines]);
+          set({ dialogue: startDialogue(objectId, lines, next.choices) });
           return;
         }
       }
