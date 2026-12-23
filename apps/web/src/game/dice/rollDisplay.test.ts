@@ -128,3 +128,51 @@ describe('rollsFromEvents', () => {
     expect(events.some(isRollEvent)).toBe(false);
   });
 });
+
+describe("Mira's healing", () => {
+  const healing = (natural: number, rolls: readonly number[] | null): GameEvent => ({
+    type: 'companion_healing',
+    check: resolveD20(natural, [{ source: 'healing', value: 3 }], 11),
+    roll: rolls && { rolls, modifier: 3, total: rolls.reduce((sum, die) => sum + die, 3) },
+    hp: { current: 12, max: 20 },
+    attemptsLeft: 2,
+  });
+
+  it('shows the check with its stake, then the dice of the healing', () => {
+    expect(rollsFromEvents([healing(9, [4])])).toEqual([
+      {
+        title: "Mira's healing",
+        stake: 'DC 11 · heals d6 + 3',
+        die: 'd20',
+        dice: [9],
+        modifiers: [{ label: 'healing', value: 3 }],
+        total: 12,
+        target: { label: 'DC', value: 11 },
+        verdict: 'Success',
+        tone: 'success',
+      },
+      {
+        title: 'Healing',
+        stake: 'd6 + 3',
+        die: 'd6',
+        dice: [4],
+        modifiers: [{ label: 'modifier', value: 3 }],
+        total: 7,
+        target: null,
+        verdict: 'Health: 12/20',
+        tone: 'success',
+      },
+    ]);
+  });
+
+  it('doubles the dice of a natural 20, and has none for a failure', () => {
+    const [check, dice] = rollsFromEvents([healing(20, [4, 2])]);
+    expect(check?.verdict).toBe('Critical success!');
+    expect(dice).toMatchObject({ stake: 'critical success: 2d6 + 3', dice: [4, 2], total: 9 });
+    expect(rollsFromEvents([healing(3, null)])).toHaveLength(1);
+  });
+
+  it('is left to the dice panel', () => {
+    expect(isRollEvent(healing(9, [4]))).toBe(true);
+  });
+});

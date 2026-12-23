@@ -100,3 +100,44 @@ describe('Mira in the HUD', () => {
     expect(screen.queryByRole('meter', { name: 'Hit points: Mira' })).toBeNull();
   });
 });
+
+describe("Mira's healing in the HUD", () => {
+  beforeEach(() => useGameStore.setState(initialState, true));
+  const show = (hp: number, healingAttempts = 3) => {
+    const rules = withMiraFollowing(undefined, { healingAttempts });
+    const next = { ...rules, player: { ...rules.player, hp: { current: hp, max: 22 } } };
+    useGameStore.setState({ started: true, rules: next, shownRules: next });
+    render(<PlayerHud />);
+  };
+  const button = () => screen.getByRole('button', { name: /Heal/ });
+
+  it('can be asked for whenever the hero is hurt, and counts the attempts', () => {
+    show(10);
+    expect(screen.getByText('Healing: 3 of 3')).toBeInTheDocument();
+    useGameStore.setState({
+      rng: rngForRolls([
+        { sides: 20, value: 12 },
+        { sides: 6, value: 4 },
+      ]),
+    });
+    fireEvent.click(button());
+    // The dice come first: neither the HP nor the attempts give the result away.
+    expect(screen.getByText('Healing: 3 of 3')).toBeInTheDocument();
+    expect(button()).toBeDisabled();
+    act(() => useGameStore.getState().skipRolls());
+    expect(screen.getByText('Healing: 2 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Hero' })).toHaveTextContent('17/22');
+  });
+
+  it('is off at full health', () => {
+    show(22);
+    expect(button()).toBeDisabled();
+    expect(button()).toHaveAttribute('title', 'You are at full health.');
+  });
+
+  it('is off without attempts, and says how to get them back', () => {
+    show(10, 0);
+    expect(button()).toBeDisabled();
+    expect(button().title).toMatch(/rest/);
+  });
+});

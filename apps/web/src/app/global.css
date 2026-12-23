@@ -385,6 +385,25 @@ kbd {
   background: linear-gradient(#f0a04a, #c25e1e);
 }
 
+.companion-line {
+  margin: 0 0 8px;
+  padding: 6px 14px;
+  border: 1px solid #7d3f5c;
+  border-radius: 8px;
+  background: rgb(20 16 10 / 84%);
+  font-size: 15px;
+}
+
+.companion-line__name {
+  margin-right: 4px;
+  color: #e3a6bf;
+  font-weight: 600;
+}
+
+.companion-hud__attempts {
+  margin: 4px 0 0;
+}
+
 .companion-hud__commands {
   display: flex;
   gap: 8px;

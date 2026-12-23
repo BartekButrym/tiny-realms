@@ -1,4 +1,5 @@
 import {
+  COMPANION,
   REST_COST,
   enemyState,
   isEnemyStanding,
@@ -146,9 +147,13 @@ function chestConversation(state: GameState): Conversation {
   };
 }
 
-/** Whether a rest there would change anything: the HP, or where the hero wakes up. */
+/** The same for Mira, wherever she is: her HP and her healing attempts. */
+const isMiraTired = ({ companion }: GameState) =>
+  isWounded(companion.hp) || companion.healingAttempts < COMPANION.healingAttempts;
+
+/** Whether a rest there would change anything: the HP, what Mira can do, or where the hero wakes up. */
 const restHelps = (state: GameState, place: RestPlace) =>
-  isWounded(state.player.hp) || state.restPlace !== place;
+  isWounded(state.player.hp) || isMiraTired(state) || state.restPlace !== place;
 
 function innkeeperConversation(state: GameState): Conversation {
   const innkeeper = says('innkeeper');

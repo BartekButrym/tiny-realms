@@ -5,6 +5,7 @@ import { useGamePersistence } from '../store/useGamePersistence';
 import { AdventureScreen } from '../ui/AdventureScreen';
 import { CharacterPanel } from '../ui/CharacterPanel';
 import { CombatPanel } from '../ui/CombatPanel';
+import { CompanionLine } from '../ui/CompanionLine';
 import { DiceRollPanel } from '../ui/DiceRollPanel';
 import { DialogueBox } from '../ui/DialogueBox';
 import { EventLog } from '../ui/EventLog';
@@ -46,6 +47,7 @@ export function App() {
         <EventLog />
       </aside>
       <div className="hud-bottom">
+        <CompanionLine />
         <InteractionPrompt />
         <DialogueBox />
         <CombatPanel />

@@ -33,6 +33,9 @@ export function eventSounds(events: readonly GameEvent[]): SoundId[] {
       case 'healed':
         sounds.push('potion');
         break;
+      case 'companion_healing':
+        if (event.roll) sounds.push('potion');
+        break;
       case 'quest_status_changed':
         // A quest that opens is no news until the hero hears of it.
         if (event.to === 'available') break;

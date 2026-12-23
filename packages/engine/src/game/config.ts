@@ -31,6 +31,8 @@ export const COMPANION = {
   hitPointsPerLevel: 2,
   /** Between two rests. */
   healingAttempts: 3,
+  /** d20 + bonus against the DC; a success heals d6 + modifier, a natural 20 2d6 + modifier. */
+  healing: { bonus: 3, difficultyClass: 11, modifier: 3 },
 } as const;
 
 /** The highest an ability can be raised to. */

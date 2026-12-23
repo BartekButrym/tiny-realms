@@ -184,3 +184,17 @@ describe('SOUNDS', () => {
     expect(loops).toEqual(['forestAmbient', 'forestTheme']);
   });
 });
+
+describe("the sound of Mira's healing", () => {
+  const healing = (natural: number): GameEvent => {
+    const check = resolveD20(natural, [{ source: 'healing', value: 3 }], 11);
+    const roll = check.success ? { rolls: [4], modifier: 3, total: 7 } : null;
+    const hp = { current: 12, max: 20 };
+    return { type: 'companion_healing', check, roll, hp, attemptsLeft: 2 };
+  };
+
+  it('is that of a potion, only when it works', () => {
+    expect(eventSounds([healing(15)])).toEqual(['potion']);
+    expect(eventSounds([healing(2)])).toEqual([]);
+  });
+});

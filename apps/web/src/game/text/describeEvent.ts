@@ -51,9 +51,13 @@ const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
   companion_unavailable: 'There is nobody to ask.',
   companion_already_following: 'Mira is with you already.',
   companion_not_following: 'Mira is not with you.',
+  no_healing_attempts: 'Mira has no herbs left. She can heal you again after a rest.',
   no_ability_points: 'You have no ability points to spend.',
   ability_at_cap: 'That ability cannot go any higher.',
 };
+
+/** Why something cannot be done now. */
+export const rejectionText = (reason: RejectionReason): string => REJECTION_TEXT[reason];
 
 /** "d20 14 +1 = 15" (modifiers left out when there are none). */
 function rollSum(roll: D20Result): string {
@@ -186,6 +190,14 @@ export function describeEvent(event: GameEvent): string | null {
       return 'Mira joins you.';
     case 'companion_left':
       return 'Mira goes back to the inn.';
+    case 'companion_healing': {
+      const { check, roll, hp } = event;
+      const outcome = OUTCOME_NAMES[check.outcome];
+      const verdict = `Mira tends your wounds: ${rollSum(check)} against DC ${check.target} — ${outcome}${outcome.endsWith('!') ? '' : '.'}`;
+      return roll
+        ? `${verdict} Healing: ${damageSum(roll)} HP. Health: ${hp.current}/${hp.max}.`
+        : verdict;
+    }
     case 'talked_to':
     case 'place_reached':
     case 'flag_set':

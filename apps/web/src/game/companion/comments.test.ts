@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { resolveD20, type GameEvent } from '@tiny-realms/engine';
+import { healingComment } from './comments';
+
+type Healing = Extract<GameEvent, { type: 'companion_healing' }>;
+const healing = (natural: number, patch: Partial<Healing> = {}): Healing => {
+  const check = resolveD20(natural, [{ source: 'healing', value: 3 }], 11);
+  return {
+    type: 'companion_healing',
+    check,
+    roll: check.success ? { rolls: [4], modifier: 3, total: 7 } : null,
+    hp: { current: 12, max: 20 },
+    attemptsLeft: 2,
+    ...patch,
+  };
+};
+
+describe('healingComment', () => {
+  it('is about how it went', () => {
+    const said = [healing(20), healing(12), healing(3)].map((event) => healingComment(event, 0));
+    expect(new Set(said).size).toBe(3);
+  });
+
+  it('does not repeat itself right away', () => {
+    for (const natural of [20, 12, 3]) {
+      expect(healingComment(healing(natural), 0)).not.toBe(healingComment(healing(natural), 1));
+    }
+  });
+
+  it('says so when that was the last attempt', () => {
+    expect(healingComment(healing(3, { attemptsLeft: 0 }), 0)).toMatch(/rest/);
+    expect(healingComment(healing(12, { attemptsLeft: 0 }), 0)).toMatch(/rest/);
+  });
+});

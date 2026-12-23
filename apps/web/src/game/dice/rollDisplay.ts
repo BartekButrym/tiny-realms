@@ -1,4 +1,5 @@
 import {
+  COMPANION,
   HERO_ID,
   type AttackResult,
   type CheckOutcome,
@@ -42,6 +43,7 @@ export type RollDisplay = {
 const MODIFIER_LABELS: Readonly<Record<string, string>> = {
   ...ABILITY_NAMES,
   attack_bonus: 'attack bonus',
+  healing: 'healing',
 };
 
 function modifierRows(modifiers: readonly Modifier[]) {
@@ -132,9 +134,45 @@ function invert(tone: RollTone): RollTone {
   }
 }
 
+/** Mira's attempt to heal: the check with what is at stake, and then how much it gives back. */
+function healingRolls({
+  check,
+  roll,
+  hp,
+}: Extract<GameEvent, { type: 'companion_healing' }>): RollDisplay[] {
+  const amount = `d6 + ${COMPANION.healing.modifier}`;
+  const rolls: RollDisplay[] = [
+    {
+      title: "Mira's healing",
+      stake: `DC ${check.target} · heals ${amount}`,
+      die: 'd20',
+      dice: [check.natural],
+      modifiers: modifierRows(check.modifiers),
+      total: check.total,
+      target: { label: 'DC', value: check.target },
+      ...CHECK_VERDICT[check.outcome],
+    },
+  ];
+  if (roll) {
+    rolls.push({
+      ...damageRoll('Healing', roll, `Health: ${hp.current}/${hp.max}`),
+      stake: roll.rolls.length === 2 ? `critical success: 2${amount}` : amount,
+      tone: 'success',
+    });
+  }
+  return rolls;
+}
+
+const ROLL_EVENTS: ReadonlySet<GameEvent['type']> = new Set([
+  'ability_check',
+  'attack',
+  'healed',
+  'companion_healing',
+]);
+
 /** Whether an event is shown by the dice panel (its text is then left out of the dialogue). */
 export function isRollEvent(event: GameEvent): boolean {
-  return event.type === 'ability_check' || event.type === 'attack' || event.type === 'healed';
+  return ROLL_EVENTS.has(event.type);
 }
 
 /** The rolls to show for a list of engine events, in the order they happened. */
@@ -176,6 +214,8 @@ export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
             tone: 'success',
           },
         ];
+      case 'companion_healing':
+        return healingRolls(event);
       default:
         return [];
     }

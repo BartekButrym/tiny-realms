@@ -149,6 +149,10 @@ export function actionRejection(
       }
     case 'dismiss_companion':
       return isCompanionFollowing(state) ? null : 'companion_not_following';
+    case 'companion_heal':
+      if (!isCompanionFollowing(state)) return 'companion_not_following';
+      if (state.companion.healingAttempts === 0) return 'no_healing_attempts';
+      return isWounded(state.player.hp) ? null : 'full_health';
     case 'start_combat':
       return standingEnemies(state, action.encounterId).length > 0 ? null : 'enemy_defeated';
     case 'attack':

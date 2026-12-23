@@ -1,5 +1,10 @@
 import { rollAbilityCheck } from '../checks/checks';
-import { COMPANION_QUEST, companionAtLevel } from '../companion/companion';
+import {
+  COMPANION_QUEST,
+  companionAtLevel,
+  restedCompanion,
+  rollHealing,
+} from '../companion/companion';
 import type { CompanionStatus } from '../companion/types';
 import {
   resolveCombatTurn,
@@ -361,10 +366,30 @@ function withCompanionStatus(state: GameState, status: CompanionStatus): GameSta
   return { ...state, companion: { ...state.companion, status } };
 }
 
+/** One of her attempts is used up, whatever the roll. */
+function companionHeal(state: GameState, rng: Rng): ActionResult {
+  const { check, roll } = rollHealing(rng);
+  const hp = roll ? heal(state.player.hp, roll.total) : state.player.hp;
+  const attemptsLeft = state.companion.healingAttempts - 1;
+  return {
+    state: {
+      ...state,
+      player: { ...state.player, hp },
+      companion: { ...state.companion, healingAttempts: attemptsLeft },
+    },
+    events: [{ type: 'companion_healing', check, roll, hp, attemptsLeft }],
+  };
+}
+
 function rest(state: GameState, place: RestPlace): ActionResult {
   const hp = createHitPoints(state.player.hp.max);
   const step: Step = {
-    state: { ...state, restPlace: place, player: { ...state.player, hp } },
+    state: {
+      ...state,
+      restPlace: place,
+      player: { ...state.player, hp },
+      companion: restedCompanion(state.companion),
+    },
     events: [],
   };
   takeCoins(step, REST_COST[place]);
@@ -471,6 +496,8 @@ function perform(
       };
     case 'dismiss_companion':
       return { state: withCompanionStatus(state, 'waiting'), events: [{ type: 'companion_left' }] };
+    case 'companion_heal':
+      return companionHeal(state, rng);
     case 'start_combat':
       return startCombatAction(state, action);
     case 'attack':

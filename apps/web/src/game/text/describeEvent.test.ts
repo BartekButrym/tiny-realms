@@ -144,3 +144,23 @@ describe('coinsLabel', () => {
     expect(coinsLabel(amount)).toBe(label);
   });
 });
+
+describe("Mira's healing", () => {
+  const healing = (natural: number, rolls: readonly number[] | null): GameEvent => ({
+    type: 'companion_healing',
+    check: resolveD20(natural, [{ source: 'healing', value: 3 }], 11),
+    roll: rolls && { rolls, modifier: 3, total: rolls.reduce((sum, die) => sum + die, 3) },
+    hp: { current: 12, max: 20 },
+    attemptsLeft: 2,
+  });
+
+  it('is told with the check, the healing and the HP after it', () => {
+    expect(describeEvent(healing(9, [4]))).toBe(
+      'Mira tends your wounds: d20 9 +3 = 12 against DC 11 — success. Healing: d6 4 +3 = 7 HP. Health: 12/20.',
+    );
+    expect(describeEvent(healing(3, null))).toBe(
+      'Mira tends your wounds: d20 3 +3 = 6 against DC 11 — failure.',
+    );
+    expect(describeEvent(healing(1, null))).toMatch(/critical failure!$/);
+  });
+});

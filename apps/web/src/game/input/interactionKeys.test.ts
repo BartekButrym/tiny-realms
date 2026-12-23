@@ -49,6 +49,10 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('KeyT', true)).toBeNull();
   });
 
+  it('maps H to healing', () => {
+    expect(interactionCommandFromKey('KeyH', false)).toBe('heal');
+  });
+
   it('maps F to an escape, only while something is open', () => {
     expect(interactionCommandFromKey('KeyF', true)).toBe('flee');
     expect(interactionCommandFromKey('KeyF', false)).toBeNull();

@@ -176,6 +176,45 @@ describe('Mira at the side of the hero', () => {
   });
 });
 
+describe('healing by Mira', () => {
+  const hurt = (healingAttempts = 3): GameState => {
+    const rules = withMiraFollowing(undefined, { healingAttempts });
+    return { ...rules, player: { ...rules.player, hp: { current: 5, max: 22 } } };
+  };
+
+  it('keeps the hero in place while the dice are on, and she looks at the hero', () => {
+    begin(hurt(), IN_FRONT_OF_MIRA);
+    frames(1);
+    game().healByCompanion();
+    expect(game().pendingRolls.length).toBeGreaterThan(0);
+    const { position } = game().player;
+    frames(30, { x: -1, z: 0 });
+    expect(game().player.position).toEqual(position);
+    const at = mira().position;
+    const towards = facingFromDirection({ x: position.x - at.x, z: position.z - at.z });
+    expect(mira().facing).toBeCloseTo(towards);
+  });
+
+  it('says why it cannot be, instead of doing nothing', () => {
+    begin(hurt(0), IN_FRONT_OF_MIRA);
+    game().healByCompanion();
+    expect(game().pendingRolls).toEqual([]);
+    expect(game().eventLog.at(-1)?.text).toMatch(/rest/);
+  });
+
+  it('does not come in the middle of a conversation, or from the inn', () => {
+    begin(hurt(), IN_FRONT_OF_MIRA);
+    game().talkToCompanion();
+    game().healByCompanion();
+    expect(game().pendingRolls).toEqual([]);
+    const { player } = hurt();
+    begin({ ...withMiraRescued(), player }, IN_FRONT_OF_MIRA);
+    game().healByCompanion();
+    expect(game().pendingRolls).toEqual([]);
+    expect(game().eventLog).toEqual([]);
+  });
+});
+
 describe('the whole map with Mira', () => {
   const rules: GameState = (() => {
     const state = withMiraFollowing({

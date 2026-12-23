@@ -1,4 +1,4 @@
-import type { AbilityCheckResult } from '../checks/checks';
+import type { AbilityCheckResult, D20Result } from '../checks/checks';
 import type { AttackResult, DamageResult } from '../combat/combat';
 import type { CompanionState } from '../companion/types';
 import type { EncounterId, EnemyDisposition, EnemyId, EnemyStates } from '../enemy/types';
@@ -79,6 +79,8 @@ export type GameAction =
   /** Ask the companion to come along, or to wait at the inn. */
   | { readonly type: 'recruit_companion' }
   | { readonly type: 'dismiss_companion' }
+  /** The companion tries to heal the hero. */
+  | { readonly type: 'companion_heal' }
   /** `ambush`: the enemies noticed the hero and attack; otherwise the hero does. */
   | {
       readonly type: 'start_combat';
@@ -124,6 +126,7 @@ export type RejectionReason =
   | 'companion_unavailable'
   | 'companion_already_following'
   | 'companion_not_following'
+  | 'no_healing_attempts'
   | 'no_ability_points'
   | 'ability_at_cap';
 
@@ -197,6 +200,14 @@ export type GameEvent =
   | { readonly type: 'healed'; readonly roll: DamageResult; readonly hp: HitPoints }
   | { readonly type: 'companion_joined' }
   | { readonly type: 'companion_left' }
+  /** `roll` is null when the check failed; `hp` is the hero's afterwards. */
+  | {
+      readonly type: 'companion_healing';
+      readonly check: D20Result;
+      readonly roll: DamageResult | null;
+      readonly hp: HitPoints;
+      readonly attemptsLeft: number;
+    }
   | { readonly type: 'talked_to'; readonly characterId: string }
   | { readonly type: 'place_reached'; readonly placeId: string }
   | { readonly type: 'flag_set'; readonly flag: WorldFlag }

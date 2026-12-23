@@ -1,10 +1,18 @@
+import { COMPANION, actionRejection } from '@tiny-realms/engine';
+import { rejectionText } from '../game/text/describeEvent';
 import { isBusy, useGameStore } from '../store/gameStore';
 
-/** Mira's part of the HUD while she follows: her hit points, and a way to talk to her. */
+/** Mira's part of the HUD while she follows: her hit points, her healing and a way to talk to her. */
 export function CompanionHud() {
-  const { current, max } = useGameStore((state) => state.shownRules.companion.hp);
+  // As the rest of the HUD: what the player has seen so far.
+  const rules = useGameStore((state) => state.shownRules);
+  const { hp, healingAttempts } = rules.companion;
+  const { current, max } = hp;
   const busy = useGameStore(isBusy);
   const talk = useGameStore((state) => state.talkToCompanion);
+  const heal = useGameStore((state) => state.healByCompanion);
+  const refusal = actionRejection(rules, { type: 'companion_heal' });
+  const { modifier } = COMPANION.healing;
   const percent = Math.round((current / max) * 100);
 
   return (
@@ -28,7 +36,21 @@ export function CompanionHud() {
           {current}/{max}
         </span>
       </div>
+      <p className="companion-hud__attempts">
+        Healing: {healingAttempts} of {COMPANION.healingAttempts}
+      </p>
       <div className="companion-hud__commands">
+        <button
+          type="button"
+          className="inventory__use"
+          onClick={heal}
+          disabled={busy || refusal !== null}
+          title={
+            refusal ? rejectionText(refusal) : `Heals d6 + ${modifier} HP, if her check succeeds`
+          }
+        >
+          Heal <kbd>H</kbd>
+        </button>
         <button type="button" className="inventory__use" onClick={talk} disabled={busy}>
           Talk <kbd>T</kbd>
         </button>

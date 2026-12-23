@@ -13,6 +13,7 @@ export type InteractionCommand =
   | 'journal'
   | 'character'
   | 'talk_companion'
+  | 'heal'
   | 'flee'
   | { readonly choose: number };
 
@@ -22,7 +23,8 @@ const CHOICE_KEY = /^(?:Digit|Numpad)([1-9])$/;
  * Maps a key code to an interaction command. E interacts with the nearest object, or moves
  * an open dialogue forward. Space and Enter also move a dialogue forward, Escape closes it,
  * and the number keys pick a reply. Without a dialogue, Space makes the hero jump. M opens and
- * closes the world map, J the quest journal and C the character panel, T talks to the companion and F
+ * closes the world map, J the quest journal and C the character panel, T talks to the companion, H asks her
+ * to heal and F
  * flees from a fight; the game decides whether this is a moment for it.
  */
 export function interactionCommandFromKey(
@@ -40,6 +42,8 @@ export function interactionCommandFromKey(
       return 'character';
     case 'KeyT':
       return dialogueOpen ? null : 'talk_companion';
+    case 'KeyH':
+      return 'heal';
     case 'KeyF':
       return dialogueOpen ? 'flee' : null;
     case 'Space':

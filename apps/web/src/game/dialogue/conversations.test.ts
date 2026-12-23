@@ -128,3 +128,14 @@ describe('Mira', () => {
     expect(lines.join(' ')).not.toMatch(/There you are|slept in a dry bed/);
   });
 });
+
+describe('a rest with Mira', () => {
+  it('is offered to an unhurt hero when she has used up healing or is hurt', () => {
+    const rested = withMiraFollowing();
+    expect(talk('campfire', rested)).toEqual(['close']);
+    const tired = withMiraFollowing(undefined, { healingAttempts: 2 });
+    expect(talk('campfire', tired)).toEqual(['rest', 'close']);
+    const hurt = withMiraFollowing(undefined, { hp: { current: 3, max: 16 } });
+    expect(talk('campfire', hurt)).toEqual(['rest', 'close']);
+  });
+});

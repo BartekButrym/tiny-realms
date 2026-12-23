@@ -1,5 +1,9 @@
+import { resolveD20, type D20Result } from '../checks/checks';
+import { resolveDamage, type DamageResult } from '../combat/combat';
+import { rollD20, rollDice } from '../dice/dice';
 import { COMPANION } from '../game/config';
 import { createHitPoints, raiseMaxHitPoints } from '../hp/hp';
+import type { Rng } from '../rng/rng';
 import type { CompanionState } from './types';
 
 /** Mira's id in a fight, in events and as the giver of a quest. */
@@ -23,6 +27,30 @@ export function createCompanion(heroLevel = 1): CompanionState {
 /** She grows with the hero, wherever she is. */
 export function companionAtLevel(companion: CompanionState, heroLevel: number): CompanionState {
   return { ...companion, hp: raiseMaxHitPoints(companion.hp, companionMaxHp(heroLevel)) };
+}
+
+/** Rested: all of her HP and healing attempts are back. */
+export function restedCompanion(companion: CompanionState): CompanionState {
+  return {
+    ...companion,
+    hp: createHitPoints(companion.hp.max),
+    healingAttempts: COMPANION.healingAttempts,
+  };
+}
+
+export type HealingResult = {
+  readonly check: D20Result;
+  /** The HP given back, or null when the check failed. */
+  readonly roll: DamageResult | null;
+};
+
+/** One attempt to heal: d20 + 3 against DC 11, then d6 + 3, or 2d6 + 3 on a natural 20. */
+export function rollHealing(rng: Rng): HealingResult {
+  const { bonus, difficultyClass, modifier } = COMPANION.healing;
+  const check = resolveD20(rollD20(rng), [{ source: 'healing', value: bonus }], difficultyClass);
+  if (!check.success) return { check, roll: null };
+  const dice = check.outcome === 'critical_success' ? 2 : 1;
+  return { check, roll: resolveDamage(rollDice(dice, 'd6', rng), modifier) };
 }
 
 /** Whether she is in the party: only then she helps, fights and heals. */

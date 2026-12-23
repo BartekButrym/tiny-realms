@@ -78,6 +78,7 @@ import {
   type ConversationId,
   type InteractableId,
 } from '../game/interactables';
+import { healingComment } from '../game/companion/comments';
 import { isTrackable, nextTracked, trackableQuests } from '../game/quests/questView';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
 import {
@@ -108,6 +109,9 @@ export type LogEntry = { readonly id: number; readonly text: string };
 /** A roll waiting to be shown by the dice panel; `id` keys its animation. */
 export type PendingRoll = RollDisplay & { readonly id: number };
 
+/** Something the companion says on the way; `id` changes with every line. */
+export type CompanionLine = { readonly id: number; readonly text: string };
+
 export type ShownEvents = { readonly id: number; readonly events: readonly GameEvent[] };
 
 /** The die of the first pending roll is still tumbling, or already shows its face. */
@@ -131,6 +135,8 @@ export type GameStoreState = {
    * she follows is in the rules. Not saved, as she is always near the hero.
    */
   readonly companion: Follower | null;
+  /** The last thing the companion has said outside a conversation. */
+  readonly companionLine: CompanionLine | null;
   /** The hero is in the middle of a hop: for the animation and the footsteps, never for the rules. */
   readonly jumping: boolean;
   /** The object E would interact with right now, or null when none is in range. */
@@ -212,6 +218,8 @@ export type GameStoreState = {
   readonly interact: () => void;
   /** T: a talk with the companion at the hero's side, unless something else is going on. */
   readonly talkToCompanion: () => void;
+  /** H: the companion tries to heal the hero, if the rules allow it. */
+  readonly healByCompanion: () => void;
   /** Shows the next dialogue line, or closes the dialogue after the last one. */
   readonly advanceDialogue: () => void;
   /** Picks the option of the combat panel with this key, if it is there and can be picked. */
@@ -270,6 +278,7 @@ function randomSeed(): number {
 let nextLogId = 1;
 let nextRollId = 1;
 let nextShownEventsId = 1;
+let nextCompanionLineId = 1;
 let nextGameMasterRequestId = 1;
 
 /** The Game Master turn in flight; at most one, for the open dialogue. */
@@ -374,6 +383,7 @@ function initialState() {
     gmTranscript: [] as readonly GameMasterLine[],
     player: createActorMovement(PLAYER_SPAWN, PLAYER_SPAWN_FACING),
     companion: null as Follower | null,
+    companionLine: null as CompanionLine | null,
     jumping: false,
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
     worldClock: 0,
@@ -442,6 +452,12 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     return result;
   }
 
+  /** The companion says something; `line` gets a number that grows with every line. */
+  function companionSays(line: (turn: number) => string) {
+    const id = nextCompanionLineId++;
+    set({ companionLine: { id, text: line(id) } });
+  }
+
   /** The dice panel is done: the HUD and the log catch up with the rules. */
   function finishRolls() {
     const { rules, eventLog, heldLog, heldEvents, stances } = get();
@@ -454,6 +470,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       shownEvents: { id: nextShownEventsId++, events: heldEvents },
       heldEvents: [],
     });
+    const healing = heldEvents.find((event) => event.type === 'companion_healing');
+    if (healing) companionSays((turn) => healingComment(healing, turn));
     // The failed check has been seen: now the enemies come at the hero.
     if (rules.combat && Object.keys(stances).length === 0) takeStances(rules.combat.encounterId);
   }
@@ -539,10 +557,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     set({ dialogue: startDialogue(id, lines, choices) });
   }
 
-  /** Whom the companion looks at in the open conversation. */
+  /** Whom the companion looks at in the open conversation, or while she heals. */
   function speakerPosition(): Vec2 | null {
-    const { dialogue, player, rules } = get();
-    if (!dialogue) return null;
+    const { dialogue, player, rules, pendingRolls } = get();
+    // Outside a conversation the only dice are those of her healing.
+    if (!dialogue) return pendingRolls.length > 0 ? player.position : null;
     const isHers = dialogue.objectId === COMPANION_ID && isCompanionFollowing(rules);
     return isHers ? player.position : getInteractable(dialogue.objectId).position;
   }
@@ -747,6 +766,12 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       const { rules, companion } = get();
       if (isBusy(get()) || !isCompanionFollowing(rules)) return;
       talkTo(COMPANION_ID, (companion?.actor ?? get().player).position, true);
+    },
+
+    healByCompanion: () => {
+      if (isBusy(get()) || !isCompanionFollowing(get().rules)) return;
+      // A refusal is told in the event log.
+      dispatch({ type: 'companion_heal' });
     },
 
     advanceDialogue: () => {
