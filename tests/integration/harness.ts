@@ -145,12 +145,17 @@ function combatOptions() {
 
 /** Picks the option starting with `prefix`, with these dice, and reads on. */
 export async function choose(prefix: string, rolls: readonly ScriptedRoll[] = []): Promise<void> {
+  useGameStore.setState({ rng: rngForRolls(rolls) });
+  await chooseWithLuck(prefix);
+}
+
+/** The same, but the dice fall as they do in the game. */
+export async function chooseWithLuck(prefix: string): Promise<void> {
   const index = choiceLabels().findIndex((label) => label.startsWith(prefix));
   expect(
     index,
     `no option "${prefix}" in ${JSON.stringify(choiceLabels())}`,
   ).toBeGreaterThanOrEqual(0);
-  useGameStore.setState({ rng: rngForRolls(rolls) });
   const key = combatOptions()?.[index]?.key;
   if (key === undefined) game().chooseOption(index);
   else game().chooseInCombat(key);
