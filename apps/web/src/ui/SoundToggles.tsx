@@ -2,7 +2,7 @@ import type { MouseEvent } from 'react';
 import { useAudioSettings } from '../audio/audioSettings';
 import type { SoundCategory } from '../audio/sounds';
 
-/** Two switches in the corner: effects with the forest ambient, and the music (GDD 8.4). */
+/** Two switches in the corner: effects with the ambience of the place, and the music (GDD 8.4). */
 export function SoundToggles() {
   const sfx = useAudioSettings((state) => state.sfx);
   const music = useAudioSettings((state) => state.music);

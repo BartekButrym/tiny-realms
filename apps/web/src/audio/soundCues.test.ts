@@ -8,6 +8,7 @@ import {
   soundsForChange,
   type AudibleState,
 } from './soundCues';
+import { SILENCE } from './ambience';
 import { SOUNDS } from './sounds';
 
 const stats = { strength: 2, dexterity: 2, charisma: 1, constitution: 2 };
@@ -181,7 +182,8 @@ describe('SOUNDS', () => {
     const loops = Object.entries(SOUNDS)
       .filter(([, sound]) => 'loop' in sound)
       .map(([id]) => id);
-    expect(loops).toEqual(['forestAmbient', 'forestTheme']);
+    expect(loops.filter((id) => id !== 'forestTheme').sort()).toEqual(Object.keys(SILENCE).sort());
+    expect(loops).toContain('forestTheme');
   });
 });
 

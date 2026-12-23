@@ -1,12 +1,16 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../store/gameStore';
+import { SILENCE, ambienceAt, approachLevels } from './ambience';
 import { useAudioSettings } from './audioSettings';
 import { soundsForChange } from './soundCues';
 import { createSoundPlayer } from './soundPlayer';
-import { FOOTSTEP_INTERVAL_MS, SPRINT_FOOTSTEP_INTERVAL_MS } from './sounds';
+import { FOOTSTEP_INTERVAL_MS, SPRINT_FOOTSTEP_INTERVAL_MS, type AmbienceId } from './sounds';
+
+/** How often the ambience follows the hero, in milliseconds. */
+const AMBIENCE_INTERVAL_MS = 100;
 
 /**
- * Connects the sounds to the game: the forest ambient and the theme (after the first key or
+ * Connects the sounds to the game: the ambience of the place and the theme (after the first key or
  * click, since browsers block audio before that), effects for what the store shows, footsteps
  * while the hero walks, and the mute switches. It only listens; it never changes game state.
  */
@@ -21,8 +25,20 @@ export function useGameAudio(): void {
     applySettings(useAudioSettings.getState());
     const stopSettings = useAudioSettings.subscribe(applySettings);
 
+    let levels = SILENCE;
+    const followPlace = () => {
+      const target = ambienceAt(useGameStore.getState().player.position);
+      const next = approachLevels(levels, target, AMBIENCE_INTERVAL_MS / 1000);
+      if (next === levels) return;
+      for (const id of Object.keys(next) as AmbienceId[]) {
+        if (next[id] !== levels[id]) player.setLevel(id, next[id]);
+      }
+      levels = next;
+    };
+    let ambience: number | undefined;
+
     const startLoops = () => {
-      player.playLoop('forestAmbient');
+      ambience = window.setInterval(followPlace, AMBIENCE_INTERVAL_MS);
       player.playLoop('forestTheme');
       window.removeEventListener('keydown', startLoops);
       window.removeEventListener('pointerdown', startLoops);
@@ -50,6 +66,7 @@ export function useGameAudio(): void {
       stopGame();
       stopSettings();
       window.clearInterval(footsteps);
+      window.clearInterval(ambience);
       window.removeEventListener('keydown', startLoops);
       window.removeEventListener('pointerdown', startLoops);
       player.unload();

@@ -6,7 +6,7 @@ import type { EnemyKind } from '@tiny-realms/engine';
  * Volumes are relative (0–1) and tuned so effects sit over the ambient, not under it.
  */
 export type SoundCategory =
-  /** One-shot effects and the forest ambient: the "Sounds" switch. */
+  /** One-shot effects and the ambience of the places: the "Sounds" switch. */
   | 'sfx'
   /** The background theme: the "Music" switch. */
   | 'music';
@@ -17,6 +17,11 @@ export type SoundDefinition = {
   readonly volume: number;
   readonly category: SoundCategory;
   readonly loop?: true;
+  /**
+   * Played while it still loads, for minutes of sound that need not be in memory. A streamed loop has a
+   * short gap where it starts over, so the short loops are kept in memory.
+   */
+  readonly streamed?: true;
 };
 
 const AUDIO = '/assets/audio';
@@ -29,18 +34,23 @@ const variants = (path: string, count: number, digits = 2) =>
 const inFight = (file: string, volume: number) =>
   ({ files: [`${AUDIO}/combat/${file}.ogg`], volume, category: 'sfx' }) as const;
 
+/** The files differ in loudness; these volumes make them about equal (measured in LUFS). */
+const ambient = (file: string, volume: number) =>
+  ({ files: [`${AUDIO}/ambient/${file}.ogg`], volume, category: 'sfx', loop: true }) as const;
+
 export const SOUNDS = {
-  forestAmbient: {
-    files: [`${AUDIO}/ambient/forest.ogg`],
-    volume: 0.35,
-    category: 'sfx',
-    loop: true,
-  },
+  forestAmbient: { ...ambient('forest', 0.35), streamed: true },
+  riverAmbient: ambient('river', 0.2),
+  nightAmbient: ambient('night', 0.19),
+  windAmbient: ambient('wind', 0.17),
+  caveAmbient: ambient('cave', 0.45),
+  campfireAmbient: ambient('campfire', 0.25),
   forestTheme: {
     files: [`${AUDIO}/music/forest-theme.ogg`],
     volume: 0.18,
     category: 'music',
     loop: true,
+    streamed: true,
   },
 
   dialogue: { files: [`${AUDIO}/ui/dialogue.ogg`], volume: 0.4, category: 'sfx' },
@@ -51,8 +61,8 @@ export const SOUNDS = {
   abilityUp: { files: [`${AUDIO}/dice/success.ogg`], volume: 0.45, category: 'sfx' },
   potion: { files: [`${AUDIO}/ui/inventory.ogg`], volume: 0.6, category: 'sfx' },
 
-  diceRoll: { files: [`${AUDIO}/dice/roll.ogg`], volume: 0.7, category: 'sfx' },
-  diceLand: { files: [`${AUDIO}/dice/land.ogg`], volume: 0.6, category: 'sfx' },
+  diceRoll: { files: variants('dice/roll', 3), volume: 0.55, category: 'sfx' },
+  diceLand: { files: variants('dice/land', 4), volume: 0.7, category: 'sfx' },
   checkSuccess: { files: [`${AUDIO}/dice/success.ogg`], volume: 0.45, category: 'sfx' },
   checkFailure: { files: [`${AUDIO}/dice/fail.ogg`], volume: 0.45, category: 'sfx' },
 
@@ -95,6 +105,9 @@ export const SOUNDS = {
 } as const satisfies Record<string, SoundDefinition>;
 
 export type SoundId = keyof typeof SOUNDS;
+
+/** The loops of the places; `ambience.ts` says how loud each of them is. */
+export type AmbienceId = Extract<SoundId, `${string}Ambient`>;
 
 type EnemyVoice = { readonly attack: SoundId; readonly hurt: SoundId; readonly die: SoundId };
 
