@@ -220,3 +220,18 @@ describe('the attacks of a fight with Mira', () => {
     expect(rolls.map(({ movesOn }) => movesOn ?? false)).toEqual([false, true, true]);
   });
 });
+
+describe('a check Mira helps with', () => {
+  it('has her bonus in a row of its own', () => {
+    const extra = [{ source: 'companion', value: 2 }];
+    const check = resolveAbilityCheck(9, stats, 'dexterity', 12, extra);
+    const [roll] = rollsFromEvents([{ type: 'ability_check', purpose: 'lure_crabs', check }]);
+    expect(roll).toMatchObject({
+      modifiers: [
+        { label: 'Dexterity', value: 2 },
+        { label: 'Mira', value: 2 },
+      ],
+      total: 13,
+    });
+  });
+});

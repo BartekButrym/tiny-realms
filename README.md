@@ -198,6 +198,9 @@ The backend reads `.env` only when it starts, so **restart `npm run dev` after e
 | `Space` / `Enter` in a dialogue | next dialogue line |
 | `1`–`9` | choose a reply, or the enemy to attack (or click it) |
 | `F` | flee from a fight |
+| `H` | let Mira heal you, once she is with you; in a fight on her turn |
+| `G` | in a fight, on Mira's turn: guard the hero (AC +2 until the end of the round) |
+| `T` | talk to Mira while she is with you |
 | `M` | open or close the world map |
 | `J` | open or close the quest journal |
 | `C` | open or close the character panel |
@@ -209,6 +212,10 @@ on the pier of Mirror Lake to the fisherman. The elder, the fisherman and the in
 once the bridge is mended. His is the finale: after it comes the ending screen, and you can keep exploring. Their
 lines are always static. Gloomfen is a swamp: its dark pools block the way, and a safe path winds to an old graveyard and
 a small island. A building that stands between you and the camera turns see-through.
+
+Once Mira is rescued and back at the inn, you can ask her to come along. She follows you, heals you with a roll
+of the dice (three attempts between rests), fights at your side, helps with some checks and knows a peaceful way
+through the finale. Talk to her with `T` to send her back to the inn; ask her there to join again.
 
 The bridge over the river in the north is broken, so Greyridge and its mine can only be reached after the
 elder's quest: bring 3 bundles of timber that lie along the paths, pay 15 coins, or lift the stones back
@@ -230,7 +237,8 @@ and a ring lights up under the object. The hero stands still during a dialogue.
   too close; `E` attacks them first. Beaten ones stay beaten and give 15 XP each.
 - The fight has its own panel: the order of the turns, both sides with HP and AC, and the actions with
   their dice. `1`–`3` or a click on a card attacks that enemy, `F` flees. You cannot leave a fight with
-  `Esc`. When several enemies attack, their rolls follow one another; `E` hurries them.
+  `Esc`. With Mira there, her turn comes after yours: Attack, Guard or Heal. At 0 HP she is out until the
+  fight ends; it is lost only when you fall. When several enemies attack, their rolls follow one another; `E` hurries them.
 - After a defeat you wake up where you last rested, with half of your health and a fifth of your coins
   gone; the enemies of that fight are whole again. Rest at the campfire for free, or at the inn of Birchford
   for 5 coins: it restores all health and sets the place to wake up at.

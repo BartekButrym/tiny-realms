@@ -14,7 +14,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 12 Levels | done |
 | 13 Enemies and party-ready combat | done |
 | 14 New quests | done |
-| 15 Companion | in progress: slices 1 to 3 of 4 (join and follow, healing, combat) done |
+| 15 Companion | done |
 | 16 AI Game Master for the new world | not started |
 | 17 Polish | not started |
 
@@ -221,3 +221,26 @@ fall, the ghost's way into its grave and the medallion have not been judged by e
 
 - Stage 15: `mira` (at the inn) and `mira_trapped` are two objects. Add `treat its wound` to `SILENT_MINE`, and DC 10 to
   `comfort_ghost`; the conversations are in `silentMine.ts` and `fenLights.ts`.
+
+## Stage 15 — Mira, the companion
+
+**Status:** done, 2026-12-23.
+
+**Built:** Mira joins at the inn, follows, talks on `T`, heals on `H` with a visible roll, has a turn in the fight
+(Attack, Guard, Heal), adds +2 to three checks, makes the ghost listen at DC 10, treats the wound of the cyclops,
+comments on places, quests and wounds, and can be sent to the inn. Save versions 6 and 7 with migrations.
+Architecture decisions 119–127.
+
+**Decisions:** the +2 is marked for `lift_stones`, `lure_crabs` and `collapse_shaft`. The cyclops is no longer hostile
+from the start; attacking it or failing at the shaft makes it so, and then Mira cannot treat it any more.
+
+**Known issues:** with Mira nearly every fight is won, 95–100% (EXPANSION section 10), above the target of
+75–95%. Sent away in a dead end, she can vanish before she is out of sight. How her
+animations, her place in narrow fights and the pace of her comments feel has not been judged by a person.
+
+**Notes for the next stages:**
+
+- Stage 16: her static lines are in `dialogue/mira.ts`, `dialogue/fenLights.ts` and `companion/comments.ts`. The contract
+  of the Game Master knows neither her nor `assistBonus`; `gameMasterContext` sends `actionCheck` as it is, which
+  is enough while the Game Master only voices the ranger and the goblin.
+- Stage 17: tune the fights with her, for example by enemy HP or her attempts; both balance tests pin the rates.

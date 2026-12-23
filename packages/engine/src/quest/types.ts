@@ -31,7 +31,12 @@ export type QuestObjective = { readonly id: string } & (
 );
 
 /** The ability check an action is resolved by, as the UI and the Game Master show it. */
-export type ActionCheck = { readonly ability: Ability; readonly difficultyClass: number };
+export type ActionCheck = {
+  readonly ability: Ability;
+  readonly difficultyClass: number;
+  /** What the companion adds to the roll; left out when she does not help. */
+  readonly assistBonus?: number;
+};
 
 /** What the hero gives up for an approach, all at once. */
 export type ApproachCost = {
@@ -46,7 +51,8 @@ export type ApproachRequirement =
       readonly enemyId: EnemyId;
       readonly itemId: ItemId;
     }
-  | { readonly type: 'enemy_not_hostile'; readonly enemyId: EnemyId };
+  | { readonly type: 'enemy_not_hostile'; readonly enemyId: EnemyId }
+  | { readonly type: 'companion_follows' };
 
 /** What an approach changes. The reducer applies the effects in order. */
 export type ApproachEffect =
@@ -70,7 +76,11 @@ export type ApproachEffect =
 export type CheckApproach = {
   readonly id: string;
   readonly type: 'check';
-  readonly check: ActionCheck;
+  readonly check: { readonly ability: Ability; readonly difficultyClass: number };
+  /** The companion at the hero's side adds her bonus to the roll. */
+  readonly companionAssists?: true;
+  /** Instead of the usual DC while the companion is at the hero's side. */
+  readonly difficultyClassWithCompanion?: number;
   /** Used up by trying, whatever the roll. */
   readonly cost?: ApproachCost;
   readonly requires: readonly ApproachRequirement[];
@@ -79,7 +89,7 @@ export type CheckApproach = {
   readonly onCriticalFailure: readonly ApproachEffect[];
 };
 
-/** A way without dice: whoever can pay for it gets it done. */
+/** A way without dice: whoever can pay for it, if it costs anything, gets it done. */
 export type CostApproach = {
   readonly id: string;
   readonly type: 'cost';

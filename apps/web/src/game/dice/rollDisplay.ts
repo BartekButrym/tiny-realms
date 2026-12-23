@@ -45,6 +45,7 @@ const MODIFIER_LABELS: Readonly<Record<string, string>> = {
   ...ABILITY_NAMES,
   attack_bonus: 'attack bonus',
   healing: 'healing',
+  companion: 'Mira',
 };
 
 function modifierRows(modifiers: readonly Modifier[]) {

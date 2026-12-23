@@ -35,6 +35,7 @@ import {
   settleQuests,
 } from '../quest/progress';
 import type {
+  ActionCheck,
   ApproachCost,
   ApproachEffect,
   QuestCatalog,
@@ -51,7 +52,7 @@ import {
   REST_COST,
   WAKE_UP_HP_DIVISOR,
 } from './config';
-import { actionRejection } from './availability';
+import { actionCheck, actionRejection } from './availability';
 import { HERO_ID, playerCombatant } from './state';
 import type {
   ActionResult,
@@ -235,10 +236,12 @@ function payCost(step: Step, { coins = 0, items = [] }: ApproachCost): void {
  */
 function attemptApproach(
   state: GameState,
-  definition: QuestDefinition,
-  approachId: string,
+  action: Extract<GameAction, { type: 'attempt_approach' }>,
   rng: Rng,
+  quests: QuestCatalog,
 ): ActionResult {
+  const { approachId } = action;
+  const definition = questDefinition(quests, action.questId);
   const approach = attemptableApproach(definition, approachId);
   if (approach.type === 'cost') {
     const paid: Step = { state, events: [] };
@@ -247,8 +250,11 @@ function attemptApproach(
     for (const effect of approach.onSuccess) applyEffect(paid, effect, definition.id, approachId);
     return paid;
   }
-  const { ability, difficultyClass } = approach.check;
-  const check = rollAbilityCheck(rng, state.player.stats, ability, difficultyClass);
+  const rolled: ActionCheck = actionCheck(state, action, quests) ?? approach.check;
+  const { ability, difficultyClass, assistBonus = 0 } = rolled;
+  const check = rollAbilityCheck(rng, state.player.stats, ability, difficultyClass, [
+    { source: 'companion', value: assistBonus },
+  ]);
   const step: Step = { state, events: [{ type: 'ability_check', purpose: approachId, check }] };
   if (approach.cost) payCost(step, approach.cost);
   if (check.success) changeQuest(step, definition.id, { approach: approachId });
@@ -525,12 +531,7 @@ function perform(
     case 'accept_quest':
       return acceptQuest(state, questDefinition(quests, action.questId));
     case 'attempt_approach':
-      return attemptApproach(
-        state,
-        questDefinition(quests, action.questId),
-        action.approachId,
-        rng,
-      );
+      return attemptApproach(state, action, rng, quests);
     case 'turn_in_quest':
       return turnInQuest(state, questDefinition(quests, action.questId));
     case 'talk_to':

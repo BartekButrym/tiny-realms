@@ -86,7 +86,10 @@ function Mira({ at }: { readonly at: 'mira_trapped' | 'mira' }) {
   const isBack = useGameStore(
     (state) => questStatus(state.shownRules, 'lost_healer') === 'completed',
   );
-  const isAway = useGameStore((state) => isCompanionFollowing(state.shownRules));
+  // Sent away, she is still on her way out of sight for a while.
+  const isAway = useGameStore(
+    (state) => isCompanionFollowing(state.shownRules) || state.companion !== null,
+  );
   if (isAway || isBack !== (at === 'mira')) return null;
   return <Npc model={MIRA_MODEL} object={getInteractable(at)} />;
 }

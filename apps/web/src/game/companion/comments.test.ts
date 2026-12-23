@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveD20, type GameEvent } from '@tiny-realms/engine';
-import { healingComment } from './comments';
+import { healingComment, questComment } from './comments';
 
 type Healing = Extract<GameEvent, { type: 'companion_healing' }>;
 const healing = (natural: number, patch: Partial<Healing> = {}): Healing => {
@@ -30,5 +30,28 @@ describe('healingComment', () => {
   it('says so when that was the last attempt', () => {
     expect(healingComment(healing(3, { attemptsLeft: 0 }), 0)).toMatch(/rest/);
     expect(healingComment(healing(12, { attemptsLeft: 0 }), 0)).toMatch(/rest/);
+  });
+});
+
+describe('questComment', () => {
+  it('has something to say on every step of the quests she can be there for', () => {
+    for (const questId of ['lost_amulet', 'broken_bridge', 'crab_trouble', 'silent_mine']) {
+      for (const status of ['active', 'ready_to_turn_in', 'completed'] as const) {
+        expect(questComment(questId, status, null), `${questId} ${status}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('leaves the talks about her own quest to the talks', () => {
+    expect(questComment('fen_lights', 'active', null)).toBeNull();
+    expect(questComment('fen_lights', 'completed', null)).toBeNull();
+    expect(questComment('fen_lights', 'ready_to_turn_in', 'comfort_ghost')).toBeTruthy();
+  });
+
+  it('knows how the mine was freed', () => {
+    const said = ['treat_wound', 'collapse_shaft', 'fight_cyclops'].map((way) =>
+      questComment('silent_mine', 'ready_to_turn_in', way),
+    );
+    expect(new Set(said).size).toBe(3);
   });
 });

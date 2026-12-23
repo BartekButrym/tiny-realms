@@ -34,6 +34,7 @@ export const BROKEN_BRIDGE: QuestDefinition = {
       id: 'lift_stones',
       type: 'check',
       check: { ability: 'strength', difficultyClass: LIFT_STONES_DC },
+      companionAssists: true,
       requires: [],
       onSuccess: [{ type: 'set_flag', flag: MENDED }],
       onFailure: [{ type: 'close_approach' }],

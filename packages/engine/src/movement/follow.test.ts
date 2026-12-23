@@ -6,6 +6,7 @@ import {
   extendTrail,
   placeFollower,
   stepFollower,
+  stepLeaving,
   type Follower,
 } from './follow';
 import { createCollisionMap } from './grid';
@@ -197,5 +198,51 @@ describe('placeFollower', () => {
     );
     const hero = createActorMovement({ x: 0, z: 0 });
     expect(placeFollower(hero, map, radius).actor.position).toEqual(hero.position);
+  });
+});
+
+describe('stepLeaving', () => {
+  /** Lets it go until it is out of sight, and returns where it went. */
+  function leave({ hero, mira }: Pair, map: CollisionMap, seconds = 30): Vec2[] {
+    const way: Vec2[] = [];
+    let follower: Follower | null = mira;
+    for (let i = 0; i < seconds / FRAME && follower; i += 1) {
+      way.push(follower.actor.position);
+      follower = stepLeaving(follower, hero, FRAME, map, PLAYER_MOVEMENT);
+    }
+    expect(follower).toBeNull();
+    return way;
+  }
+  const furthest = (hero: Vec2, way: readonly Vec2[]) =>
+    Math.max(...way.map((p) => apart(p, hero)));
+
+  it('goes back the way it came, out of sight, and through nothing', () => {
+    // Around the end of a wall: straight back would lead into it.
+    const map = mapWith({ kind: 'box', x: 0, z: 0, halfX: 0.3, halfZ: 6, rotation: 0 });
+    let pair = pairAt({ x: -8, z: 0 }, { x: -9.2, z: 0 });
+    pair = walk(pair, { x: 0, z: 1 }, 3, map);
+    while (pair.hero.position.z < 7) pair = walk(pair, SOUTH, FRAME, map);
+    while (pair.hero.position.x < 8) pair = walk(pair, EAST, FRAME, map);
+    while (pair.hero.position.z > 0) pair = walk(pair, { x: 0, z: -1 }, FRAME, map);
+    const way = leave(pair, map);
+    for (const p of way) expect(isPositionFree(p, radius - 1e-6, map)).toBe(true);
+    expect(way.some((p) => p.z > 6)).toBe(true);
+    expect(furthest(pair.hero.position, way)).toBeGreaterThan(FOLLOW.leaveDistance - 1);
+  });
+
+  it('walks away from the hero when it has not come far yet', () => {
+    const pair = pairAt({ x: 0, z: 0 }, { x: -1.2, z: 0 });
+    const way = leave(pair, OPEN);
+    expect(way.at(-1)?.x).toBeLessThan(-(FOLLOW.leaveDistance - 1));
+  });
+
+  it('is gone at last even when there is no way out', () => {
+    const walls = [
+      { x: 0, z: 2.5, halfX: 3, halfZ: 0.3 },
+      { x: 0, z: -2.5, halfX: 3, halfZ: 0.3 },
+      { x: 2.5, z: 0, halfX: 0.3, halfZ: 3 },
+      { x: -2.5, z: 0, halfX: 0.3, halfZ: 3 },
+    ].map((box) => ({ kind: 'box' as const, rotation: 0, ...box }));
+    leave(pairAt({ x: 0, z: 0 }, { x: -1.2, z: 0 }), mapWith(...walls), 20);
   });
 });

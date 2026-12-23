@@ -19,6 +19,7 @@ export const CRAB_TROUBLE: QuestDefinition = {
       id: 'lure_crabs',
       type: 'check',
       check: { ability: 'dexterity', difficultyClass: LURE_CRABS_DC },
+      companionAssists: true,
       requires: [],
       onSuccess: [{ type: 'set_flag', flag: CRABS_GONE }],
       onFailure: [

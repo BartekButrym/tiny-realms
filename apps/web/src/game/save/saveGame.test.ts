@@ -20,6 +20,7 @@ import savesV2 from './fixtures/savesV2.json';
 import savesV3 from './fixtures/savesV3.json';
 import savesV4 from './fixtures/savesV4.json';
 import savesV5 from './fixtures/savesV5.json';
+import savesV6 from './fixtures/savesV6.json';
 import { SAVE_KEY, clearSave, fromSavedGame, readSave, toSavedGame, writeSave } from './saveGame';
 
 const fresh = createInitialGameState();
@@ -58,6 +59,7 @@ describe('saved game', () => {
       dismissedEnding: null,
       discoveredRegions: found,
       trackedQuest: 'lost_amulet',
+      companionRegions: [],
     });
   });
 
@@ -507,7 +509,13 @@ describe('a version 5 save', () => {
       },
     });
     for (const [id, enemy] of Object.entries(enemies)) {
-      expect(loaded?.rules.enemies[id], id).toMatchObject({ ...enemy, hp: { current: enemy.hp } });
+      // Nobody has been to the end of the mine in these, and the cyclops waits there in peace now.
+      const disposition = id === 'mine_cyclops' ? 'neutral' : enemy.disposition;
+      expect(loaded?.rules.enemies[id], id).toMatchObject({
+        ...enemy,
+        disposition,
+        hp: { current: enemy.hp },
+      });
     }
   });
 
@@ -581,5 +589,60 @@ describe('a fight with Mira in a save', () => {
     const state = fighting();
     const companion = { ...state.companion, status: 'waiting' as const };
     expect(fromSavedGame(save({ ...state, companion }))).toBeNull();
+  });
+});
+
+/** Written by the game as it was after commit 06d9d5e, in the middle of stage 15. */
+describe('a version 6 save', () => {
+  it.each(Object.entries(savesV6))('"%s" keeps everything', (_, old) => {
+    const { player, companion, quests, flags, combat } = old.rules;
+    expect(fromSavedGame(old)).toMatchObject({
+      hero: old.hero,
+      trackedQuest: old.trackedQuest,
+      companionRegions: [],
+      rules: {
+        player: { hp: { current: player.hp }, xp: player.xp, inventory: player.inventory },
+        companion: { ...companion, hp: { current: companion.hp } },
+        quests,
+        flags,
+        combat,
+      },
+    });
+  });
+
+  it('has a peaceful cyclops, unless it has been attacked or startled', () => {
+    const cyclops = (name: keyof typeof savesV6) =>
+      fromSavedGame(savesV6[name])?.rules.enemies.mine_cyclops?.disposition;
+    expect(cyclops('atTheMine')).toBe('neutral');
+    expect(cyclops('withMira')).toBe('neutral');
+    expect(cyclops('fightingTheCyclops')).toBe('hostile');
+    expect(cyclops('woundedTheCyclops')).toBe('hostile');
+    expect(cyclops('failedAtTheShaft')).toBe('hostile');
+    // The skulls are nobody's friends.
+    expect(fromSavedGame(savesV6.atTheMine)?.rules.enemies.arena_skull_1?.disposition).toBe(
+      'hostile',
+    );
+  });
+
+  it('is the same as the version 5 save it came from', () => {
+    for (const [name, old] of Object.entries(savesV5)) {
+      if (!(name in savesV6)) continue;
+      expect(fromSavedGame(old), name).toEqual(
+        fromSavedGame(savesV6[name as keyof typeof savesV6]),
+      );
+    }
+  });
+
+  it('is refused when it is broken', () => {
+    const { withMira: old } = savesV6;
+    expect(fromSavedGame({ ...old, rules: { ...old.rules, companion: null } })).toBeNull();
+  });
+});
+
+describe('where Mira has been with the hero', () => {
+  it('is kept', () => {
+    const good = toSavedGame(withMiraFollowing(), hero, null, found, null, ['birchford']);
+    expect(fromSavedGame(good)?.companionRegions).toEqual(['birchford']);
+    expect(fromSavedGame({ ...good, companionRegions: ['moon'] })).toBeNull();
   });
 });

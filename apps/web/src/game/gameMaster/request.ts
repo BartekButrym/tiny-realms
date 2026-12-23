@@ -100,7 +100,7 @@ export function gameMasterContext(state: GameState, npcId: GameMasterNpcId): Gam
     availableActions: NPC_ACTIONS[npcId]
       .filter((action) => isActionAllowed(state, engineAction(action)))
       .map((action) => {
-        const check = actionCheck(engineAction(action));
+        const check = actionCheck(state, engineAction(action));
         return check ? { action, check } : { action };
       }),
   };

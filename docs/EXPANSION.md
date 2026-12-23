@@ -151,9 +151,9 @@ Coins are a proposal, to be tuned in stage 17.
 | | fight the goblin | — |
 | `broken_bridge` | collect timber | 3 bundles |
 | | pay | 15 coins |
-| | repair by force | Strength DC 15 |
+| | repair by force | Strength DC 15; Mira +2 |
 | `crab_trouble` | fight | 2 crabs |
-| | lure them away with bait | Dexterity DC 12 |
+| | lure them away with bait | Dexterity DC 12; Mira +2 |
 | `lost_healer` | fight | 2 poisonous mushrooms |
 | | sneak past | Dexterity DC 13 |
 | | heave up a fallen trunk | Strength DC 13 |
@@ -161,8 +161,8 @@ Coins are a proposal, to be tuned in stage 17.
 | | find and bury its medallion | — |
 | | fight the ghost | — |
 | `silent_mine` | fight | 1 cyclops and 2 skulls |
-| | bring down the old shaft | Dexterity DC 15 |
-| | treat its wound | only with Mira in the party |
+| | bring down the old shaft | Dexterity DC 15; Mira +2 |
+| | treat its wound | no check; only with Mira in the party, and not once the cyclops was attacked or startled |
 
 ### 8.4. Story and results
 
@@ -224,6 +224,21 @@ for the fighter is 75–95%; the goblin keeps its old numbers and stays above it
 | 2 skulls and a bat | the side chamber of the mine | 4 | 86% | 56% |
 | ghost | the graveyard of Gloomfen (`fen_lights`) | 3 | 82% | 63% |
 | cyclops and 2 skulls | the end of the mine (`silent_mine`) | 5 | 77% | 33% |
+
+The same fights with Mira at the hero's side, who heals a hero at half HP or less and otherwise attacks
+(`combat/balanceWithMira.test.ts`), alone → with her:
+
+| Group | Hero's level | Fighter | Talker |
+|---|---|---|---|
+| 2 crabs | 2 | 82% → 99% | 72% → 99% |
+| 2 poisonous mushrooms | 3 | 87% → 100% | 70% → 100% |
+| 3 bats | 3 | 87% → 100% | 70% → 99% |
+| ghost | 3 | 82% → 100% | 63% → 99% |
+| skull and 2 bats | 4 | 89% → 100% | 64% → 99% |
+| 2 skulls and a bat | 4 | 86% → 100% | 55% → 98% |
+| cyclops and 2 skulls | 5 | 77% → 99% | 33% → 95% |
+
+That is above the target of 75–95%. The numbers stay as they are until stage 17.
 
 - The 13 free-roaming enemies never respawn and give 195 XP in all.
 - They attack a hero who comes closer than about 2.5 units. After an escape or a wake-up nobody does for
@@ -295,11 +310,12 @@ Her HP and attack are fixed values in the data. They do not come from the hero's
 | Bonus to checks marked for her in the data | +2 |
 
 - At 0 HP she is unconscious until the end of the fight.
-- The +2 bonus does not apply to `fen_lights`: its DC already drops to 10. No other check is marked
-  yet; stage 15 proposes which ones are.
+- The +2 bonus does not apply to `fen_lights`: its DC already drops to 10. It is marked for lifting the
+  stones (`broken_bridge`), luring the crabs (`crab_trouble`) and the old shaft (`silent_mine`).
 - She unlocks companion-only approaches.
-- She comments on places, quests and the hero's health.
-- She can be sent to wait at the inn.
+- She comments on places (the first time she is there with the hero), quests and the hero's health (below
+  half HP): at most every 30 seconds of walking about, and never in a dialogue, a roll or a fight.
+- She can be sent to wait at the inn, and asked along again. Her wounds and used attempts stay.
 
 ## 14. AI Game Master
 
@@ -344,3 +360,6 @@ Agreed on 2026-12-22, before this document was written:
 | Enemies after a fight | full HP after a defeat, wounds kept after an escape | 11, 12 |
 | Rounding | HP up, lost coins down | 12, 13 |
 | Missing enemy numbers | set in stage 13 | 10 |
+| Checks marked for Mira's +2 | `lift_stones`, `lure_crabs`, `collapse_shaft`; chosen in stage 15 | 8.3, 13 |
+| The cyclops | not hostile until it is attacked or startled, so that Mira can treat it | 8.3 |
+| Fights with Mira | above the target of 75–95%; tuning left to stage 17 | 10 |

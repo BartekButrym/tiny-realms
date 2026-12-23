@@ -42,7 +42,7 @@ import { migrateSave } from './migrations';
  * where the free-roaming enemies are on their routes.
  */
 export const SAVE_KEY = 'tiny-realms.save';
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const ITEM_IDS = Object.keys(ITEMS) as [ItemId, ...ItemId[]];
 const count = z.number().int().min(0).max(9999);
@@ -111,6 +111,8 @@ const SavedGameSchema = z.object({
   dismissedEnding: z.string().nullable(),
   discoveredRegions: z.array(z.enum(REGION_IDS)).max(REGION_IDS.length),
   trackedQuest: z.string().nullable(),
+  /** Where Mira has been with the hero, and has said something about it. */
+  companionRegions: z.array(z.enum(REGION_IDS)).max(REGION_IDS.length),
 });
 
 export type SavedGame = z.infer<typeof SavedGameSchema>;
@@ -122,6 +124,7 @@ export type LoadedGame = {
   readonly dismissedEnding: QuestId | null;
   readonly discoveredRegions: DiscoveredRegions;
   readonly trackedQuest: QuestId | null;
+  readonly companionRegions: DiscoveredRegions;
 };
 
 export function toSavedGame(
@@ -130,6 +133,7 @@ export function toSavedGame(
   dismissedEnding: QuestId | null,
   discoveredRegions: DiscoveredRegions,
   trackedQuest: QuestId | null,
+  companionRegions: DiscoveredRegions = [],
 ): SavedGame {
   return {
     version: SAVE_VERSION,
@@ -168,6 +172,7 @@ export function toSavedGame(
     dismissedEnding,
     discoveredRegions: [...discoveredRegions],
     trackedQuest,
+    companionRegions: [...companionRegions],
   };
 }
 
@@ -314,7 +319,14 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
     tracked !== null && Object.hasOwn(QUESTS, tracked) && questState(rules, tracked).known
       ? tracked
       : nextTracked(rules, null);
-  return { rules, hero, dismissedEnding, discoveredRegions, trackedQuest };
+  return {
+    rules,
+    hero,
+    dismissedEnding,
+    discoveredRegions,
+    trackedQuest,
+    companionRegions: [...new Set(parsed.data.companionRegions)],
+  };
 }
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;

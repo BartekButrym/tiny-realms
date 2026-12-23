@@ -33,6 +33,8 @@ export const COMPANION = {
   healingAttempts: 3,
   /** d20 + bonus against the DC; a success heals d6 + modifier, a natural 20 2d6 + modifier. */
   healing: { bonus: 3, difficultyClass: 11, modifier: 3 },
+  /** Added to the checks marked for her in the quest data. */
+  assistBonus: 2,
   armorClass: 11,
   attackBonus: 2,
   damageModifier: 0,
@@ -136,6 +138,8 @@ export const LOST_HEALER_XP = 150;
 
 /** Fen lights: a Charisma check to talk the ghost into leaving. */
 export const COMFORT_GHOST_DC = 13;
+/** While Mira is there. Her bonus does not come on top of it. */
+export const COMFORT_GHOST_WITH_MIRA_DC = DIFFICULTY.easy;
 export const FEN_LIGHTS_COINS = 15;
 export const FEN_LIGHTS_XP = 125;
 

@@ -26,7 +26,7 @@ export function gameMasterTurn(response: GameMasterResponse, state: GameState): 
 
   const proposed = response.proposedCheck;
   if (proposed && isActionAllowed(state, engineAction(proposed.action))) {
-    const check = actionCheck(engineAction(proposed.action));
+    const check = actionCheck(state, engineAction(proposed.action));
     if (check) {
       lines.push({
         speaker: 'narrator',
@@ -49,7 +49,7 @@ export function gameMasterTurn(response: GameMasterResponse, state: GameState): 
         const action = engineAction(option.action);
         if (isActionAllowed(state, action)) {
           choices.push({
-            label: actionLabel(option.label, action),
+            label: actionLabel(state, option.label, action),
             effect: { type: 'action', action },
           });
         }

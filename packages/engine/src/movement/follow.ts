@@ -20,6 +20,8 @@ export const FOLLOW = {
   /** It appears next to the hero when it is this far away, or has been stuck for so long. */
   maxDistance: 12,
   stuckSeconds: 1.5,
+  /** Sent away, it is gone once it is this far from the hero: out of sight on any screen. */
+  leaveDistance: 18,
 } as const;
 
 /** How far apart the points of the trail are. */
@@ -40,6 +42,8 @@ export type Follower = {
   readonly actor: ActorMovement;
   /** Where the hero has been, oldest first, from where the companion is now. */
   readonly trail: readonly Vec2[];
+  /** Where it has walked itself, oldest first: the way back when it is sent away. */
+  readonly walked: readonly Vec2[];
   /** For how many seconds it has wanted to walk and could not. */
   readonly stuckFor: number;
 };
@@ -48,7 +52,7 @@ const distanceBetween = (a: Vec2, b: Vec2) => Math.hypot(b.x - a.x, b.z - a.z);
 const directionTo = (a: Vec2, b: Vec2): Vec2 => ({ x: b.x - a.x, z: b.z - a.z });
 
 export function createFollower(actor: ActorMovement): Follower {
-  return { actor, trail: [], stuckFor: 0 };
+  return { actor, trail: [], walked: [], stuckFor: 0 };
 }
 
 /**
@@ -116,7 +120,11 @@ function bringBack(
     left -= distanceBetween(from, point);
     if (left <= TRAIL_STEP / 2 && isPositionFree(point, radius, map)) {
       const facing = facingFromDirection(directionTo(point, hero.position));
-      return { ...createFollower(standing(point, facing)), trail: trail.slice(i + 1) };
+      return {
+        ...createFollower(standing(point, facing)),
+        trail: trail.slice(i + 1),
+        walked: trail.slice(0, i + 1),
+      };
     }
     from = point;
   }
@@ -137,7 +145,7 @@ function wayLeft(from: Vec2, trail: readonly Vec2[], hero: Vec2): number {
 function stop(follower: Follower, trail: readonly Vec2[]): Follower {
   const { actor, stuckFor } = follower;
   if (!actor.moving && stuckFor === 0 && trail === follower.trail) return follower;
-  return { actor: { ...actor, moving: false, sprinting: false }, trail, stuckFor: 0 };
+  return { ...follower, actor: { ...actor, moving: false, sprinting: false }, trail, stuckFor: 0 };
 }
 
 /** Out of the way of the hero: to the side of one who walks, away from one who stands. */
@@ -162,7 +170,7 @@ function stepAside(
 
 /** Walks up to `distance` along the trail and then towards the hero. */
 function followTrail(
-  { actor: start, trail: points }: Follower,
+  { actor: start, trail: points }: Pick<Follower, 'actor' | 'trail'>,
   hero: Vec2,
   distance: number,
   sprint: boolean,
@@ -190,12 +198,70 @@ function followTrail(
   return { actor, trail: next === 0 ? points : points.slice(next) };
 }
 
+/** Out of sight, or with nowhere left to go: see `stepLeaving`. */
+const GONE = null;
+/** For so long it looks for a way on before it gives up. */
+const LEAVE_STUCK_SECONDS = 0.5;
+
+/**
+ * Advances a companion who has been sent away: back the way it came, and on from there away from the
+ * hero, until it is out of sight. Null once it is gone.
+ */
+export function stepLeaving(
+  follower: Follower,
+  hero: ActorMovement,
+  deltaSeconds: number,
+  map: CollisionMap,
+  config: MovementConfig,
+): Follower | null {
+  const seconds = Math.min(MAX_STEP_SECONDS, Math.max(0, deltaSeconds));
+  if (seconds === 0) return follower;
+  const { actor, walked } = follower;
+  const { position } = actor;
+  const straight = distanceBetween(position, hero.position);
+  if (straight > FOLLOW.leaveDistance) return GONE;
+  const back = [...walked].reverse();
+  const away = directionTo(hero.position, position);
+  const onwards = back.at(-1) ?? position;
+  const length = Math.max(straight, 1e-6);
+  const beyond = { x: onwards.x + away.x / length, z: onwards.z + away.z / length };
+  const distance = config.speed * seconds;
+  const next = followTrail({ actor, trail: back }, beyond, distance, false, map, config);
+  const progress = distanceBetween(position, next.actor.position);
+  const stuckFor = progress < distance * MIN_PROGRESS_RATIO ? follower.stuckFor + seconds : 0;
+  if (stuckFor >= LEAVE_STUCK_SECONDS) {
+    // The way back is blocked: straight away from the hero then, or not at all.
+    return walked.length > 0 ? { ...follower, walked: [], stuckFor: 0 } : GONE;
+  }
+  return {
+    actor: { ...next.actor, moving: true, sprinting: false },
+    trail: [],
+    walked: [...next.trail].reverse(),
+    stuckFor,
+  };
+}
+
 /**
  * Advances the companion by one frame, after the hero has moved. It keeps `FOLLOW.distance` behind
  * and runs when it falls back; it never stands in the way, as the hero does not collide with it and
  * it steps aside. `config` is that of the hero: it is as fast and as wide.
  */
 export function stepFollower(
+  follower: Follower,
+  hero: ActorMovement,
+  deltaSeconds: number,
+  map: CollisionMap,
+  config: MovementConfig,
+): Follower {
+  const next = advance(follower, hero, deltaSeconds, map, config);
+  const { position } = next.actor;
+  const isPutElsewhere = next.walked !== follower.walked;
+  if (position === follower.actor.position || isPutElsewhere) return next;
+  const walked = extendTrail(next.walked, position);
+  return walked === next.walked ? next : { ...next, walked };
+}
+
+function advance(
   follower: Follower,
   hero: ActorMovement,
   deltaSeconds: number,
@@ -243,6 +309,7 @@ export function stepFollower(
   if (stuckFor >= FOLLOW.stuckSeconds) return bringBack(trail, hero, map, config.radius);
   const moving = stuckFor === 0;
   return {
+    ...follower,
     actor: { ...walked.actor, moving, sprinting: moving && sprint },
     trail: walked.trail,
     stuckFor,

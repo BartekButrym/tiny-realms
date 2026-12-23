@@ -9,6 +9,8 @@ import {
   game,
   isInWorld,
   journalPage,
+  readOn,
+  recruitMira,
   reload,
   startAdventure,
   talkTo,
@@ -165,5 +167,24 @@ describe('the lights over the fen', () => {
     await talkTo('mira');
     await choose('There was a ghost');
     await turnIn('comfort_ghost', 'just listened');
+  });
+});
+
+describe('the ghost with Mira', () => {
+  it('is easier to comfort, and she hears of it wherever the hero is', async () => {
+    await recruitMira();
+    game().closeDialogue();
+    game().talkToCompanion();
+    await readOn();
+    await choose('I will look into the lights');
+    await talkTo('fen_ghost');
+    expect(dialogueText()).toContain('It is only lonely');
+    await choose('Stay with the ghost and comfort it. (Charisma, DC 10)', [d20(9)]);
+    expect(quest()).toMatchObject({ status: 'ready_to_turn_in', approach: 'comfort_ghost' });
+    game().closeDialogue();
+    game().talkToCompanion();
+    await readOn();
+    await choose('The ghost is at rest');
+    expect(quest().status).toBe('completed');
   });
 });

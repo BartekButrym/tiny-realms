@@ -87,7 +87,8 @@ const LIST: readonly EncounterDefinition[] = [
   {
     ...encounter(
       'silent_mine',
-      questEnemy('mine_cyclops', 'cyclops'),
+      // In pain rather than angry, until it is attacked or startled: Mira may come near.
+      { ...questEnemy('mine_cyclops', 'cyclops'), disposition: 'neutral' },
       questEnemy('arena_skull_1', 'skull'),
       questEnemy('arena_skull_2', 'skull'),
     ),

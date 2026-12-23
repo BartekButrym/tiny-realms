@@ -12,6 +12,7 @@ function save(state: GameStoreState): void {
       state.dismissedEnding,
       state.discoveredRegions,
       state.trackedQuest,
+      state.commentary.regions,
     ),
   );
 }
@@ -29,7 +30,8 @@ export function useGamePersistence(): void {
         state.started !== previous.started ||
         state.dismissedEnding !== previous.dismissedEnding ||
         state.discoveredRegions !== previous.discoveredRegions ||
-        state.trackedQuest !== previous.trackedQuest
+        state.trackedQuest !== previous.trackedQuest ||
+        state.commentary.regions !== previous.commentary.regions
       ) {
         save(state);
       }

@@ -180,7 +180,7 @@ describe('approaches with a price, found items and failed ways', () => {
     expect(refusal(poor, attempt('pay'))).toBe('not_enough_coins');
     expect(refusal(withCoins(poor, 9), attempt('pay'))).toBe('missing_item');
     const rich = withCoins(gather(poor, 'herbs_2', 'herbs_3'), 9);
-    expect(actionCheck(attempt('pay'), TEST_QUESTS)).toBeNull();
+    expect(actionCheck(rich, attempt('pay'), TEST_QUESTS)).toBeNull();
     const { state, events } = act(rich, attempt('pay'));
     expect(events).toEqual([
       { type: 'item_removed', itemId: 'herbs', quantity: 2 },

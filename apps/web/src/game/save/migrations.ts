@@ -307,12 +307,52 @@ function fromV5(raw: unknown): unknown {
   };
 }
 
+const SaveV6Schema = SaveV5Schema.extend({
+  version: z.literal(6),
+  rules: SaveV5Schema.shape.rules.extend({
+    companion: z.object({
+      status: z.enum(['unmet', 'available', 'following', 'waiting']),
+      hp: count,
+      healingAttempts: count,
+    }),
+  }),
+});
+
+/** Who is at the end of the mine, with their full HP. */
+const MINE_HP_V6 = { mine_cyclops: 12, arena_skull_1: 6, arena_skull_2: 6 };
+
+/** Whether the save shows that the cyclops was attacked or startled. An escape unhurt does not. */
+function hasMetCyclops({ enemies, quests, combat }: z.infer<typeof SaveV6Schema>['rules']) {
+  return (
+    combat?.encounterId === 'silent_mine' ||
+    quests.silent_mine?.closed.includes('collapse_shaft') === true ||
+    Object.entries(MINE_HP_V6).some(([id, full]) => (enemies[id]?.hp ?? full) < full)
+  );
+}
+
+/**
+ * Version 7 (the end of stage 15): where Mira has been with the hero, and a cyclops that is not
+ * hostile from the start, so that she can treat its wound.
+ */
+function fromV6(raw: unknown): unknown {
+  const parsed = SaveV6Schema.safeParse(raw);
+  if (!parsed.success) return null;
+  const { rules, ...rest } = parsed.data;
+  const { mine_cyclops: cyclops } = rules.enemies;
+  const enemies =
+    cyclops && !hasMetCyclops(rules)
+      ? { ...rules.enemies, mine_cyclops: { ...cyclops, disposition: 'neutral' } }
+      : rules.enemies;
+  return { ...rest, version: 7, rules: { ...rules, enemies }, companionRegions: [] };
+}
+
 const MIGRATIONS: ReadonlyMap<number, (raw: unknown) => unknown> = new Map([
   [1, fromV1],
   [2, fromV2],
   [3, fromV3],
   [4, fromV4],
   [5, fromV5],
+  [6, fromV6],
 ]);
 
 const VersionSchema = z.object({ version: z.number().int() });

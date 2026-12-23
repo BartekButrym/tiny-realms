@@ -585,6 +585,35 @@ on the fly, so there is no separate package build step.
     roaming enemies too: `mine_skulls` leave with `mine_open`, which only the finished quest sets, so `groupNear`
     skips whoever has left. Enemies in a fight keep apart by their size (`roomOf`), as a cyclops is twice as wide.
 
+## Mira, the companion (expansion, stage 15)
+
+119. **Rules and movement are apart.** `GameState.companion` holds her status (`unmet`, `available`, `following`,
+    `waiting`), HP and healing attempts; `packages/engine/src/companion` has the rules. Where she walks is
+    `companion` in the store, a `Follower` of `movement/follow.ts`: no rule asks for it, and it is not saved.
+120. **She follows the hero's trail, not a path of her own.** `stepFollower` walks along the points where the hero
+    has been, so there is no path finding and no way through an obstacle. She does not block the hero. When
+    she is stuck or more than 12 units away, she is put back onto the trail.
+121. **Healing is one action, `companion_heal`,** in and out of a fight. The engine rolls; `shownRules` keeps the
+    result and the attempts left behind the dice, as with every roll.
+122. **A fight has one turn per party member.** `Combat.turn` says whose; her commands are the hero's `attack`,
+    `companion_guard` and `companion_heal`. Guard lasts until the end of the round. At 0 HP she is
+    skipped, and `revivedCompanion` helps her up when the fight ends.
+123. **`actionCheck(state, action)` is the only source of a DC.** The quest data mark a check with
+    `companionAssists` or `difficultyClassWithCompanion`; the reply, the Game Master and the roll ask the same
+    function. The bonus is a modifier with the source `companion`, so the dice panel shows it by itself.
+124. **`treat_wound` is an approach with an empty price** and the requirements `companion_follows` and
+    `enemy_not_hostile`. For that the cyclops starts out neutral; every fight makes it hostile for good. The journal
+    lists this way once the hero has met Mira, and strikes it out when it is too late.
+125. **Comments are a pure function of the moment** (`game/companion/commentary.ts`). `passTime` asks it, which
+    stands still in a dialogue, a roll or a fight, so its clock counts walking about only. Within the 30 seconds a comment
+    waits, and is dropped once it is no longer true. The answer to a healing is not limited, but restarts the
+    pause.
+126. **Sent away, she walks out of sight.** `stepLeaving` goes back along the way she came; `mira` at the inn
+    is drawn only after she is gone. With the inn in view she is there at once, so she is never there twice.
+127. **Save versions 6 and 7.** Version 6 has the companion: `lost_healer` completed gives `available`. Version 7
+    has the regions she has commented on, and makes the cyclops neutral unless the save shows a fight
+    or a failed collapse. An escape without a scratch leaves no trace in an old save, so it counts as peace.
+
 ## Tools
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Version 7.x is not supported by

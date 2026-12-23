@@ -15,7 +15,7 @@ import { brokenBridgeConversation, elderConversation } from './brokenBridge';
 import { close, isBridgeOpen, narrator, offer, says, type Conversation } from './conversation';
 import { crabsConversation, fishermanConversation } from './crabTrouble';
 import { ghostConversation, ghostGraveConversation, miraConversation } from './fenLights';
-import { miraJoinsConversation } from './mira';
+import { miraJoinsConversation, miraLeavesConversation } from './mira';
 import {
   fallenTrunkConversation,
   innkeeperNews,
@@ -201,7 +201,8 @@ function campfireConversation(state: GameState): Conversation {
 
 /** What is said right after an action that calls for words of its own, instead of the usual ones. */
 export function conversationAfter(events: readonly GameEvent[]): Conversation | null {
-  return events.some(({ type }) => type === 'companion_joined') ? miraJoinsConversation() : null;
+  if (events.some(({ type }) => type === 'companion_joined')) return miraJoinsConversation();
+  return events.some(({ type }) => type === 'companion_left') ? miraLeavesConversation() : null;
 }
 
 /**

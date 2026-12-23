@@ -64,10 +64,12 @@ function Mira() {
   );
 }
 
-/** The companion while she follows; her model loads without taking the world off the screen. */
+/** The companion while she follows, and until she is out of sight when sent away; her model loads without taking the world off the screen. */
 export function Companion() {
-  const following = useGameStore((state) => isCompanionFollowing(state.shownRules));
-  if (!following) return null;
+  const isThere = useGameStore(
+    (state) => isCompanionFollowing(state.shownRules) || state.companion !== null,
+  );
+  if (!isThere) return null;
   return (
     <Suspense fallback={null}>
       <Mira />

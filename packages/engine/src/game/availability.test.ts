@@ -144,18 +144,18 @@ describe('actionRejection', () => {
 
 describe('actionCheck', () => {
   it('gives the ability and DC the rules roll against', () => {
-    expect(actionCheck(PERSUADE)).toEqual({
+    expect(actionCheck(start, PERSUADE)).toEqual({
       ability: 'charisma',
       difficultyClass: PERSUADE_GOBLIN_DC,
     });
-    expect(actionCheck(STEAL)).toEqual({
+    expect(actionCheck(start, STEAL)).toEqual({
       ability: 'dexterity',
       difficultyClass: STEAL_AMULET_DC,
     });
   });
 
   it('is null for actions without a check', () => {
-    expect(actionCheck({ type: 'start_combat', encounterId: 'goblin' })).toBeNull();
-    expect(actionCheck(ACCEPT)).toBeNull();
+    expect(actionCheck(start, { type: 'start_combat', encounterId: 'goblin' })).toBeNull();
+    expect(actionCheck(start, ACCEPT)).toBeNull();
   });
 });

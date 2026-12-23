@@ -14,11 +14,14 @@ import {
   type ScriptedRoll,
   type Vec2,
 } from '@tiny-realms/engine';
+import { createCommentary } from '../game/companion/commentary';
+import { questComment } from '../game/companion/comments';
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { getInteractable } from '../game/interactables';
 import { MIRA_INN_SPOT } from '../game/world/birchford';
 import { enemyPosition } from '../game/world/enemies';
 import { PATHS } from '../game/world/paths';
+import { getRegion } from '../game/world/regions';
 import { REST_SPOTS } from '../game/world/restSpots';
 import { collisionMapFor } from '../game/world/worldMap';
 import { withMiraFollowing, withMiraRescued } from '../test/companion';
@@ -338,5 +341,101 @@ describe('a fight at the side of Mira', () => {
     if (!spot) throw new Error('no stance');
     const at = mira().position;
     expect(mira().facing).toBeCloseTo(facingFromDirection({ x: spot.x - at.x, z: spot.z - at.z }));
+  });
+});
+
+describe('the comments of Mira', () => {
+  const walkAbout = (seconds: number) => {
+    for (let i = 0; i < seconds * 10; i += 1) game().passTime(0.1);
+  };
+
+  it('come on the way, not in a conversation, and at most every 30 seconds', () => {
+    begin(withMiraFollowing(), IN_FRONT_OF_MIRA);
+    frames(1);
+    game().talkToCompanion();
+    walkAbout(5);
+    expect(game().companionLine).toBeNull();
+    game().closeDialogue();
+    walkAbout(0.1);
+    const birchford = game().companionLine;
+    expect(birchford).not.toBeNull();
+    expect(game().commentary.regions).toEqual(['birchford']);
+    useGameStore.setState({ player: createActorMovement(getRegion('mirror_lake').center) });
+    walkAbout(29);
+    expect(game().companionLine).toBe(birchford);
+    walkAbout(1.5);
+    expect(game().companionLine).not.toBe(birchford);
+  });
+
+  it('wait after a healing, which has its own words', () => {
+    const rules = withMiraFollowing();
+    begin(
+      { ...rules, player: { ...rules.player, hp: { current: 15, max: 22 } } },
+      IN_FRONT_OF_MIRA,
+    );
+    game().healByCompanion();
+    game().skipRolls();
+    const words = game().companionLine;
+    walkAbout(20);
+    expect(game().companionLine).toBe(words);
+  });
+
+  it('are about a quest the hero has just taken on', () => {
+    const fisherman = getInteractable('fisherman');
+    begin(withMiraFollowing(), {
+      x: fisherman.position.x - fisherman.interactionRange + 0.3,
+      z: fisherman.position.z,
+    });
+    useGameStore.setState({
+      commentary: createCommentary(game().rules, ['birchford', 'mirror_lake']),
+    });
+    game().interact();
+    skipToChoices();
+    game().chooseOption(0);
+    expect(questStatus(game().rules, 'crab_trouble')).toBe('active');
+    game().closeDialogue();
+    walkAbout(0.1);
+    expect(game().companionLine?.text).toBe(questComment('crab_trouble', 'active', null));
+  });
+});
+
+describe('sending Mira to the inn', () => {
+  const FAR = { x: 0, z: 6 };
+  const send = () => {
+    game().talkToCompanion();
+    choose('Wait for me at the inn.');
+  };
+
+  it('has her say goodbye, walk away and be at the inn', () => {
+    begin(withMiraFollowing(), FAR);
+    frames(1);
+    frames(240, { x: 0, z: 1 });
+    send();
+    expect(game().rules.companion.status).toBe('waiting');
+    expect(game().dialogue?.lines.at(-1)?.speaker).toBe('mira');
+    const { position } = mira();
+    frames(60);
+    // Not before the hero has heard her out.
+    expect(mira().position).toEqual(position);
+    game().closeDialogue();
+    frames(120);
+    expect(mira().moving).toBe(true);
+    expect(gap()).toBeGreaterThan(3);
+    frames(60 * 20);
+    expect(game().companion).toBeNull();
+  });
+
+  it('is at once when the inn is in sight, so she is never there twice', () => {
+    begin(withMiraFollowing(), IN_FRONT_OF_MIRA);
+    frames(1);
+    send();
+    game().closeDialogue();
+    frames(1);
+    expect(game().companion).toBeNull();
+    game().interact();
+    expect(game().dialogue?.objectId).toBe('mira');
+    choose('Come with me, Mira.');
+    expect(game().rules.companion.status).toBe('following');
+    expect(mira().position).toEqual(MIRA_INN_SPOT);
   });
 });

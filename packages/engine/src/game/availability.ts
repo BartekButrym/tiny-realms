@@ -5,7 +5,7 @@ import { isWounded } from '../hp/hp';
 import { QUESTS } from '../quest/definitions';
 import { attemptableApproach, questDefinition, questPickup, questState } from '../quest/progress';
 import type { ActionCheck, ApproachCost, ApproachRequirement, QuestCatalog } from '../quest/types';
-import { ABILITY_CAP, REST_COST } from './config';
+import { ABILITY_CAP, COMPANION, REST_COST } from './config';
 import { HERO_ID, isHeroFallen } from './state';
 import type { GameAction, GameActionType, GameState, RejectionReason } from './types';
 
@@ -17,12 +17,26 @@ export const COMBAT_ACTIONS: ReadonlySet<GameActionType> = new Set([
   'companion_heal',
 ]);
 
-/** The check `action` is resolved by, or null when it needs no ability check. */
-export function actionCheck(action: GameAction, quests: QuestCatalog = QUESTS): ActionCheck | null {
+/**
+ * The check `action` is resolved by in this state, or null when it needs no ability check. The
+ * companion makes some of them easier while she follows.
+ */
+export function actionCheck(
+  state: GameState,
+  action: GameAction,
+  quests: QuestCatalog = QUESTS,
+): ActionCheck | null {
   if (action.type !== 'attempt_approach') return null;
   const definition = questDefinition(quests, action.questId);
   const approach = attemptableApproach(definition, action.approachId);
-  return approach.type === 'check' ? approach.check : null;
+  if (approach.type !== 'check') return null;
+  const { check, companionAssists, difficultyClassWithCompanion } = approach;
+  if (!isCompanionFollowing(state)) return check;
+  return {
+    ...check,
+    difficultyClass: difficultyClassWithCompanion ?? check.difficultyClass,
+    ...(companionAssists ? { assistBonus: COMPANION.assistBonus } : {}),
+  };
 }
 
 function requirementRejection(
@@ -39,6 +53,8 @@ function requirementRejection(
       return enemyState(state, requirement.enemyId).disposition === 'hostile'
         ? 'enemy_hostile'
         : null;
+    case 'companion_follows':
+      return isCompanionFollowing(state) ? null : 'companion_not_following';
   }
 }
 

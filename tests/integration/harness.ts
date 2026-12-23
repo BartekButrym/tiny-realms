@@ -141,8 +141,9 @@ export async function choose(prefix: string, rolls: readonly ScriptedRoll[] = []
 export function reload(): void {
   game().closeDialogue();
   const { rules, player, dismissedEnding, discoveredRegions, trackedQuest, gameMaster } = game();
+  const { regions } = game().commentary;
   const hero = { ...player.position, facing: player.facing };
-  const save = toSavedGame(rules, hero, dismissedEnding, discoveredRegions, trackedQuest);
+  const save = toSavedGame(rules, hero, dismissedEnding, discoveredRegions, trackedQuest, regions);
   const savedGame = fromSavedGame(JSON.parse(JSON.stringify(save)));
   expect(savedGame).not.toBeNull();
   useGameStore.setState({
@@ -182,4 +183,17 @@ export function aiTurn(turn: Partial<AiTurn> & Pick<AiTurn, 'narration'>): AiTur
     proposedCheck: null,
     ...turn,
   };
+}
+
+/** Frees Mira the shortest way, by the tree, and asks her to come along. */
+export async function recruitMira(): Promise<void> {
+  await talkTo('fallen_trunk');
+  await choose('Heave the tree up', [d20(20)]);
+  await talkTo('innkeeper');
+  await choose('Mira is free');
+  await talkTo('innkeeper');
+  await choose('Mira is safe');
+  await talkTo('mira');
+  await choose('Come with me, Mira.');
+  expect(game().rules.companion.status).toBe('following');
 }

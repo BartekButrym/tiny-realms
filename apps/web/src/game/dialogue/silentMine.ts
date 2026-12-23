@@ -1,4 +1,5 @@
 import { MINE_FREE, questState, type GameState } from '@tiny-realms/engine';
+import type { DialogueScript } from './dialogue';
 import {
   close,
   isBridgeOpen,
@@ -13,12 +14,15 @@ import {
 const MINE = { questId: 'silent_mine' } as const;
 
 const blacksmith = says('blacksmith');
+const mira = says('mira');
 
 const quest = (state: GameState) => questState(state, MINE.questId);
 const isFree = (state: GameState) => state.flags.includes(MINE_FREE);
 
 const READY_LINES: Readonly<Record<string, string>> = {
   collapse_shaft: 'The whole ridge shook! My anvil jumped a foot. Was that you?',
+  treat_wound:
+    'It was hurt? All those weeks we were afraid of a giant with a sore leg… and nobody thought to ask.',
   fight_cyclops:
     'Look at those dents in your armour. Whatever was up there hit hard. But you hit harder!',
 };
@@ -107,15 +111,31 @@ export function blacksmithConversation(state: GameState): Conversation {
   }
 }
 
-/** What is said right after the shaft has come down. */
+/** What is told once the monsters are gone, by how that came about. */
+const FREED_LINES: Readonly<Record<string, DialogueScript>> = {
+  collapse_shaft: [
+    narrator(
+      'The prop gives way, and the mountain groans. The cyclops howls, grabs its skulls and flees down the shaft, before the roof comes down behind it.',
+    ),
+  ],
+  treat_wound: [
+    narrator(
+      'Mira walks up to the giant, very slowly, talking all the while. With one jerk she pulls the pick out of its leg.',
+    ),
+    narrator(
+      'The cyclops roars. Then it looks at the clean bandage, and at her. It whistles for its skulls and climbs down the shaft, back to where it came from.',
+    ),
+    mira('There. Keep it dry for a week! …Do you think it heard me?'),
+  ],
+};
+
+/** What is said right after the monsters have left. */
 function freedConversation(state: GameState): Conversation {
   return {
     lines: [
-      narrator(
-        quest(state).approach === 'collapse_shaft'
-          ? 'The prop gives way, and the mountain groans. The cyclops howls, grabs its skulls and flees down the shaft, before the roof comes down behind it.'
-          : 'Nothing moves at the end of the mine any more.',
-      ),
+      ...(FREED_LINES[quest(state).approach ?? ''] ?? [
+        narrator('Nothing moves at the end of the mine any more.'),
+      ]),
       narrator('The dust settles. For the first time in weeks, the mine is only a mine.'),
     ],
     choices: [close('Catch your breath.')],
@@ -125,6 +145,11 @@ function freedConversation(state: GameState): Conversation {
 /** The cyclops and its skulls at the end of the rails. */
 export function cyclopsConversation(state: GameState): Conversation {
   if (isFree(state)) return freedConversation(state);
+  const treat = offer(state, 'Let Mira treat its wound.', {
+    type: 'attempt_approach',
+    approachId: 'treat_wound',
+    ...MINE,
+  });
   return {
     lines: [
       narrator(
@@ -135,8 +160,12 @@ export function cyclopsConversation(state: GameState): Conversation {
           ? 'It has pushed its back against the wall. You will not get past it to the shaft again.'
           : 'Two skulls circle around it. Behind them an old shaft yawns, held up by rotten props.',
       ),
+      ...(treat.length > 0
+        ? [mira('Wait! It is not angry, it is in pain. Look at that leg. Let me go to it.')]
+        : []),
     ],
     choices: [
+      ...treat,
       ...offer(state, 'Attack the cyclops.', { type: 'start_combat', encounterId: 'silent_mine' }),
       close('Back away.'),
     ],

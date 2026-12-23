@@ -1,6 +1,7 @@
 import {
   COMPANION_ID,
   QUESTS,
+  actionRejection,
   countItem,
   currentObjective,
   isCompanionFollowing,
@@ -123,14 +124,37 @@ function wayCount(state: GameState, { items = [], coins }: ApproachCost): string
   return coins === undefined ? null : `${Math.min(purse, coins)}/${coins}`;
 }
 
+/** It was tried and failed for good, or whoever it takes will not have the hero near any more. */
+function hasFailed(state: GameState, questId: QuestId, way: QuestApproach): boolean {
+  if (questState(state, questId).closed.includes(way.id)) return true;
+  if (way.type === 'combat') return false;
+  const attempt = { type: 'attempt_approach', questId, approachId: way.id } as const;
+  return (
+    way.requires.some(({ type }) => type === 'enemy_not_hostile') &&
+    // Also while she is not there to ask: it is too late either way.
+    actionRejection(withCompanion(state), attempt) === 'enemy_hostile'
+  );
+}
+
+const withCompanion = (state: GameState): GameState => ({
+  ...state,
+  companion: { ...state.companion, status: 'following' },
+});
+
+/** What takes the companion is no use to a hero who has not met her. */
+const isKnownWay = ({ companion }: GameState, way: QuestApproach) =>
+  companion.status !== 'unmet' ||
+  way.type === 'combat' ||
+  !way.requires.some(({ type }) => type === 'companion_follows');
+
 function journalWays(state: GameState, id: QuestId): readonly JournalWay[] {
-  const { status, approach, closed } = questState(state, id);
+  const { status, approach } = questState(state, id);
   if (status !== 'active' || approach !== null) return [];
   const { ways = {} } = questTexts(id);
   return questDefinition(QUESTS, id).approaches.flatMap((way) => {
     const text = ways[way.id]?.text;
-    if (text === undefined) return [];
-    const failed = closed.includes(way.id);
+    if (text === undefined || !isKnownWay(state, way)) return [];
+    const failed = hasFailed(state, id, way);
     return [{ id: way.id, text, failed, count: failed ? null : wayCount(state, costOf(way)) }];
   });
 }

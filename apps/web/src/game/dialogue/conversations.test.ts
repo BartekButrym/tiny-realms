@@ -119,8 +119,12 @@ describe('Mira', () => {
     expect(talk('mira', accepted)).toEqual(['recruit_companion', 'close']);
   });
 
-  it('is not asked again while she follows, but still gives her quest', () => {
-    expect(talk('mira', withMiraFollowing())).toEqual(['accept_quest', 'close']);
+  it('is sent to the inn while she follows, not asked again, and still gives her quest', () => {
+    expect(talk('mira', withMiraFollowing())).toEqual([
+      'accept_quest',
+      'dismiss_companion',
+      'close',
+    ]);
   });
 
   it('does not talk of the inn while she is with the hero', () => {

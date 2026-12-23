@@ -7,7 +7,7 @@ import {
 } from '@tiny-realms/engine';
 import type { DialogueScript } from './dialogue';
 import { close, isClosed, narrator, offer, says, type Conversation } from './conversation';
-import { askToJoin } from './mira';
+import { askToJoin, askToWait } from './mira';
 
 /** Fen lights: Mira at the inn, the ghost in the graveyard of Gloomfen, and its grave. */
 const LIGHTS = { questId: 'fen_lights' } as const;
@@ -33,6 +33,9 @@ const READY_LINES_BESIDE: Readonly<Record<string, string>> = {
   fight_ghost: 'I wish there had been another way. I will plant something on the grave.',
 };
 
+/** Asks her along, or sends her to the inn. */
+const company = (state: GameState) => [...askToJoin(state), ...askToWait(state)];
+
 /** Mira with her quest: back at the inn, or beside the hero. */
 export function miraConversation(state: GameState): Conversation {
   const { status, approach } = quest(state);
@@ -54,7 +57,7 @@ export function miraConversation(state: GameState): Conversation {
           ],
           choices: [
             ...offer(state, 'There was a ghost. It is at rest now.', accept),
-            ...askToJoin(state),
+            ...company(state),
             close('Maybe later.'),
           ],
         };
@@ -71,7 +74,7 @@ export function miraConversation(state: GameState): Conversation {
         ],
         choices: [
           ...offer(state, 'I will look into the lights.', accept),
-          ...askToJoin(state),
+          ...company(state),
           close('Maybe later.'),
         ],
       };
@@ -85,7 +88,7 @@ export function miraConversation(state: GameState): Conversation {
               : 'The dead who find no rest have mostly lost something. Ask before you draw your sword.',
           ),
         ],
-        choices: [...askToJoin(state), close(beside ? 'Let us go.' : 'I am on my way.')],
+        choices: [...company(state), close(beside ? 'Let us go.' : 'I am on my way.')],
       };
     case 'ready_to_turn_in':
       return {
@@ -102,7 +105,7 @@ export function miraConversation(state: GameState): Conversation {
         ],
         choices: [
           ...offer(state, 'The ghost is at rest.', { type: 'turn_in_quest', ...LIGHTS }),
-          ...askToJoin(state),
+          ...company(state),
           close('Not just yet.'),
         ],
       };
@@ -116,7 +119,7 @@ export function miraConversation(state: GameState): Conversation {
               : 'If you get hurt out there, you know where to find me.',
           ),
         ],
-        choices: [...askToJoin(state), close(beside ? 'Let us go on.' : 'Farewell.')],
+        choices: [...company(state), close(beside ? 'Let us go on.' : 'Farewell.')],
       };
   }
 }
@@ -168,14 +171,19 @@ export function ghostConversation(state: GameState): Conversation {
         ghost('Cold… so cold. Is somebody there? Nobody ever answers me.'),
         medallion,
       ];
+  const comfort = offer(state, 'Stay with the ghost and comfort it.', {
+    type: 'attempt_approach',
+    approachId: 'comfort_ghost',
+    ...LIGHTS,
+  });
+  const advice =
+    comfort.length > 0 && isCompanionFollowing(state)
+      ? [mira('It is only lonely. Talk to it. I will hold the lantern, and your hand if need be.')]
+      : [];
   return {
-    lines,
+    lines: [...lines, ...advice],
     choices: [
-      ...offer(state, 'Stay with the ghost and comfort it.', {
-        type: 'attempt_approach',
-        approachId: 'comfort_ghost',
-        ...LIGHTS,
-      }),
+      ...comfort,
       ...offer(state, 'Attack the ghost.', { type: 'start_combat', encounterId: 'fen_ghost' }),
       close('Back away.'),
     ],

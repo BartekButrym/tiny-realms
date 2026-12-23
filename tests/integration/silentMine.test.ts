@@ -10,6 +10,8 @@ import {
   game,
   isInWorld,
   journalPage,
+  readOn,
+  recruitMira,
   reload,
   startAdventure,
   talkTo,
@@ -146,5 +148,52 @@ describe('the silent mine', () => {
     await talkTo('blacksmith');
     await choose('It was me');
     await turnIn('collapse_shaft', 'The whole ridge shook');
+  });
+});
+
+describe('the silent mine with Mira', () => {
+  const TREAT = 'Let Mira treat its wound.';
+
+  beforeEach(async () => {
+    await recruitMira();
+    await openBridge();
+    await accept();
+  });
+
+  it('is solved by treating the wound of the cyclops', async () => {
+    expect(journalPage(QUEST)?.ways.map(({ id }) => id)).toEqual([
+      'collapse_shaft',
+      'treat_wound',
+      'fight_cyclops',
+    ]);
+    await talkTo('silent_mine');
+    expect(choiceLabels()).toEqual([TREAT, 'Attack the cyclops.', 'Back away.']);
+    await choose(TREAT);
+    expect(game().rules.combat).toBeNull();
+    expect(dialogueText()).toContain('pulls the pick out');
+    reload();
+    await turnIn('treat_wound', 'a sore leg');
+  });
+
+  it('has her help at the shaft, and no treatment after it went wrong', async () => {
+    await talkTo('mine_shaft');
+    await choose('Kick out the cracked prop, quick and quiet. (Dexterity, DC 15, Mira +2)', [
+      d20(10),
+    ]);
+    expect(game().rules.combat?.party).toEqual(['player', 'mira']);
+    await choose('Flee', [d20(19)]);
+    await choose('Continue');
+    expect(failedWays()).toEqual(['collapse_shaft', 'treat_wound']);
+    await talkTo('silent_mine');
+    expect(choiceLabels()).toEqual(['Attack the cyclops.', 'Back away.']);
+  });
+
+  it('cannot treat it from the inn', async () => {
+    game().closeDialogue();
+    game().talkToCompanion();
+    await readOn();
+    await choose('Wait for me at the inn.');
+    await talkTo('silent_mine');
+    expect(choiceLabels()).toEqual(['Attack the cyclops.', 'Back away.']);
   });
 });

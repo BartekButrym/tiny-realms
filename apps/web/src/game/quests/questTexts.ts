@@ -213,11 +213,14 @@ const QUEST_TEXTS: Readonly<Record<QuestId, QuestTexts>> = {
       collapse_shaft: {
         text: 'Steal past the cyclops and bring down the old shaft behind it, to scare the monsters off.',
       },
+      treat_wound: { text: 'Take Mira along, and let her treat the wound of the cyclops.' },
       fight_cyclops: { text: 'Fight the wounded cyclops and its two skulls.' },
     },
     approaches: {
       collapse_shaft:
         'You brought down the old shaft, and the monsters fled into the deep before it shut.',
+      treat_wound:
+        'Mira treated the wound of the cyclops, and it went back into the deep in peace.',
       fight_cyclops: 'You beat the cyclops and its skulls at the end of the mine.',
     },
     ending: 'The hammers ring in Greyridge again, and the forge of Birchford burns day and night.',

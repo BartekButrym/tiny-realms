@@ -4,6 +4,7 @@ import {
   COMPANION_ID,
   ESCAPE_GRACE_SECONDS,
   FINAL_QUEST,
+  FOLLOW,
   PLAYER_MOVEMENT,
   applyAction,
   createActorMovement,
@@ -21,6 +22,7 @@ import {
   questStatus,
   standingEnemies,
   stepFollower,
+  stepLeaving,
   stepMovement,
   type Ability,
   type ActionResult,
@@ -85,6 +87,13 @@ import {
   type ConversationId,
   type InteractableId,
 } from '../game/interactables';
+import {
+  createCommentary,
+  nextComment,
+  withNews,
+  withPause,
+  type Commentary,
+} from '../game/companion/commentary';
 import { healingComment } from '../game/companion/comments';
 import { isTrackable, nextTracked, trackableQuests } from '../game/quests/questView';
 import { isRollEvent, rollsFromEvents, type RollDisplay } from '../game/dice/rollDisplay';
@@ -142,11 +151,14 @@ export type GameStoreState = {
   readonly player: ActorMovement;
   /**
    * Where the companion walks while she follows, or null while she does not. Only movement: whether
-   * she follows is in the rules. Not saved, as she is always near the hero.
+   * she follows is in the rules, and one who has been sent away still walks out of sight. Not saved,
+   * as she is always near the hero.
    */
   readonly companion: Follower | null;
   /** The last thing the companion has said outside a conversation. */
   readonly companionLine: CompanionLine | null;
+  /** What the companion may still say of her own accord, and when. */
+  readonly commentary: Commentary;
   /** The hero is in the middle of a hop: for the animation and the footsteps, never for the rules. */
   readonly jumping: boolean;
   /** The object E would interact with right now, or null when none is in range. */
@@ -396,6 +408,7 @@ function initialState() {
     player: createActorMovement(PLAYER_SPAWN, PLAYER_SPAWN_FACING),
     companion: null as Follower | null,
     companionLine: null as CompanionLine | null,
+    commentary: createCommentary(rules, []),
     jumping: false,
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
     worldClock: 0,
@@ -444,7 +457,10 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     const rolls = rollsFromEvents(result.events).map((roll) => ({ ...roll, id: nextRollId++ }));
     const texts = describeEvents(result.events);
     if (result.events.some((event) => event.type === 'quest_status_changed')) {
-      set({ trackedQuest: nextTracked(result.state, get().trackedQuest) });
+      set({
+        trackedQuest: nextTracked(result.state, get().trackedQuest),
+        commentary: withNews(get().commentary, result.events, result.state),
+      });
     }
     if (rolls.length === 0) {
       set({
@@ -485,6 +501,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     });
     const healing = heldEvents.find((event) => event.type === 'companion_healing');
     if (healing) {
+      set({ commentary: withPause(get().commentary, get().worldClock) });
       // In a fight her words are on the panel: nothing else is on screen.
       if (!isCombatShown(get())) companionSays((turn) => healingComment(healing, turn));
       else if (get().combatResult === null) {
@@ -579,10 +596,11 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
   /** Whom the companion looks at in the open conversation, or while she heals. */
   function speakerPosition(): Vec2 | null {
-    const { dialogue, player, rules, pendingRolls } = get();
+    const { dialogue, player, companion, pendingRolls } = get();
     // Outside a conversation the only dice are those of her healing.
     if (!dialogue) return pendingRolls.length > 0 ? player.position : null;
-    const isHers = dialogue.objectId === COMPANION_ID && isCompanionFollowing(rules);
+    // Also in the one that sends her away, until it is closed.
+    const isHers = dialogue.objectId === COMPANION_ID && companion !== null;
     return isHers ? player.position : getInteractable(dialogue.objectId).position;
   }
 
@@ -639,6 +657,17 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       return arrived();
     }
     return { ...current, actor: next };
+  }
+
+  /** One frame of her way out of sight, or null once she is gone. */
+  function leaving(companion: Follower, deltaSeconds: number): Follower | null {
+    const { rules, player } = get();
+    const inn = getInteractable(COMPANION_ID).position;
+    const { x, z } = player.position;
+    // With the inn in view she would be there twice.
+    if (Math.hypot(inn.x - x, inn.z - z) < FOLLOW.leaveDistance) return null;
+    const map = collisionMapFor(rules, bridgeShown(get()));
+    return stepLeaving(companion, player, deltaSeconds, map, PLAYER_MOVEMENT);
   }
 
   function turnToEnemy(id: EnemyId | undefined) {
@@ -746,8 +775,10 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     moveCompanion: (deltaSeconds) => {
       const state = get();
       const { rules, player, started, companion } = state;
-      if (!started || !isCompanionFollowing(rules)) {
-        if (companion) set({ companion: null });
+      if (!started) return;
+      if (!isCompanionFollowing(rules)) {
+        // Sent away: she hears the hero out, and leaves.
+        if (companion && !isBusy(state)) set({ companion: leaving(companion, deltaSeconds) });
         return;
       }
       const map = collisionMapFor(rules, bridgeShown(state));
@@ -770,7 +801,18 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       const group = groupNear(rules, player.position, worldClock);
       const near = group?.encounterId ?? null;
       set(near === nearbyEncounterId ? { worldClock } : { worldClock, nearbyEncounterId: near });
-      if (group?.noticed && worldClock >= graceUntil) startFight(group.encounterId, true);
+      if (group?.noticed && worldClock >= graceUntil) {
+        startFight(group.encounterId, true);
+        return;
+      }
+      const { commentary, line } = nextComment(state.commentary, {
+        rules,
+        position: player.position,
+        clock: worldClock,
+        turn: nextCompanionLineId,
+      });
+      if (commentary !== state.commentary) set({ commentary });
+      if (line !== null) companionSays(() => line);
     },
 
     jump: () => {
@@ -1045,7 +1087,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     continueAdventure: () => {
       const { started, savedGame } = get();
       if (started || !savedGame) return;
-      const { rules, hero, dismissedEnding, discoveredRegions, trackedQuest } = savedGame;
+      const { rules, hero, dismissedEnding, discoveredRegions, trackedQuest, companionRegions } =
+        savedGame;
       // A building may stand by now where the hero was when the game was saved.
       const bridge = bridgeShown({ rules, bridgeSwitch: get().bridgeSwitch });
       const position = heroPositionFrom(hero, rules, bridge);
@@ -1057,6 +1100,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         dismissedEnding,
         discoveredRegions,
         trackedQuest,
+        commentary: createCommentary(rules, companionRegions),
         started: true,
         savedGame: null,
         graceUntil: ESCAPE_GRACE_SECONDS,
