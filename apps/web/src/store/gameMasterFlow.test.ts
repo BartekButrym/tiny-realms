@@ -147,6 +147,7 @@ describe('conversations with the AI Game Master', () => {
       {
         speaker: 'ranger',
         text: 'Ah, a traveller! The forest has whispered about you since morning.',
+        byGameMaster: true,
       },
     ]);
     expect(labels()).toEqual(['How can I help?', 'I will find your amulet.', 'Farewell.']);
@@ -275,7 +276,9 @@ describe('conversations with the AI Game Master', () => {
     expect(game().dialogue?.waiting).toBe(true);
     expect(gm.calls[0]?.request.npcId).toBe(id);
     await gm.calls[0]?.answer(aiAnswer({ speaker: id, narration: 'Good day.', options: [] }));
-    expect(game().dialogue?.lines).toEqual([{ speaker: id, text: 'Good day.' }]);
+    expect(game().dialogue?.lines).toEqual([
+      { speaker: id, text: 'Good day.', byGameMaster: true },
+    ]);
     game().closeDialogue();
 
     talkTo(id);
@@ -356,7 +359,7 @@ describe('conversations with the AI Game Master', () => {
       expect(line()).toBeNull();
       expect(isBusy(game())).toBe(false);
       await gm.remarks[0]?.answer({ source: 'ai', text: 'Home, sweet home!' });
-      expect(line()).toMatchObject({ text: 'Home, sweet home!' });
+      expect(line()).toMatchObject({ text: 'Home, sweet home!', byGameMaster: true });
     });
 
     it('says it in her own words when the AI is late, fails or has none', async () => {
@@ -374,6 +377,7 @@ describe('conversations with the AI Game Master', () => {
         expect(line()).toBeNull();
         await end();
         expect(line()?.text).toBe(own);
+        expect(line()?.byGameMaster).toBeUndefined();
         const said = line();
         await gm.remarks.at(-1)?.answer({ source: 'ai', text: 'Too late.' });
         expect(line()).toBe(said);
@@ -406,7 +410,7 @@ describe('conversations with the AI Game Master', () => {
       await gm.remarks[0]?.answer({ source: 'ai', text: 'Good as new.' });
       expect(line()).toBeNull();
       game().skipRolls();
-      expect(line()).toMatchObject({ text: 'Good as new.' });
+      expect(line()).toMatchObject({ text: 'Good as new.', byGameMaster: true });
     });
 
     it('does not wait for them for long', async () => {
@@ -418,6 +422,7 @@ describe('conversations with the AI Game Master', () => {
       vi.advanceTimersByTime(REMARK_CLIENT_TIMEOUT_MS);
       expect(gm.remarks[0]?.signal.aborted).toBe(true);
       expect(line()?.text).toBeTruthy();
+      expect(line()?.byGameMaster).toBeUndefined();
     });
 
     it('leaves the healing of a fight to her static words', () => {

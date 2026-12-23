@@ -32,6 +32,7 @@ export function DialogueBox() {
         <h2 id="dialogue-speaker" className="dialogue__speaker">
           {title}
         </h2>
+        {line.byGameMaster && <span className="game-master-label">Game Master</span>}
         <button
           type="button"
           className="dialogue__close"

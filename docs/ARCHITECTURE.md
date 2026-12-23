@@ -273,8 +273,8 @@ on the fly, so there is no separate package build step.
     options. An option with an engine action stays only if the engine allows it right now. The
     engine, not the model, adds the ability and DC to the label; the same goes for a check proposal
     (`proposedCheck`), from which the game takes only the reason. There is always a way out of the
-    conversation. Only `applyAction` changes the game state. The game does not show which lines are
-    from the AI (the badge was removed after stage 16); the server log tells when it fell back.
+    conversation. Only `applyAction` changes the game state. Lines of the AI carry the words
+    "Game Master" (`byGameMaster`).
 48. **Waiting does not block the game.** The dialogue opens at once with a "…" line (`waiting`).
     The static conversation from `conversations.ts` is shown on: a `source: 'fallback'` answer, a
     network error, a Zod validation error, `GAME_MASTER_CLIENT_TIMEOUT_MS` passing (15 s; the

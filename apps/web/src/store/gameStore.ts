@@ -141,6 +141,8 @@ export type PendingRoll = RollDisplay & { readonly id: number };
 export type CompanionLine = {
   readonly id: number;
   readonly text: string;
+  /** The words are the Game Master's (shown with its name); static lines leave it out. */
+  readonly byGameMaster?: true;
 };
 
 export type ShownEvents = { readonly id: number; readonly events: readonly GameEvent[] };
@@ -564,7 +566,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     // She may have been sent away meanwhile.
     if (!isCompanionFollowing(get().rules)) return;
     if (text === null) companionSays(remark.fallback);
-    else set({ companionLine: { id: nextCompanionLineId++, text } });
+    else set({ companionLine: { id: nextCompanionLineId++, text, byGameMaster: true } });
   }
 
   /** The dice have been seen: she speaks as soon as she has the words. False: nothing was asked. */

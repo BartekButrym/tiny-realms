@@ -10,6 +10,8 @@ export type DialogueSpeaker = GameMasterSpeaker;
 export type DialogueLine = {
   readonly speaker: DialogueSpeaker;
   readonly text: string;
+  /** The words are the Game Master's (shown with its name); static lines leave it out. */
+  readonly byGameMaster?: true;
 };
 
 /** A dialogue always has at least one line. */

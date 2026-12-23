@@ -52,7 +52,7 @@ function aiLabel(state: GameState, label: string, action: GameAction): string {
  */
 export function gameMasterTurn(response: GameMasterAiResponse, state: GameState): GameMasterTurn {
   const lines: [DialogueLine, ...DialogueLine[]] = [
-    { speaker: response.speaker, text: response.narration },
+    { speaker: response.speaker, text: response.narration, byGameMaster: true },
   ];
 
   const proposed = response.proposedCheck;
@@ -64,6 +64,7 @@ export function gameMasterTurn(response: GameMasterAiResponse, state: GameState)
       lines.push({
         speaker: 'narrator',
         text: `The Game Master suggests a check: ${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass}. ${reason}`,
+        byGameMaster: true,
       });
     }
   }

@@ -181,7 +181,7 @@ describe('GDD 14: model failure → fallback → the adventure goes on', () => {
     await choose('I will help you');
     expect(questStatus(game().rules, 'lost_amulet')).toBe('active');
     expect(game().rules.player.coins).toBe(0);
-    expect(dialogueText()).not.toContain(ranger.thanks.narration);
+    expect(game().dialogue?.lines.some((line) => line.byGameMaster)).toBe(false);
 
     await talkTo('goblin');
     await choose('Try to take the amulet unseen', [d20(18)]);

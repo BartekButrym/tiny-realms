@@ -54,4 +54,13 @@ describe('CompanionLine', () => {
     act(() => game().talkToCompanion());
     expect(line()).toBeNull();
   });
+
+  it('names the Game Master next to its words, and only there', () => {
+    act(() =>
+      useGameStore.setState({ companionLine: { id: 901, text: 'Mud!', byGameMaster: true } }),
+    );
+    expect(line()).toHaveTextContent('Mira Mud! Game Master');
+    act(() => useGameStore.setState({ companionLine: { id: 902, text: 'Mud!' } }));
+    expect(line()).not.toHaveTextContent('Game Master');
+  });
 });

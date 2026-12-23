@@ -111,4 +111,20 @@ describe('DialogueBox', () => {
     // Without a pending request the static conversation is shown at once.
     expect(screen.getByRole('dialog')).toHaveTextContent('Greetings, traveller.');
   });
+
+  it('names the Game Master next to its words, and only there', () => {
+    render(<DialogueBox />);
+    const say = (byGameMaster?: true) =>
+      act(() =>
+        useGameStore.setState({
+          dialogue: startDialogue('ranger', [
+            { speaker: 'ranger', text: 'Hello!', ...(byGameMaster && { byGameMaster }) },
+          ]),
+        }),
+      );
+    say(true);
+    expect(screen.getByRole('dialog', { name: 'Ranger' })).toHaveTextContent('Game Master');
+    say();
+    expect(screen.getByRole('dialog', { name: 'Ranger' })).not.toHaveTextContent('Game Master');
+  });
 });

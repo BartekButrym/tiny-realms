@@ -20,7 +20,8 @@ export function CompanionLine() {
   if (!line || line.id === doneId || busy) return null;
   return (
     <p key={line.id} className="companion-line" role="status">
-      <span className="companion-line__name">Mira</span> {line.text}
+      <span className="companion-line__name">Mira</span> {line.text}{' '}
+      {line.byGameMaster && <span className="game-master-label">Game Master</span>}
     </p>
   );
 }

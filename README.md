@@ -255,7 +255,7 @@ and a ring lights up under the object. The hero stands still during a dialogue.
 - The HUD below it shows health, the level with the XP so far, waiting ability points, coins, the inventory, the tracked quest and the latest
   events. A healing potion can be drunk with its "Use" button, outside combat.
 - With the AI Game Master on, it voices every character, and now and then Mira's words on the way.
-  Its lines look like all others. While it thinks, the dialogue says so and shows "…", and `E` ("Skip") switches to the static conversation at once. Its options are only
+  Its lines carry the words "Game Master". While it thinks, the dialogue says so and shows "…", and `E` ("Skip") switches to the static conversation at once. Its options are only
   proposals: the game shows only those the engine allows, and the engine sets the ability and the
   DC of every check.
 

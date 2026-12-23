@@ -873,6 +873,21 @@ kbd {
   font-size: 13px;
 }
 
+/* The name of the Game Master next to the words it has found. */
+.game-master-label {
+  color: #c9b98f;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.dialogue__header .game-master-label {
+  margin-right: auto;
+}
+
+.companion-line .game-master-label {
+  margin-left: 6px;
+}
+
 /* A pulsing placeholder while a character thinks of an answer. */
 .dialogue__thinking {
   display: inline-block;
