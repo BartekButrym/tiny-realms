@@ -273,7 +273,7 @@ Every choice below needs a listen (it cannot be checked automatically). The targ
 | Forest ambient (loop) | `Birds and Wind - Ambient.ogg` (83.8 s, less repetitive). Fallback: spritepilot `forest` (13.2 s) | `ambient/forest.ogg` |
 | Campfire (loop, positional) | spritepilot `campfire` | `ambient/campfire.ogg` |
 | Wind at the ruins (loop) | spritepilot `wind` | `ambient/wind.ogg` |
-| Background music (optional, can be muted) | `Birds, Wind and Synth V2.ogg` (252.7 s) | `music/forest-theme.ogg` |
+| Background music (optional, can be muted) | composed for the game (168 s, see `ASSET_CREDITS.md`); before that `Birds, Wind and Synth V2.ogg` | `music/forest-theme.ogg` |
 
 The `Birds, Wind, Synth (Final)` and `(Final B Mix)` versions (9:46 min each) are an alternative for the music, but they are larger. To be chosen after a listen.
 

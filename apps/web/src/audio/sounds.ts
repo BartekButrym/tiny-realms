@@ -48,7 +48,8 @@ export const SOUNDS = {
   campfireAmbient: ambient('campfire', 0.25),
   forestTheme: {
     files: [`${AUDIO}/music/forest-theme.ogg`],
-    volume: 0.18,
+    // Just below the sounds of the forest.
+    volume: 0.11,
     category: 'music',
     loop: true,
     streamed: true,

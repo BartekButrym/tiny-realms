@@ -337,6 +337,9 @@ game as it is played. The 1080p master and the scripts are in
 **Known issues:** it needs a keyboard, so it cannot be played on a phone. The first visit loads up to 35 MB. The AI Game
 Master works only in a local copy.
 
+**Music:** the theme of unknown origin was replaced by one composed for the game from CC0 samples (168 s, ending in
+silence, so that the gap of a streamed loop is not heard). Its scripts are in `assets/music/`, which git ignores.
+
 ## Later
 
 Ideas outside the expansion: music of its own for the village, the fights and the finale; more to spend coins on;

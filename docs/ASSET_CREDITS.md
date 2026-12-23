@@ -29,7 +29,7 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 | 80 CC0 RPG SFX | probably "rubberduck", OpenGameArt | to be confirmed | CC0 1.0 (per the pack name) | author not confirmed |
 | Casino Audio | Kenney | https://kenney.nl/assets/casino-audio | CC0 1.0 | `License.txt` in the pack; the dice |
 | Sound Effects Pack: Ambient loops | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/ambient | CC0 1.0 | `LICENSE.txt` in the pack |
-| `Birds and Wind - Ambient.ogg`, `Birds, Wind and Synth V2.ogg`, `Birds, Wind, Synth (Final).ogg`, `Birds, Wind, Synth (Final B Mix).ogg` | unknown | unknown | unknown | forest ambient and music |
+| `Birds and Wind - Ambient.ogg`, `Birds, Wind and Synth V2.ogg`, `Birds, Wind, Synth (Final).ogg`, `Birds, Wind, Synth (Final B Mix).ogg` | unknown | unknown | unknown | forest ambient; the music is no longer used |
 
 ---
 
@@ -99,7 +99,7 @@ The full catalog of available models and sounds is in [`ASSET_CATALOG.md`](./ASS
 |---|---|---|---|
 | `audio/ambient/forest.ogg` | `Birds and Wind - Ambient.ogg` | loose file in `assets/` | unknown — ✔ _in the game_ |
 | `audio/ambient/{river, night, wind, cave, campfire}.ogg` | `ogg/ambient/{river, night, wind, cave, campfire}.ogg` (unchanged) | Sound Effects Pack: Ambient loops | CC0 — ✔ _in the game_ |
-| `audio/music/forest-theme.ogg` | `Birds, Wind and Synth V2.ogg` | loose file in `assets/` | unknown — ✔ _in the game_ |
+| `audio/music/forest-theme.ogg` | composed for the game by script, with samples of harp, flute, horn and strings | VSCO 2 Community Edition | CC0 — ✔ _in the game_ |
 | `audio/ui/{open, close}.ogg` | `open_002`, `close_002` | Kenney Interface Sounds | CC0 — not played yet |
 | `audio/ui/{dialogue, error, quest-update}.ogg` | `question_001`, `error_004`, `confirmation_002` | Kenney Interface Sounds | CC0 — ✔ _in the game_ |
 | `audio/ui/quest-complete.ogg` | `confirmation_004` (Kenney Interface) + `item_gem_04` (80 CC0 RPG SFX), mixed with ffmpeg (`amix`) | mixed | CC0 — ✔ _in the game_ |
@@ -173,6 +173,7 @@ npx @gltf-transform/cli webp   r-rocks.glb rocks.glb --quality 90
 - Sounds by **Kenney** — https://kenney.nl (CC0)
 - Ambient loops by **SpritePilot** — https://spritepilot.com (CC0)
 - RPG SFX — 80 CC0 RPG SFX (OpenGameArt)
+- Orchestra samples in the music — [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0)
 
 ## 3. The trailer
 
