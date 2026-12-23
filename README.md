@@ -1,11 +1,37 @@
 # Tiny Realms
 
-A small isometric fantasy RPG that runs in the browser, with D&D-style dice rolls and an optional
-AI agent acting as the Game Master.
+**Small world. Epic adventure.** A small isometric fantasy RPG that runs in the browser, with D&D-style dice rolls
+and an optional AI agent acting as the Game Master.
 
-Five lands without loading screens, six quests that can each be done in several ways, five levels, and a
-companion who can walk and fight at your side. It takes no AI and no account to play from start to end. The game is
-in English and in Polish.
+<p align="center">
+  <a href="https://icedrive.net/s/23x3D549TxWWbZGujhiyFY5PFf8T">
+    <img src="./docs/media/trailer-preview.webp" alt="Watch the Tiny Realms trailer" width="960">
+  </a>
+  <br>
+  <a href="https://icedrive.net/s/23x3D549TxWWbZGujhiyFY5PFf8T"><strong>Watch the trailer in full quality</strong></a> (1080p, 60 fps, 84 seconds, with sound)
+</p>
+
+- **Explore one world of five lands** without loading screens, from a quiet village to a swamp where the dead do not rest.
+- **Solve six quests your way**: talk, steal, fight, or find something cleverer. Fighting is never the only way.
+- **Let the dice decide**: every risky deed is a d20 roll with your abilities, and you see all the math.
+- **Fight in turns** against crabs, bats, skulls, a ghost and the cyclops of the silent mine.
+- **Grow through five levels** and choose which abilities to raise.
+- **Travel with Mira**, a healer who fights at your side and opens ways that a lone hero does not have.
+
+It takes no AI and no account to play from start to end. The game is in English and in Polish.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![The camp in the Forgotten Forest](./docs/media/camp.jpg) | ![The village of Birchford](./docs/media/birchford.jpg) |
+| The camp in the Forgotten Forest, where it all begins | Birchford: an inn, a smithy and people with troubles |
+| ![The pier on Mirror Lake](./docs/media/mirror-lake.jpg) | ![The graveyard of Gloomfen](./docs/media/gloomfen.jpg) |
+| Mirror Lake, its fisherman and his crabs | The foggy graveyard of Gloomfen, with Mira |
+| ![A conversation with the goblin](./docs/media/dialogue.jpg) | ![A fight with two crabs](./docs/media/combat.jpg) |
+| Persuade, steal or attack: the choice is yours | Turn-based fights, with Mira at your side |
+| ![The character panel](./docs/media/character.jpg) | ![The fight with the cyclops](./docs/media/silent-mine.jpg) |
+| A new level brings a point to spend | The finale in the Silent Mine |
 
 More documentation: [`GAME_DESIGN.md`](./GAME_DESIGN.md) (MVP scope and rules),
 [`docs/EXPANSION.md`](./docs/EXPANSION.md) (the expansion),

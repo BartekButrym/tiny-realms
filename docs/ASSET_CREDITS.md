@@ -173,3 +173,13 @@ npx @gltf-transform/cli webp   r-rocks.glb rocks.glb --quality 90
 - Sounds by **Kenney** — https://kenney.nl (CC0)
 - Ambient loops by **SpritePilot** — https://spritepilot.com (CC0)
 - RPG SFX — 80 CC0 RPG SFX (OpenGameArt)
+
+## 3. The trailer
+
+Used only for `docs/media/trailer.mp4`; the game does not contain these files.
+
+| What | Source | License |
+|---|---|---|
+| Orchestra and percussion in the music, which was composed for the trailer | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | CC0 |
+| Titles | Cinzel and Cormorant Garamond, from [Google Fonts](https://github.com/google/fonts) | OFL 1.1 |
+| Sound effects | the game's own files, listed above | as above |

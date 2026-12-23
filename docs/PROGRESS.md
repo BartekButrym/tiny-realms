@@ -18,6 +18,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 16 AI Game Master for the new world | done |
 | 17 Polish | done |
 | After 17: the Polish language | done |
+| After 17: the trailer and screenshots | done |
 
 Each entry has: status, what was built, decisions, known issues, notes for the next stage.
 
@@ -310,6 +311,20 @@ not been judged. The check of claims still works by words and misses hints.
 
 **Notes:** a new text goes into `en/` and `pl/`; the type check asks for the second. A new quest or item also needs its
 Polish name in `game-master/language.ts`, and a word that gives a quest away needs its Polish pattern in `world.ts`.
+
+## After stage 17 — the trailer and screenshots
+
+**Status:** done, 2026-12-23. Design: `superpowers/specs/2026-12-23-trailer-design.md`.
+
+**Built:** `docs/media/` with a trailer of 84 seconds (720p, under 10 MB), an animated preview and 8 screenshots, and a
+new top of the README. No game code changed.
+
+**How:** the development hooks (`window.__tinyRealms`) let a script step the game frame by frame, set up each scene and
+move the camera. The trailer adds light beside the camera, colour, glow, sparks and captions; the screenshots show the
+game as it is played. The 1080p master and the scripts are in
+`assets/trailer/`, which git ignores; the README links to a copy of the master on Icedrive.
+
+**Known issues:** the scripts expect the paths of the session that made them, so a new cut needs them adjusted.
 
 ## Later
 
