@@ -21,6 +21,11 @@ export function CompanionLine() {
   return (
     <p key={line.id} className="companion-line" role="status">
       <span className="companion-line__name">Mira</span> {line.text}
+      {line.ai && (
+        <span className="dialogue__ai" title="Written by the Game Master (AI)">
+          AI
+        </span>
+      )}
     </p>
   );
 }

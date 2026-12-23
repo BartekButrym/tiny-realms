@@ -30,7 +30,10 @@ const everywhere = createCommentary(rules, [
 const moment = (
   commentary: Commentary,
   { state = withHp(22), position = WILDS, clock = 0, turn = 0 } = {},
-) => nextComment(commentary, { rules: state, position, clock, turn });
+) => {
+  const next = nextComment(commentary, { rules: state, position, clock, turn });
+  return { ...next, line: next.comment?.line ?? null };
+};
 
 describe('on entering a region', () => {
   const fresh = createCommentary(rules, []);
@@ -42,6 +45,13 @@ describe('on entering a region', () => {
     const later = moment(first.commentary, { position: at('gloomfen'), clock: 1000 });
     expect(later.line).toBeNull();
     expect(moment(first.commentary, { position: at('greyridge'), clock: 1000 }).line).toBeTruthy();
+  });
+
+  it('says what it is about', () => {
+    const { comment } = moment(fresh, { position: at('gloomfen') });
+    expect(comment?.about).toEqual({ type: 'region', regionId: 'gloomfen' });
+    const hurt = moment(everywhere, { state: withHp(5) });
+    expect(hurt.comment?.about).toEqual({ type: 'wound', canHeal: true });
   });
 
   it('says nothing between the regions, or while she is not there', () => {

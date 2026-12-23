@@ -12,7 +12,7 @@ import { NPC_PROFILES } from './profiles';
 import { actionText, FLAG_TEXTS, ITEM_TEXTS, QUEST_TEXTS, wayText } from './world';
 
 /** What holds for everything the model writes, whoever speaks (GDD 5.1–5.2). */
-const RULES = `You are the Game Master of "Tiny Realms", a short single-player fantasy RPG. You voice one character in clear, natural English.
+export const RULES = `You are the Game Master of "Tiny Realms", a short single-player fantasy RPG. You voice one character in clear, natural English.
 
 The world: the Forgotten Forest with a camp and old ruins, the village of Birchford, Mirror Lake, the swamp Gloomfen, and the mountains of Greyridge with their mine.
 
@@ -46,7 +46,7 @@ export function systemPrompt(npcId: GameMasterNpcId): string {
   return [RULES, describeCharacter(npcId), TURN_REPLY].join('\n\n');
 }
 
-const OUTCOME_TEXT: Readonly<Record<CheckResult['outcome'], string>> = {
+export const OUTCOME_TEXT: Readonly<Record<CheckResult['outcome'], string>> = {
   critical_success: 'CRITICAL SUCCESS (natural 20)',
   success: 'SUCCESS',
   failure: 'FAILURE',
@@ -110,7 +110,9 @@ function describeQuest(fact: QuestFact): string {
   return parts.join(' ');
 }
 
-function describeHero({ hero }: GameMasterContext): string {
+type Facts = Omit<GameMasterContext, 'availableActions'>;
+
+function describeHero({ hero }: Facts): string {
   const { hp, coins, items } = hero;
   const hurt = hp.current * 2 < hp.max ? ', badly hurt' : hp.current < hp.max ? ', hurt' : '';
   const carried = items.map(({ itemId, quantity }) =>
@@ -122,7 +124,7 @@ function describeHero({ hero }: GameMasterContext): string {
 }
 
 /** The facts of the turn, one per line. */
-export function describeFacts(npcId: GameMasterNpcId, context: GameMasterContext): string[] {
+export function describeFacts(npcId: GameMasterNpcId, context: Facts): string[] {
   const { quests, flags, companion, disposition } = context;
   return [
     ...(quests.length === 0 ? ['No quests to speak of.'] : quests.map(describeQuest)),

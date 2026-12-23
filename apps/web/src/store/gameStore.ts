@@ -46,6 +46,8 @@ import {
   type GameMasterResponse,
   type GameMasterTrigger,
   type GameMasterTurnRequest,
+  type GameMasterRemarkRequest,
+  type RemarkSubject,
 } from '@tiny-realms/shared';
 import { clearSave, readSave, type LoadedGame } from '../game/save/saveGame';
 import type { ScreenId } from '../game/screens/screens';
@@ -90,6 +92,7 @@ import {
 import {
   createCommentary,
   nextComment,
+  type CommentSubject,
   withNews,
   withPause,
   type Commentary,
@@ -103,6 +106,12 @@ import {
   playerMessage,
   triggerAfter,
 } from '../game/gameMaster/request';
+import {
+  AI_COMMENT_PAUSE_SECONDS,
+  REMARK_CLIENT_TIMEOUT_MS,
+  healingSubject,
+  remarkRequest,
+} from '../game/gameMaster/remark';
 import { gameMasterTurn } from '../game/gameMaster/response';
 import { describeEvents } from '../game/text/describeEvent';
 
@@ -129,7 +138,12 @@ export type LogEntry = { readonly id: number; readonly text: string };
 export type PendingRoll = RollDisplay & { readonly id: number };
 
 /** Something the companion says on the way; `id` changes with every line. */
-export type CompanionLine = { readonly id: number; readonly text: string };
+export type CompanionLine = {
+  readonly id: number;
+  readonly text: string;
+  /** Written by the AI Game Master (shown with a small mark). */
+  readonly ai?: true;
+};
 
 export type ShownEvents = { readonly id: number; readonly events: readonly GameEvent[] };
 
@@ -159,6 +173,8 @@ export type GameStoreState = {
   readonly companionLine: CompanionLine | null;
   /** What the companion may still say of her own accord, and when. */
   readonly commentary: Commentary;
+  /** The AI finds words for a comment of hers again from this time of play on. */
+  readonly aiCommentFrom: number;
   /** The hero is in the middle of a hop: for the animation and the footsteps, never for the rules. */
   readonly jumping: boolean;
   /** The object E would interact with right now, or null when none is in range. */
@@ -321,6 +337,27 @@ function cancelGameMasterRequest() {
   pendingTurn = null;
 }
 
+/**
+ * A line of the companion that the AI is looking for words for. She says it when they come, or in
+ * her static words after a short while. The game never waits for it.
+ */
+let pendingRemark: {
+  readonly controller: AbortController;
+  readonly timer: ReturnType<typeof setTimeout>;
+  readonly fallback: (turn: number) => string;
+  /** The dice of her healing are still on screen, so she must not give the result away. */
+  held: boolean;
+  /** What came back while it was held; null: nothing did. */
+  answer?: string | null;
+} | null = null;
+
+function cancelRemark() {
+  if (!pendingRemark) return;
+  clearTimeout(pendingRemark.timer);
+  pendingRemark.controller.abort();
+  pendingRemark = null;
+}
+
 function logEntries(log: readonly LogEntry[], texts: readonly string[]): readonly LogEntry[] {
   if (texts.length === 0) return log;
   const added = texts.map((text) => ({ id: nextLogId++, text }));
@@ -402,6 +439,7 @@ function initialState() {
     companion: null as Follower | null,
     companionLine: null as CompanionLine | null,
     commentary: createCommentary(rules, []),
+    aiCommentFrom: 0,
     jumping: false,
     nearbyInteractableId: nearestInteractableId(PLAYER_SPAWN, rules),
     worldClock: 0,
@@ -480,6 +518,67 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     set({ companionLine: { id, text: line(id) } });
   }
 
+  /**
+   * Asks the AI to find words for something the companion is about to say. Returns false when it
+   * cannot: the caller then lets her say `fallback`, as she does here when no answer comes in time.
+   * `held`: not before the dice panel is done (`releaseRemark`).
+   */
+  function askForRemark(
+    about: RemarkSubject | CommentSubject,
+    fallback: (turn: number) => string,
+    held = false,
+  ): boolean {
+    const { gameMaster, rules } = get();
+    if (!gameMaster) return false;
+    // She does not say two things at once: the one still waiting is said as it is.
+    settleRemark(null);
+    let request: GameMasterRemarkRequest;
+    try {
+      request = remarkRequest(about, rules);
+    } catch (error: unknown) {
+      console.error('The Game Master contract does not cover this remark', error);
+      return false;
+    }
+    const controller = new AbortController();
+    const giveUp = () => {
+      if (pendingRemark?.controller === controller) settleRemark(null);
+    };
+    const timer = setTimeout(giveUp, REMARK_CLIENT_TIMEOUT_MS);
+    pendingRemark = { controller, timer, fallback, held };
+    gameMaster.remark(request, controller.signal).then((response) => {
+      if (pendingRemark?.controller !== controller) return;
+      settleRemark(response.source === 'ai' ? response.text : null);
+    }, giveUp);
+    return true;
+  }
+
+  /** The words are here, or null when there are none. */
+  function settleRemark(text: string | null) {
+    const remark = pendingRemark;
+    if (!remark || remark.answer !== undefined) return;
+    if (remark.held) {
+      clearTimeout(remark.timer);
+      if (text === null) remark.controller.abort();
+      remark.answer = text;
+      return;
+    }
+    cancelRemark();
+    // She may have been sent away meanwhile.
+    if (!isCompanionFollowing(get().rules)) return;
+    if (text === null) companionSays(remark.fallback);
+    else set({ companionLine: { id: nextCompanionLineId++, text, ai: true } });
+  }
+
+  /** The dice have been seen: she speaks as soon as she has the words. False: nothing was asked. */
+  function releaseRemark(): boolean {
+    if (!pendingRemark?.held) return false;
+    const { answer } = pendingRemark;
+    pendingRemark.held = false;
+    delete pendingRemark.answer;
+    if (answer !== undefined) settleRemark(answer);
+    return true;
+  }
+
   /** The dice panel is done: the HUD and the log catch up with the rules. */
   function finishRolls() {
     const { rules, eventLog, heldLog, heldEvents, stances } = get();
@@ -496,8 +595,9 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     if (healing) {
       set({ commentary: withPause(get().commentary, get().worldClock) });
       // In a fight her words are on the panel: nothing else is on screen.
-      if (!isCombatShown(get())) companionSays((turn) => healingComment(healing, turn));
-      else if (get().combatResult === null) {
+      if (!isCombatShown(get())) {
+        if (!releaseRemark()) companionSays((turn) => healingComment(healing, turn));
+      } else if (get().combatResult === null) {
         const text = `Mira: “${healingComment(healing, nextCompanionLineId++)}”`;
         set({ combatNote: [...get().combatNote, text] });
       }
@@ -539,7 +639,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     const id = nextGameMasterRequestId++;
     const timer = setTimeout(() => controller.abort(), GAME_MASTER_CLIENT_TIMEOUT_MS);
     pendingTurn = { id, controller, timer, fallback };
-    gameMaster(request, controller.signal).then(
+    gameMaster.turn(request, controller.signal).then(
       (response) => {
         if (pendingTurn?.id === id) settleGameMaster(response);
       },
@@ -809,14 +909,20 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         startFight(group.encounterId, true);
         return;
       }
-      const { commentary, line } = nextComment(state.commentary, {
+      const { commentary, comment } = nextComment(state.commentary, {
         rules,
         position: player.position,
         clock: worldClock,
         turn: nextCompanionLineId,
       });
       if (commentary !== state.commentary) set({ commentary });
-      if (line !== null) companionSays(() => line);
+      if (comment === null) return;
+      const { line, about } = comment;
+      if (worldClock >= state.aiCommentFrom && askForRemark(about, () => line)) {
+        set({ aiCommentFrom: worldClock + AI_COMMENT_PAUSE_SECONDS });
+      } else {
+        companionSays(() => line);
+      }
     },
 
     jump: () => {
@@ -890,7 +996,12 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     healByCompanion: () => {
       if (isBusy(get()) || !isCompanionFollowing(get().rules)) return;
       // A refusal is told in the event log.
-      dispatch({ type: 'companion_heal' });
+      const { events } = dispatch({ type: 'companion_heal' });
+      const healing = events.find((event) => event.type === 'companion_healing');
+      // Asked while the dice roll, so that her words are there when they lie still.
+      if (healing) {
+        askForRemark(healingSubject(healing), (turn) => healingComment(healing, turn), true);
+      }
     },
 
     advanceDialogue: () => {
@@ -1049,6 +1160,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
     restart: () => {
       cancelGameMasterRequest();
+      cancelRemark();
       // A fresh adventure, with the same Game Master connection.
       // Straight back into the forest: the title is only shown once.
       const { gameMaster, bridgeSwitch } = get();

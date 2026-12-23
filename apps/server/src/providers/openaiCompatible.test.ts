@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AiTurnSchema } from '../game-master/aiTurn';
+import { AiRemarkSchema } from '../game-master/remark';
 import { GameMasterProviderError } from '../game-master/provider';
 import {
   OpenAICompatibleGameMasterProvider,
@@ -37,10 +38,13 @@ function objectNodes(node: unknown): Record<string, unknown>[] {
 }
 
 describe('responseJsonSchema', () => {
-  it('fits strict mode: closed objects with every property required', () => {
-    const schema = responseJsonSchema(AiTurnSchema);
+  it.each([
+    ['a turn', AiTurnSchema, 3],
+    ['a remark', AiRemarkSchema, 1],
+  ])('fits strict mode for %s: closed objects, every property required', (_, output, count) => {
+    const schema = responseJsonSchema(output);
     const objects = objectNodes(schema);
-    expect(objects.length).toBeGreaterThanOrEqual(3);
+    expect(objects.length).toBeGreaterThanOrEqual(count);
     for (const object of objects) {
       expect(object.additionalProperties).toBe(false);
       expect(new Set(object.required as string[])).toEqual(

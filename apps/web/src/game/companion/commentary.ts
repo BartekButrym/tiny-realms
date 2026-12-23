@@ -9,7 +9,7 @@ import {
   type Vec2,
 } from '@tiny-realms/engine';
 import type { DiscoveredRegions } from '../world/discovery';
-import { regionAt } from '../world/regions';
+import { regionAt, type RegionId } from '../world/regions';
 import { badlyHurtComment, questComment, regionComment } from './comments';
 
 /**
@@ -68,7 +68,15 @@ type Moment = {
   readonly turn: number;
 };
 
-type Said = { readonly commentary: Commentary; readonly line: string | null };
+/** What a comment is about, for the Game Master to find other words. */
+export type CommentSubject =
+  | { readonly type: 'wound'; readonly canHeal: boolean }
+  | { readonly type: 'quest'; readonly questId: QuestId }
+  | { readonly type: 'region'; readonly regionId: RegionId };
+
+export type Comment = { readonly line: string; readonly about: CommentSubject };
+
+type Said = { readonly commentary: Commentary; readonly comment: Comment | null };
 
 /** What she says at this moment, if anything: about wounds first, then a quest, then the region. */
 export function nextComment(before: Commentary, { rules, position, clock, turn }: Moment): Said {
@@ -83,28 +91,28 @@ export function nextComment(before: Commentary, { rules, position, clock, turn }
   const news = follows ? before.news : null;
   const commentary =
     wounds === before.wounds && news === before.news ? before : { ...before, wounds, news };
-  if (!follows || clock < commentary.quietUntil) return { commentary, line: null };
+  if (!follows || clock < commentary.quietUntil) return { commentary, comment: null };
 
-  const say = (line: string, patch: Partial<Commentary>): Said => ({
+  const say = (line: string, about: CommentSubject, patch: Partial<Commentary>): Said => ({
     commentary: { ...withPause(commentary, clock), ...patch },
-    line,
+    comment: { line, about },
   });
   if (wounds === 'new') {
     const canHeal = rules.companion.healingAttempts > 0;
-    return say(badlyHurtComment(canHeal, turn), { wounds: 'told' });
+    return say(badlyHurtComment(canHeal, turn), { type: 'wound', canHeal }, { wounds: 'told' });
   }
   if (news) {
     const { status, approach } = questState(rules, news.questId);
     const line = status === news.status ? questComment(news.questId, status, approach) : null;
-    if (line !== null) return say(line, { news: null });
+    if (line !== null) return say(line, { type: 'quest', questId: news.questId }, { news: null });
     // The quest has gone on without a word from her.
-    return { commentary: { ...commentary, news: null }, line: null };
+    return { commentary: { ...commentary, news: null }, comment: null };
   }
   const region = regionAt(position);
   if (region !== null && !commentary.regions.includes(region)) {
-    return say(regionComment(region, rules.flags.includes(MINE_OPEN)), {
-      regions: [...commentary.regions, region],
-    });
+    const line = regionComment(region, rules.flags.includes(MINE_OPEN));
+    const regions = [...commentary.regions, region];
+    return say(line, { type: 'region', regionId: region }, { regions });
   }
-  return { commentary, line: null };
+  return { commentary, comment: null };
 }

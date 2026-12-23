@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createActorMovement, rngForRolls, questStatus } from '@tiny-realms/engine';
+import { applyAction, createActorMovement, rngForRolls, questStatus } from '@tiny-realms/engine';
 import type {
   GameMasterAiResponse,
+  GameMasterRemarkRequest,
+  GameMasterRemarkResponse,
   GameMasterResponse,
   GameMasterTurnRequest,
 } from '@tiny-realms/shared';
@@ -10,39 +12,59 @@ import type { Conversation } from '../game/dialogue/conversation';
 import { conversationFor } from '../game/dialogue/conversations';
 import { miraJoinsConversation, miraLeavesConversation } from '../game/dialogue/mira';
 import { VILLAGERS, getInteractable, type InteractableId } from '../game/interactables';
-import { GAME_MASTER_CLIENT_TIMEOUT_MS, GAME_MASTER_WAITING_TEXT, useGameStore } from './gameStore';
+import { AI_COMMENT_PAUSE_SECONDS, REMARK_CLIENT_TIMEOUT_MS } from '../game/gameMaster/remark';
+import { COMMENT_PAUSE_SECONDS, createCommentary } from '../game/companion/commentary';
+import { regionComment } from '../game/companion/comments';
+import { getRegion, type RegionId } from '../game/world/regions';
+import {
+  GAME_MASTER_CLIENT_TIMEOUT_MS,
+  GAME_MASTER_WAITING_TEXT,
+  isBusy,
+  useGameStore,
+} from './gameStore';
 import { withMiraFollowing, withMiraRescued } from '../test/companion';
 import { withAmuletQuest } from '../test/quests';
 
 const initialState = useGameStore.getState();
 const game = () => useGameStore.getState();
 
-type Call = {
-  readonly request: GameMasterTurnRequest;
+type Asked<Request, Response> = {
+  readonly request: Request;
   readonly signal: AbortSignal;
-  readonly answer: (response: GameMasterResponse) => Promise<void>;
+  readonly answer: (response: Response) => Promise<void>;
   readonly fail: () => Promise<void>;
 };
 
+function ask<Request, Response>(
+  calls: Asked<Request, Response>[],
+  request: Request,
+  signal: AbortSignal,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    calls.push({
+      request,
+      signal,
+      answer: async (response) => {
+        resolve(response);
+        await Promise.resolve();
+      },
+      fail: async () => {
+        reject(new Error('offline'));
+        await Promise.resolve();
+      },
+    });
+  });
+}
+
 /** A Game Master the test answers by hand. */
 function fakeGameMaster() {
-  const calls: Call[] = [];
-  const client: GameMasterClient = (request, signal) =>
-    new Promise((resolve, reject) => {
-      calls.push({
-        request,
-        signal,
-        answer: async (response) => {
-          resolve(response);
-          await Promise.resolve();
-        },
-        fail: async () => {
-          reject(new Error('offline'));
-          await Promise.resolve();
-        },
-      });
-    });
-  return { client, calls };
+  const calls: Asked<GameMasterTurnRequest, GameMasterResponse>[] = [];
+  const remarks: Asked<GameMasterRemarkRequest, GameMasterRemarkResponse>[] = [];
+  const client: GameMasterClient = {
+    turn: (request, signal) => ask(calls, request, signal),
+    remark: (request, signal) => ask(remarks, request, signal),
+  };
+  return { client, calls, remarks };
 }
 
 const PERSUADE = {
@@ -298,6 +320,130 @@ describe('conversations with the AI Game Master', () => {
       await gm.calls[3]?.fail();
       expect(text()).toEqual(expect.arrayContaining(texts(miraLeavesConversation())));
       expect(labels()).toEqual(['See you there.']);
+    });
+  });
+
+  describe('on the way with Mira', () => {
+    const HEAL = [
+      { sides: 20, value: 15 },
+      { sides: 6, value: 3 },
+    ] as const;
+    const line = () => game().companionLine;
+    const walkTo = (id: RegionId) => {
+      const { x, z } = getRegion(id).center;
+      useGameStore.setState({ player: createActorMovement({ x, z }) });
+    };
+    /** Everybody else stays away, so that only the time passes. */
+    const walk = (seconds: number) => {
+      useGameStore.setState({ graceUntil: Infinity });
+      game().passTime(seconds);
+    };
+    const setOut = (hp = 22) => {
+      const rules = withMiraFollowing();
+      const player = { ...rules.player, hp: { ...rules.player.hp, current: hp } };
+      const commentary = createCommentary(rules, []);
+      useGameStore.setState({ rules: { ...rules, player }, commentary, companionLine: null });
+    };
+
+    beforeEach(() => vi.useFakeTimers());
+    // Nothing she has not said yet goes over to the next test.
+    afterEach(() => game().restart());
+
+    it('says a comment in the words of the AI, and the game goes on meanwhile', async () => {
+      setOut();
+      walkTo('birchford');
+      walk(0.1);
+      expect(gm.remarks[0]?.request.about).toEqual({ type: 'region', regionId: 'birchford' });
+      expect(line()).toBeNull();
+      expect(isBusy(game())).toBe(false);
+      await gm.remarks[0]?.answer({ source: 'ai', text: 'Home, sweet home!' });
+      expect(line()).toMatchObject({ text: 'Home, sweet home!', ai: true });
+    });
+
+    it('says it in her own words when the AI is late, fails or has none', async () => {
+      const own = regionComment('birchford');
+      const cases = [
+        () => vi.advanceTimersByTime(REMARK_CLIENT_TIMEOUT_MS),
+        () => gm.remarks.at(-1)?.fail(),
+        () => gm.remarks.at(-1)?.answer({ source: 'fallback' }),
+      ];
+      for (const end of cases) {
+        useGameStore.setState({ aiCommentFrom: 0, worldClock: 0 });
+        setOut();
+        walkTo('birchford');
+        walk(0.1);
+        expect(line()).toBeNull();
+        await end();
+        expect(line()?.text).toBe(own);
+        expect(line()?.ai).toBeUndefined();
+        const said = line();
+        await gm.remarks.at(-1)?.answer({ source: 'ai', text: 'Too late.' });
+        expect(line()).toBe(said);
+      }
+    });
+
+    it('asks the AI for a comment at most every two minutes', async () => {
+      setOut();
+      walkTo('birchford');
+      walk(0.1);
+      await gm.remarks[0]?.answer({ source: 'ai', text: 'Home!' });
+      walkTo('mirror_lake');
+      walk(AI_COMMENT_PAUSE_SECONDS - 1);
+      expect(gm.remarks).toHaveLength(1);
+      expect(line()?.text).toBe(regionComment('mirror_lake'));
+      walkTo('gloomfen');
+      walk(COMMENT_PAUSE_SECONDS);
+      expect(gm.remarks).toHaveLength(2);
+    });
+
+    it('holds the words on her healing back until the dice have been seen', async () => {
+      setOut(5);
+      useGameStore.setState({ rng: rngForRolls(HEAL) });
+      game().healByCompanion();
+      expect(gm.remarks[0]?.request.about).toEqual({
+        type: 'healing',
+        outcome: 'success',
+        attemptsLeft: 2,
+      });
+      await gm.remarks[0]?.answer({ source: 'ai', text: 'Good as new.' });
+      expect(line()).toBeNull();
+      game().skipRolls();
+      expect(line()).toMatchObject({ text: 'Good as new.', ai: true });
+    });
+
+    it('does not wait for them for long', async () => {
+      setOut(5);
+      useGameStore.setState({ rng: rngForRolls(HEAL) });
+      game().healByCompanion();
+      game().skipRolls();
+      expect(line()).toBeNull();
+      vi.advanceTimersByTime(REMARK_CLIENT_TIMEOUT_MS);
+      expect(gm.remarks[0]?.signal.aborted).toBe(true);
+      expect(line()?.text).toBeTruthy();
+      expect(line()?.ai).toBeUndefined();
+    });
+
+    it('leaves the healing of a fight to her static words', () => {
+      setOut(5);
+      const { rules } = game();
+      const { state } = applyAction(
+        rules,
+        { type: 'start_combat', encounterId: 'goblin' },
+        () => 0,
+      );
+      useGameStore.setState({ rules: state });
+      game().healByCompanion();
+      expect(gm.remarks).toHaveLength(0);
+    });
+
+    it('forgets the words when the adventure starts over', async () => {
+      setOut();
+      walkTo('birchford');
+      walk(0.1);
+      game().restart();
+      expect(gm.remarks[0]?.signal.aborted).toBe(true);
+      await gm.remarks[0]?.answer({ source: 'ai', text: 'Home!' });
+      expect(line()).toBeNull();
     });
   });
 

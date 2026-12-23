@@ -1,4 +1,8 @@
-import { GAME_MASTER_TURN_ENDPOINT, GameMasterResponseSchema } from '@tiny-realms/shared';
+import {
+  GAME_MASTER_REMARK_ENDPOINT,
+  GAME_MASTER_TURN_ENDPOINT,
+  GameMasterResponseSchema,
+} from '@tiny-realms/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../app';
@@ -81,6 +85,29 @@ describe(`POST ${GAME_MASTER_TURN_ENDPOINT}`, () => {
     });
 
     expect(response.statusCode).toBe(413);
+  });
+});
+
+describe(`POST ${GAME_MASTER_REMARK_ENDPOINT}`, () => {
+  const { availableActions: _, ...context } = goblinContext();
+  const payload = { about: { type: 'region', regionId: 'birchford' }, context };
+  const post = async (body: object, reply: unknown = { text: 'Home!' }) => {
+    const provider = { name: 'fake', complete: async () => reply };
+    const app = buildApp({ gameMaster: new GameMasterService({ provider }) });
+    const url = GAME_MASTER_REMARK_ENDPOINT;
+    const response = await app.inject({ method: 'POST', url, payload: body });
+    await app.close();
+    return response;
+  };
+
+  it('answers with a line of the AI, or with none', async () => {
+    expect((await post(payload)).json()).toEqual({ source: 'ai', text: 'Home!' });
+    expect((await post(payload, 'no JSON')).json()).toEqual({ source: 'fallback' });
+  });
+
+  it('rejects anything else with 400', async () => {
+    expect((await post({ ...payload, about: { type: 'gossip' } })).statusCode).toBe(400);
+    expect((await post({ ...payload, npcId: 'ranger' })).statusCode).toBe(400);
   });
 });
 

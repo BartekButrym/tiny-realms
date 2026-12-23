@@ -37,10 +37,10 @@ const NOT_HEALED_LAST = [
   'Nothing. And my bag is empty now. Please, let us rest.',
 ] as const;
 
-type Healing = Extract<GameEvent, { readonly type: 'companion_healing' }>;
+export type HealingEvent = Extract<GameEvent, { readonly type: 'companion_healing' }>;
 
 /** Her answer to the healing the hero asked for; `turn` grows with every line she says. */
-export function healingComment({ check, attemptsLeft }: Healing, turn: number): string {
+export function healingComment({ check, attemptsLeft }: HealingEvent, turn: number): string {
   if (attemptsLeft === 0) return pick(check.success ? HEALED_LAST : NOT_HEALED_LAST, turn);
   if (check.outcome === 'critical_success') return pick(HEALED_WELL, turn);
   return pick(check.success ? HEALED : NOT_HEALED, turn);

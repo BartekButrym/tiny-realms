@@ -4,6 +4,7 @@ import type {
   GameMasterEngineAction,
   GameMasterItemId,
   GameMasterQuestId,
+  GameMasterRegionId,
   GameMasterWorldFlag,
 } from '@tiny-realms/shared';
 
@@ -142,6 +143,14 @@ export const QUEST_TEXTS: { readonly [Id in GameMasterQuestId]: QuestText<Id> } 
     },
     spoilers: ['cyclops', 'one-eyed', 'one eye'],
   },
+};
+
+export const REGION_TEXTS: Readonly<Record<GameMasterRegionId, string>> = {
+  forgotten_forest: 'the Forgotten Forest, with the camp and the old ruins',
+  birchford: 'the village of Birchford, her home',
+  mirror_lake: 'Mirror Lake, with the pier',
+  gloomfen: 'the swamp Gloomfen, where she was trapped on her island',
+  greyridge: 'the bare mountains of Greyridge, with the mine',
 };
 
 export const FLAG_TEXTS: Readonly<Record<GameMasterWorldFlag, string>> = {

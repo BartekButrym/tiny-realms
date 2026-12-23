@@ -9,6 +9,7 @@ import {
 } from '@tiny-realms/engine';
 import {
   GM_ITEM_IDS,
+  GM_QUEST_IDS,
   GM_WORLD_FLAGS,
   type GameMasterContext,
   type GameMasterItemId,
@@ -79,9 +80,13 @@ const isContractItem = (id: string): id is GameMasterItemId => ITEM_IDS.has(id);
 export function gameMasterFacts(
   state: GameState,
   npcId: GameMasterNpcId,
+  /** A quest to include as well, if the hero knows of it. */
+  also?: string,
 ): Omit<GameMasterContext, 'availableActions'> {
   const { player, companion } = state;
-  const quests = questsOf(state, npcId).flatMap((id) => questFact(state, npcId, id) ?? []);
+  const wanted = GM_QUEST_IDS.filter((id) => id === also);
+  const ids = [...new Set([...questsOf(state, npcId), ...wanted])];
+  const quests = ids.flatMap((id) => questFact(state, npcId, id) ?? []);
   const theirs = new Set(quests.flatMap((q) => flagsOf(questDefinition(QUESTS, q.questId))));
   const isTold = (flag: GameMasterWorldFlag) => theirs.has(flag) && state.flags.includes(flag);
   return {

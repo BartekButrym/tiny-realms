@@ -1,16 +1,15 @@
 import {
+  GAME_MASTER_REMARK_ENDPOINT,
   GAME_MASTER_TURN_ENDPOINT,
+  GameMasterRemarkRequestSchema,
   GameMasterTurnRequestSchema,
-  type GameMasterResponse,
 } from '@tiny-realms/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { GameMasterService } from '../game-master/service';
+import type { GameMasterResult, GameMasterService } from '../game-master/service';
 
 /** Requests are small (a state snapshot and a few lines); anything bigger is not a game turn. */
 const BODY_LIMIT_BYTES = 16 * 1024;
-
-const ROUTE_PATH = GAME_MASTER_TURN_ENDPOINT.replace(/^\/api/, '');
 
 /**
  * Errors log as `{}` (their fields are not enumerable), which hid every provider failure. Their
@@ -25,32 +24,51 @@ export function loggableDetail(detail: unknown): unknown {
 export type GameMasterRoutesOptions = { readonly service: GameMasterService };
 
 /**
- * POST /api/game-master/turn: one Game Master turn. An invalid request gets 400. Any AI problem
- * still gets 200 with `source: "fallback"`, so the browser shows its static conversation;
- * the reason is logged, not sent to the browser.
+ * POST /api/game-master/turn (one turn of a conversation) and POST /api/game-master/remark (one line of
+ * Mira on the way). An invalid request gets 400. Any AI problem still gets 200 with
+ * `source: "fallback"`, so the browser shows its static words; the reason is logged, not sent.
  */
 export const gameMasterRoutes: FastifyPluginAsync<GameMasterRoutesOptions> = async (
   app,
   { service },
 ) => {
-  app.post(ROUTE_PATH, { bodyLimit: BODY_LIMIT_BYTES }, async (request, reply) => {
-    const parsed = GameMasterTurnRequestSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply
-        .code(400)
-        .send({ error: 'invalid_request', message: z.prettifyError(parsed.error) });
-    }
+  function route<Request, Response>(
+    endpoint: string,
+    schema: z.ZodType<Request>,
+    respond: (request: Request) => Promise<GameMasterResult<Response>>,
+    subject: (request: Request) => object,
+  ) {
+    const path = endpoint.replace(/^\/api/, '');
+    app.post(path, { bodyLimit: BODY_LIMIT_BYTES }, async (request, reply) => {
+      const parsed = schema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply
+          .code(400)
+          .send({ error: 'invalid_request', message: z.prettifyError(parsed.error) });
+      }
+      const { response, fallback } = await respond(parsed.data);
+      if (fallback !== null) {
+        const { reason, detail } = fallback;
+        const level = reason === 'ai_disabled' ? 'debug' : 'warn';
+        request.log[level](
+          { reason, detail: loggableDetail(detail), ...subject(parsed.data) },
+          'Game Master fallback',
+        );
+      }
+      return response;
+    });
+  }
 
-    const result = await service.respond(parsed.data);
-    if (result.fallback !== null) {
-      const { reason, detail } = result.fallback;
-      const level = reason === 'ai_disabled' ? 'debug' : 'warn';
-      request.log[level](
-        { reason, detail: loggableDetail(detail), npcId: parsed.data.npcId },
-        'Game Master fallback',
-      );
-    }
-    const response: GameMasterResponse = result.response;
-    return response;
-  });
+  route(
+    GAME_MASTER_TURN_ENDPOINT,
+    GameMasterTurnRequestSchema,
+    (request) => service.respond(request),
+    ({ npcId }) => ({ npcId }),
+  );
+  route(
+    GAME_MASTER_REMARK_ENDPOINT,
+    GameMasterRemarkRequestSchema,
+    (request) => service.remark(request),
+    ({ about }) => ({ remark: about.type }),
+  );
 };
