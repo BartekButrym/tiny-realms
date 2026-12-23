@@ -5,6 +5,7 @@ import {
   type Vec2,
 } from '@tiny-realms/engine';
 import type { GameMasterNpcId } from '@tiny-realms/shared';
+import { texts } from '../i18n/texts';
 import { CAMPFIRE_POSITION } from '../scene/forest/props';
 import { MIRA_INN_SPOT } from './world/birchford';
 import {
@@ -50,11 +51,12 @@ export type PickupObjectId = 'timber_bridge' | 'timber_ruins' | 'timber_road' | 
 /** Every interactive object of the world has exactly one of these ids. */
 export type InteractableId = ConversationId | PickupObjectId;
 
+/** What E does with something; free-roaming enemies are attacked. */
+export type PromptId = 'talk' | 'take' | 'examine' | 'rest' | 'approach' | 'attack';
+
 type WorldObject<Id extends InteractableId> = Interactable<Id> & {
-  /** Name shown in the interaction hint and the dialogue panel. */
-  readonly name: string;
-  /** Verb of the interaction hint, e.g. "E — Talk". */
-  readonly promptLabel: string;
+  /** The verb of the interaction hint, e.g. "E — Talk". */
+  readonly prompt: PromptId;
   /** Default heading of the model (0 faces +Z, PI / 2 faces +X). */
   readonly facing: number;
   /**
@@ -75,16 +77,10 @@ export type WorldInteractable = WorldObject<ConversationId> | PickupObject;
 export const footprintOf = ({ footprint, collisionRadius }: WorldInteractable): number =>
   footprint ?? collisionRadius;
 
-const villager = (
-  id: VillagerId,
-  name: string,
-  position: Vec2,
-  facing: Vec2,
-): WorldObject<VillagerId> => ({
+const villager = (id: VillagerId, position: Vec2, facing: Vec2): WorldObject<VillagerId> => ({
   id,
   type: 'npc',
-  name,
-  promptLabel: 'Talk',
+  prompt: 'talk',
   position,
   facing: facingFromDirection(facing),
   interactionRange: 1.6,
@@ -94,20 +90,19 @@ const villager = (
 /** The villagers stand in front of the buildings, never behind one (tested). */
 export const VILLAGERS = [
   // On the square, by the well.
-  villager('elder', 'Village elder', { x: 32.4, z: 29.6 }, { x: 0.3, z: 1 }),
+  villager('elder', { x: 32.4, z: 29.6 }, { x: 0.3, z: 1 }),
   // Beside the porch of the inn.
-  villager('innkeeper', 'Innkeeper', { x: 31.6, z: 21.4 }, { x: 0.2, z: 1 }),
+  villager('innkeeper', { x: 31.6, z: 21.4 }, { x: 0.2, z: 1 }),
   // At the anvil in front of the workshop.
-  villager('blacksmith', 'Blacksmith', { x: 28, z: 34.9 }, { x: 1, z: 0.6 }),
+  villager('blacksmith', { x: 28, z: 34.9 }, { x: 1, z: 0.6 }),
   // Near the end of the pier, looking along the lake.
-  villager('fisherman', 'Fisherman', FISHING_SPOT, { x: 1, z: 0.15 }),
+  villager('fisherman', FISHING_SPOT, { x: 1, z: 0.15 }),
 ] as const;
 
 const timber = (id: PickupObjectId, position: Vec2, facing: number): PickupObject => ({
   id,
   type: 'item',
-  name: 'Bundle of timber',
-  promptLabel: 'Take',
+  prompt: 'take',
   questId: 'broken_bridge',
   looks: 'timber',
   position,
@@ -129,8 +124,7 @@ export const PICKUP_OBJECTS: readonly PickupObject[] = [
   {
     id: 'ghost_medallion',
     type: 'item',
-    name: 'Tarnished medallion',
-    promptLabel: 'Take',
+    prompt: 'take',
     questId: 'fen_lights',
     looks: 'medallion',
     position: MEDALLION_SPOT,
@@ -163,8 +157,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'ranger',
     type: 'npc',
-    name: 'Ranger',
-    promptLabel: 'Talk',
+    prompt: 'talk',
     // Beside the camp centre (the future campfire), a few steps from the spawn point.
     position: { x: 3.9, z: 2.9 },
     facing: facingFromDirection({ x: -0.4, z: 1 }),
@@ -174,8 +167,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'camp_chest',
     type: 'chest',
-    name: 'Old chest',
-    promptLabel: 'Examine',
+    prompt: 'examine',
     position: { x: 1.6, z: 4.4 },
     facing: facingFromDirection({ x: 0.6, z: 1 }),
     interactionRange: 1.5,
@@ -184,8 +176,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'campfire',
     type: 'rest',
-    name: 'Campfire',
-    promptLabel: 'Rest',
+    prompt: 'rest',
     position: CAMPFIRE_POSITION,
     facing: 0,
     interactionRange: 1.4,
@@ -195,8 +186,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'goblin',
     type: 'enemy',
-    name: 'Goblin',
-    promptLabel: 'Talk',
+    prompt: 'talk',
     // Inside the ruins site, just off the end of the path, watching the way in.
     position: { x: -7.8, z: -7.6 },
     facing: facingFromDirection({ x: 1.6, z: 0.7 }),
@@ -207,8 +197,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'broken_bridge',
     type: 'thing',
-    name: 'Broken bridge',
-    promptLabel: 'Examine',
+    prompt: 'examine',
     position: BRIDGE_END,
     facing: 0,
     interactionRange: 1.7,
@@ -220,8 +209,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     // The two crabs together; where each of them stands is in world/enemies.ts.
     id: 'pier_crabs',
     type: 'enemy',
-    name: 'Two crabs',
-    promptLabel: 'Approach',
+    prompt: 'approach',
     position: CRAB_SPOT,
     facing: 0,
     interactionRange: 2,
@@ -233,8 +221,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     // The two mushrooms together. They fill the neck, so nobody gets to the island past them.
     id: 'island_mushrooms',
     type: 'enemy',
-    name: 'Two poisonous mushrooms',
-    promptLabel: 'Approach',
+    prompt: 'approach',
     position: GUARD_SPOT,
     facing: 0,
     interactionRange: 2,
@@ -243,8 +230,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'fallen_trunk',
     type: 'thing',
-    name: 'Fallen tree',
-    promptLabel: 'Examine',
+    prompt: 'examine',
     position: CROWN_SPOT,
     facing: 0,
     interactionRange: 1.4,
@@ -254,8 +240,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'mira_trapped',
     type: 'npc',
-    name: 'Mira',
-    promptLabel: 'Talk',
+    prompt: 'talk',
     position: MIRA_SPOT,
     // Over the trunk, towards the neck.
     facing: facingFromDirection({ x: 1, z: -1 }),
@@ -267,8 +252,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'mira',
     type: 'npc',
-    name: 'Mira',
-    promptLabel: 'Talk',
+    prompt: 'talk',
     position: MIRA_INN_SPOT,
     facing: facingFromDirection({ x: 0.3, z: 1 }),
     interactionRange: 1.6,
@@ -277,8 +261,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'fen_ghost',
     type: 'enemy',
-    name: 'Ghost',
-    promptLabel: 'Approach',
+    prompt: 'approach',
     position: GHOST_SPOT,
     facing: facingFromDirection({ x: 1, z: 1 }),
     interactionRange: 1.8,
@@ -289,8 +272,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'ghost_grave',
     type: 'thing',
-    name: 'Nameless grave',
-    promptLabel: 'Examine',
+    prompt: 'examine',
     position: GHOST_GRAVE,
     facing: 0,
     interactionRange: 1.4,
@@ -302,8 +284,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
     // The cyclops with its two skulls.
     id: 'silent_mine',
     type: 'enemy',
-    name: 'Wounded cyclops',
-    promptLabel: 'Approach',
+    prompt: 'approach',
     position: CYCLOPS_SPOT,
     facing: 0,
     interactionRange: 2.3,
@@ -312,8 +293,7 @@ export const WORLD_INTERACTABLES: readonly WorldInteractable[] = [
   {
     id: 'mine_shaft',
     type: 'thing',
-    name: 'Old shaft',
-    promptLabel: 'Examine',
+    prompt: 'examine',
     position: SHAFT_SPOT,
     facing: 0,
     interactionRange: 1.4,
@@ -330,3 +310,6 @@ export function getInteractable(id: InteractableId): WorldInteractable {
   if (!object) throw new Error(`Unknown interactable "${id}"`);
   return object;
 }
+
+/** Its name, for the interaction hint and the dialogue panel. */
+export const objectName = (id: InteractableId): string => texts().places.objects[id];

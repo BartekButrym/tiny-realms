@@ -944,6 +944,15 @@ kbd {
   outline: none;
 }
 
+.language-switch {
+  margin-bottom: 8px;
+}
+
+.screen .language-switch {
+  justify-content: center;
+  margin: 18px 0 0;
+}
+
 /* Title and quest-complete screens over the forest. */
 .screen {
   position: absolute;

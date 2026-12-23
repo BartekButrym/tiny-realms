@@ -6,7 +6,7 @@ import {
   type GameState,
 } from '@tiny-realms/engine';
 import { z } from 'zod';
-import { coinsLabel } from '../text/labels';
+import { texts } from '../../i18n/texts';
 
 /**
  * Short hints for somebody new to the game. Each appears once, at the moment it is first of use. Which
@@ -21,7 +21,6 @@ export type HintMoment = {
 
 type HintDefinition = {
   readonly keys: readonly string[];
-  readonly text: string;
   readonly due: (moment: HintMoment) => boolean;
 };
 
@@ -32,43 +31,41 @@ const hasActiveQuest = ({ rules }: HintMoment) =>
 export const HINTS = {
   fight: {
     keys: ['1', '2', '3'],
-    text: 'Pick the enemy to attack, or click it. Losing is not the end: you wake up where you last rested.',
     due: ({ rules }) => rules.combat !== null,
   },
   move: {
     keys: ['W', 'A', 'S', 'D'],
-    text: 'Walk about, and hold Shift to run. Press ? to see all controls.',
     due: () => true,
   },
   journal: {
     keys: ['J'],
-    text: 'The journal tells you what to do next, where, and in which ways it can be done.',
     due: hasActiveQuest,
   },
   points: {
     keys: ['C'],
-    text: 'You have an ability point to spend. The character panel shows what each ability is good for.',
     due: ({ rules }) => rules.player.unspentPoints > 0,
   },
   rest: {
     keys: ['E'],
-    text: `You are badly hurt. A rest at the campfire is free, a bed at the inn costs ${coinsLabel(REST_COST.inn)}.`,
     due: ({ rules: { player } }) => player.hp.current * 2 <= player.hp.max,
   },
   companion: {
     keys: ['H', 'T'],
-    text: 'Mira can try to heal you, three times between rests, and you can talk to her on the way.',
     due: ({ rules }) => isCompanionFollowing(rules),
   },
   map: {
     keys: ['M'],
-    text: 'The world map shows the places you have been to and where your quest leads.',
     due: ({ regions }) => regions > 1,
   },
 } as const satisfies Record<string, HintDefinition>;
 
 export type HintId = keyof typeof HINTS;
 export const HINT_IDS = Object.keys(HINTS) as readonly HintId[];
+
+export function hintText(id: HintId): string {
+  const words = texts().ui.hints;
+  return id === 'rest' ? words.rest(REST_COST.inn) : words[id];
+}
 
 /** The hint to show now, or null. In a fight that is only the one about fights. */
 export function dueHint(moment: HintMoment, seen: readonly HintId[]): HintId | null {

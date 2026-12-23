@@ -1,6 +1,6 @@
 import { currentLine, isAwaitingChoice, isLastLine } from '../game/dialogue/dialogue';
-import { SPEAKER_NAMES } from '../game/dialogue/scripts';
-import { getInteractable } from '../game/interactables';
+import { objectName } from '../game/interactables';
+import { useTexts } from '../i18n/texts';
 import { useGameStore } from '../store/gameStore';
 
 /**
@@ -16,6 +16,9 @@ export function DialogueBox() {
   const close = useGameStore((state) => state.closeDialogue);
   const rolling = useGameStore((state) => state.pendingRolls.length > 0);
 
+  const { labels, ui } = useTexts();
+  const words = ui.dialogue;
+
   // The dice panel takes the place of the dialogue until its rolls have been seen.
   if (!dialogue || rolling) return null;
   const line = currentLine(dialogue);
@@ -24,7 +27,7 @@ export function DialogueBox() {
   const narrated = line.speaker === 'narrator';
   // The Game Master is answering: the placeholder line pulses and E skips the wait.
   const thinking = dialogue.waiting === true && last;
-  const title = narrated ? getInteractable(dialogue.objectId).name : SPEAKER_NAMES[line.speaker];
+  const title = narrated ? objectName(dialogue.objectId) : labels.speakers[line.speaker];
 
   return (
     <section className="dialogue" role="dialog" aria-labelledby="dialogue-speaker">
@@ -32,13 +35,13 @@ export function DialogueBox() {
         <h2 id="dialogue-speaker" className="dialogue__speaker">
           {title}
         </h2>
-        {line.byGameMaster && <span className="game-master-label">Game Master</span>}
+        {line.byGameMaster && <span className="game-master-label">{labels.gameMaster}</span>}
         <button
           type="button"
           className="dialogue__close"
           onClick={close}
-          aria-label="Close the conversation"
-          title="Close (Esc)"
+          aria-label={words.close}
+          title={words.closeTitle}
         >
           ×
         </button>
@@ -59,7 +62,7 @@ export function DialogueBox() {
         </p>
       )}
       {choosing ? (
-        <ol className="dialogue__choices" aria-label="Replies">
+        <ol className="dialogue__choices" aria-label={words.replies}>
           {dialogue.choices.map((choice, index) => (
             <li key={`${dialogue.lineIndex}-${index}`}>
               <button type="button" className="dialogue__choice" onClick={() => choose(index)}>
@@ -71,12 +74,10 @@ export function DialogueBox() {
       ) : (
         <footer className="dialogue__footer">
           <span className="dialogue__progress">
-            {thinking
-              ? 'The Game Master is thinking…'
-              : `${dialogue.lineIndex + 1} / ${dialogue.lines.length}`}
+            {thinking ? words.thinking : `${dialogue.lineIndex + 1} / ${dialogue.lines.length}`}
           </span>
           <button type="button" className="dialogue__next" onClick={advance}>
-            {thinking ? 'Skip' : last ? 'End' : 'Continue'} <kbd>E</kbd>
+            {thinking ? words.skip : last ? words.end : ui.continue} <kbd>E</kbd>
           </button>
         </footer>
       )}

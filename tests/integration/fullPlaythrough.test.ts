@@ -15,7 +15,8 @@ import {
 } from '@tiny-realms/engine';
 import { enemyPosition, groupNear } from '../../apps/web/src/game/world/enemies';
 import { REST_SPOTS } from '../../apps/web/src/game/world/restSpots';
-import { TITLE_TEXT, endingSummary } from '../../apps/web/src/game/screens/screens';
+import { endingSummary } from '../../apps/web/src/game/screens/screens';
+import { texts } from '../../apps/web/src/i18n/texts';
 import {
   bridgeShown,
   isCombatShown,
@@ -147,7 +148,7 @@ describe('the whole adventure, played honestly and without AI', () => {
     const backend = startAdventure(null);
     useGameStore.setState({ started: false, rng: createSeededRng(seed) });
     expect(screenShown(game())).toBe('title');
-    expect(TITLE_TEXT.story.length).toBeGreaterThan(0);
+    expect(texts().ui.title.story.length).toBeGreaterThan(0);
     game().interact();
     expect(screenShown(game())).toBeNull();
 

@@ -8,17 +8,16 @@ import {
   type GameState,
 } from '@tiny-realms/engine';
 import type { GameMasterAiResponse } from '@tiny-realms/shared';
+import { texts } from '../../i18n/texts';
 import { actionLabel } from '../dialogue/conversation';
 import type { DialogueChoice, DialogueLine } from '../dialogue/dialogue';
-import { ABILITY_NAMES, ITEM_NAMES, coinsLabel } from '../text/labels';
+import { checkLabel, coinsLabel, itemsLabel } from '../text/labels';
 
 /** What one Game Master answer becomes in the dialogue. */
 export type GameMasterTurn = {
   readonly lines: readonly [DialogueLine, ...DialogueLine[]];
   readonly choices: readonly DialogueChoice[];
 };
-
-const LEAVE: DialogueChoice = { label: 'Walk away.', effect: { type: 'close' } };
 
 /** What the hero gives up for an action: "15 coins", "Bundle of timber ×3", or nothing. */
 function priceOf(action: GameAction): string | null {
@@ -33,7 +32,7 @@ function priceOf(action: GameAction): string | null {
   const { coins = 0, items = [] } = approach.cost;
   const parts = [
     ...(coins > 0 ? [coinsLabel(coins)] : []),
-    ...items.map(({ itemId, quantity }) => `${ITEM_NAMES[itemId]} ×${quantity}`),
+    ...items.map(({ itemId, quantity }) => itemsLabel(itemId, quantity)),
   ];
   return parts.length > 0 ? parts.join(', ') : null;
 }
@@ -51,6 +50,7 @@ function aiLabel(state: GameState, label: string, action: GameAction): string {
  * model. There is always a way out of the conversation.
  */
 export function gameMasterTurn(response: GameMasterAiResponse, state: GameState): GameMasterTurn {
+  const words = texts().ui.dialogue;
   const lines: [DialogueLine, ...DialogueLine[]] = [
     { speaker: response.speaker, text: response.narration, byGameMaster: true },
   ];
@@ -63,7 +63,7 @@ export function gameMasterTurn(response: GameMasterAiResponse, state: GameState)
     if (check) {
       lines.push({
         speaker: 'narrator',
-        text: `The Game Master suggests a check: ${ABILITY_NAMES[check.ability]}, DC ${check.difficultyClass}. ${reason}`,
+        text: words.suggests(checkLabel(check.ability, check.difficultyClass), reason),
         byGameMaster: true,
       });
     }
@@ -80,6 +80,8 @@ export function gameMasterTurn(response: GameMasterAiResponse, state: GameState)
         return [{ label: aiLabel(state, label, action), effect: { type: 'action', action } }];
     }
   });
-  if (!choices.some((choice) => choice.effect.type === 'close')) choices.push(LEAVE);
+  if (!choices.some((choice) => choice.effect.type === 'close')) {
+    choices.push({ label: words.leave, effect: { type: 'close' } });
+  }
   return { lines, choices };
 }

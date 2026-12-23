@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { playerCombatant } from '@tiny-realms/engine';
 import { abilityViews, type AbilityView } from '../game/character/characterView';
-import { abilityPointsLabel } from '../game/text/labels';
+import { useTexts } from '../i18n/texts';
 import { useGameStore } from '../store/gameStore';
 import { ExperienceBar } from './ExperienceBar';
 
@@ -19,6 +19,8 @@ export function CharacterPanel() {
 function OpenPanel() {
   const rules = useGameStore((state) => state.shownRules);
   const toggleCharacter = useGameStore((state) => state.toggleCharacter);
+  const { labels, ui } = useTexts();
+  const words = ui.character;
   const panel = useRef<HTMLElement>(null);
   const { level, xp, hp, unspentPoints } = rules.player;
 
@@ -36,34 +38,34 @@ function OpenPanel() {
       <div className="journal__card">
         <header className="journal__header">
           <h2 id="character-title" className="journal__title">
-            Your hero
+            {words.title}
           </h2>
           <button type="button" className="screen__choice" onClick={toggleCharacter}>
-            <kbd>C</kbd> Close
+            <kbd>C</kbd> {ui.close}
           </button>
         </header>
         <div className="character__level">
-          <span>Level {level}</span>
+          <span>
+            {ui.level} {level}
+          </span>
           <ExperienceBar xp={xp} />
         </div>
         <dl className="character__derived">
           <div>
-            <dt>Health</dt>
+            <dt>{labels.health}</dt>
             <dd>
               {hp.current}/{hp.max}
             </dd>
           </div>
           <div>
-            <dt>Armor class</dt>
+            <dt>{words.armorClass}</dt>
             <dd>{playerCombatant(rules).armorClass}</dd>
           </div>
         </dl>
         <p className="character__points" role="status" data-waiting={unspentPoints > 0}>
-          {unspentPoints > 0
-            ? `You have ${abilityPointsLabel(unspentPoints)} to spend. A spent point cannot be taken back.`
-            : 'You get an ability point with every new level.'}
+          {unspentPoints > 0 ? words.points(unspentPoints) : words.noPoints}
         </p>
-        <ul className="journal__list" aria-label="Abilities">
+        <ul className="journal__list" aria-label={words.abilities}>
           {abilityViews(rules).map((ability, index) => (
             <AbilityRow key={ability.id} ability={ability} number={index + 1} />
           ))}
@@ -81,6 +83,7 @@ function AbilityRow({
   readonly number: number;
 }) {
   const spendAbilityPoint = useGameStore((state) => state.spendAbilityPoint);
+  const words = useTexts().ui.character;
   const { id, name, value, affects, preview, atCap } = ability;
   const previewId = `character-preview-${id}`;
 
@@ -94,7 +97,7 @@ function AbilityRow({
         <button
           type="button"
           className="journal__track character__plus"
-          aria-label={`Raise ${name}`}
+          aria-label={words.raise(name)}
           aria-describedby={preview ? previewId : undefined}
           aria-disabled={preview === null}
           onClick={() => spendAbilityPoint(id)}
@@ -108,7 +111,7 @@ function AbilityRow({
           {preview.join(' · ')}
         </p>
       )}
-      {atCap && <p className="journal__detail">This is as high as it goes.</p>}
+      {atCap && <p className="journal__detail">{words.atCap}</p>}
     </li>
   );
 }

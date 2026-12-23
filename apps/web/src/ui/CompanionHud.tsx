@@ -1,11 +1,14 @@
 import { COMPANION, actionRejection } from '@tiny-realms/engine';
 import { rejectionText } from '../game/text/describeEvent';
+import { useTexts } from '../i18n/texts';
 import { isBusy, useGameStore } from '../store/gameStore';
 
 /** Mira's part of the HUD while she follows: her hit points, her healing and a way to talk to her. */
 export function CompanionHud() {
   // As the rest of the HUD: what the player has seen so far.
   const rules = useGameStore((state) => state.shownRules);
+  const { labels, ui } = useTexts();
+  const words = ui.companion;
   const { hp, healingAttempts } = rules.companion;
   const { current, max } = hp;
   const busy = useGameStore(isBusy);
@@ -17,12 +20,12 @@ export function CompanionHud() {
 
   return (
     <div>
-      <h2 className="player-hud__heading">Mira</h2>
+      <h2 className="player-hud__heading">{labels.mira}</h2>
       <div className="player-hud__hp">
         <div
           className="hp-bar"
           role="meter"
-          aria-label="Hit points: Mira"
+          aria-label={`${ui.hitPoints}: ${labels.mira}`}
           aria-valuemin={0}
           aria-valuemax={max}
           aria-valuenow={current}
@@ -37,7 +40,7 @@ export function CompanionHud() {
         </span>
       </div>
       <p className="companion-hud__attempts">
-        Healing: {healingAttempts} of {COMPANION.healingAttempts}
+        {words.healing(healingAttempts, COMPANION.healingAttempts)}
       </p>
       <div className="companion-hud__commands">
         <button
@@ -45,14 +48,12 @@ export function CompanionHud() {
           className="inventory__use"
           onClick={heal}
           disabled={busy || refusal !== null}
-          title={
-            refusal ? rejectionText(refusal) : `Heals d6 + ${modifier} HP, if her check succeeds`
-          }
+          title={refusal ? rejectionText(refusal) : words.healTitle(modifier)}
         >
-          Heal <kbd>H</kbd>
+          {words.heal} <kbd>H</kbd>
         </button>
         <button type="button" className="inventory__use" onClick={talk} disabled={busy}>
-          Talk <kbd>T</kbd>
+          {words.talk} <kbd>T</kbd>
         </button>
       </div>
     </div>

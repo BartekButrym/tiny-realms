@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { REGION_NAMES } from '../game/text/labels';
+import { regionName } from '../game/text/labels';
 import { regionEntered, type RegionId } from '../game/world/regions';
+import { useTexts } from '../i18n/texts';
 import { useGameStore } from '../store/gameStore';
 
 /** How long the banner stays, with its fades (global.css), in milliseconds. */
@@ -10,6 +11,7 @@ type Shown = { readonly id: RegionId; readonly isNew: boolean; readonly key: num
 
 /** The name of the region, for a moment, whenever the hero walks into one. */
 export function RegionBanner() {
+  const words = useTexts().ui.map;
   const [shown, setShown] = useState<Shown | null>(null);
 
   useEffect(() => {
@@ -38,8 +40,8 @@ export function RegionBanner() {
   if (!shown) return null;
   return (
     <div key={shown.key} className="region-banner" role="status">
-      <p className="region-banner__name">{REGION_NAMES[shown.id]}</p>
-      {shown.isNew && <p className="region-banner__note">New region discovered</p>}
+      <p className="region-banner__name">{regionName(shown.id)}</p>
+      {shown.isNew && <p className="region-banner__note">{words.newRegion}</p>}
     </div>
   );
 }

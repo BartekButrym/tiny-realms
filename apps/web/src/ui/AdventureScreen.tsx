@@ -1,5 +1,7 @@
-import { ENDING_CHOICES, TITLE_TEXT, endingSummary, titleChoices } from '../game/screens/screens';
+import { endingChoices, endingSummary, titleChoices } from '../game/screens/screens';
+import { useTexts } from '../i18n/texts';
 import { screenShown, useGameStore } from '../store/gameStore';
+import { LanguageSwitch } from './LanguageSwitch';
 
 /**
  * The full screens over the forest: the title with the story and the controls before the
@@ -10,6 +12,7 @@ export function AdventureScreen() {
   const screen = useGameStore(screenShown);
   const rules = useGameStore((state) => state.shownRules);
   const choose = useGameStore((state) => state.chooseOption);
+  const { controls, title, ending } = useTexts().ui;
   const hasSave = useGameStore((state) => state.savedGame !== null);
 
   if (screen === 'title') {
@@ -17,16 +20,16 @@ export function AdventureScreen() {
       <section className="screen screen--title" role="dialog" aria-labelledby="screen-title">
         <div className="screen__card">
           <h2 id="screen-title" className="screen__title">
-            {TITLE_TEXT.title}
+            {title.title}
           </h2>
-          <p className="screen__subtitle">{TITLE_TEXT.subtitle}</p>
-          {TITLE_TEXT.story.map((line) => (
+          <p className="screen__subtitle">{title.subtitle}</p>
+          {title.story.map((line) => (
             <p key={line} className="screen__text">
               {line}
             </p>
           ))}
-          <dl className="screen__controls" aria-label="Controls">
-            {TITLE_TEXT.controls.map(([keys, action]) => (
+          <dl className="screen__controls" aria-label={controls.title}>
+            {controls.first.map(([keys, action]) => (
               <div key={keys} className="screen__control">
                 <dt>
                   <kbd>{keys}</kbd>
@@ -35,7 +38,7 @@ export function AdventureScreen() {
               </div>
             ))}
           </dl>
-          <ol className="screen__choices" aria-label="Start">
+          <ol className="screen__choices" aria-label={title.choices}>
             {titleChoices(hasSave).map((choice, index) => (
               <li key={choice.label}>
                 <button type="button" className="screen__choice" onClick={() => choose(index)}>
@@ -44,6 +47,7 @@ export function AdventureScreen() {
               </li>
             ))}
           </ol>
+          <LanguageSwitch />
         </div>
       </section>
     );
@@ -62,8 +66,8 @@ export function AdventureScreen() {
               {line}
             </p>
           ))}
-          <ol className="screen__choices" aria-label="What next">
-            {ENDING_CHOICES.map((choice, index) => (
+          <ol className="screen__choices" aria-label={ending.choices}>
+            {endingChoices().map((choice, index) => (
               <li key={choice.label}>
                 <button type="button" className="screen__choice" onClick={() => choose(index)}>
                   <kbd>{choice.key}</kbd> {choice.label}

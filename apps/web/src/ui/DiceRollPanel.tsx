@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { RollDisplay } from '../game/dice/rollDisplay';
 import { signed } from '../game/text/labels';
+import { useTexts } from '../i18n/texts';
 import { useGameStore } from '../store/gameStore';
 
 /** How long the die tumbles before it shows its face. */
@@ -23,6 +24,7 @@ function tumblingFaces(roll: RollDisplay, tick: number): number[] {
 }
 
 function RollMath({ roll }: { roll: RollDisplay }) {
+  const { labels } = useTexts();
   const dice = roll.dice.length === 1 ? String(roll.dice[0]) : roll.dice.join(' + ');
   return (
     <p className="dice-panel__math">
@@ -38,7 +40,7 @@ function RollMath({ roll }: { roll: RollDisplay }) {
       {roll.target && (
         <span className="dice-panel__target">
           {' '}
-          against {roll.target.label} {roll.target.value}
+          {labels.against} {roll.target.label} {roll.target.value}
         </span>
       )}
     </p>
@@ -59,6 +61,8 @@ export function DiceRollPanel() {
   const settle = useGameStore((state) => state.settleRoll);
   const advance = useGameStore((state) => state.advanceRoll);
   const [tick, setTick] = useState(0);
+  const { labels, ui } = useTexts();
+  const words = ui.dice;
   const rollId = roll?.id;
 
   useEffect(() => {
@@ -86,7 +90,7 @@ export function DiceRollPanel() {
   const settled = phase === 'settled';
   const faces = settled ? roll.dice : tumblingFaces(roll, tick);
   const tone = settled ? roll.tone : 'rolling';
-  const next = remaining > 1 ? 'Next roll' : 'Continue';
+  const next = remaining > 1 ? words.next : ui.continue;
 
   return (
     <section
@@ -106,7 +110,7 @@ export function DiceRollPanel() {
           <span
             key={index}
             className={`die die--${roll.die}${settled ? '' : ' die--rolling'}`}
-            aria-label={settled ? `${roll.die}: ${face}` : undefined}
+            aria-label={settled ? `${labels.dice[roll.die]}: ${face}` : undefined}
           >
             {face}
           </span>
@@ -119,15 +123,13 @@ export function DiceRollPanel() {
             <p className="dice-panel__verdict">{roll.verdict}</p>
           </>
         ) : (
-          <p className="dice-panel__rolling">Rolling…</p>
+          <p className="dice-panel__rolling">{words.rolling}</p>
         )}
       </div>
       <footer className="dice-panel__footer">
-        <span className="dice-panel__count">
-          {remaining > 1 ? `${remaining - 1} more ${remaining - 1 === 1 ? 'roll' : 'rolls'}` : ''}
-        </span>
+        <span className="dice-panel__count">{remaining > 1 ? words.more(remaining - 1) : ''}</span>
         <button type="button" className="dice-panel__next" onClick={advance}>
-          {settled ? next : 'Show result'} <kbd>E</kbd>
+          {settled ? next : words.show} <kbd>E</kbd>
         </button>
       </footer>
     </section>

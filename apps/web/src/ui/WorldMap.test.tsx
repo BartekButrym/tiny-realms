@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createActorMovement } from '@tiny-realms/engine';
 import { getInteractable } from '../game/interactables';
-import { REGION_NAMES } from '../game/text/labels';
+import { regionName } from '../game/text/labels';
 import { REGIONS, REGION_IDS } from '../game/world/regions';
 import { screenShown, useGameStore } from '../store/gameStore';
 import { withAmuletQuest } from '../test/quests';
@@ -74,7 +74,7 @@ describe('WorldMap', () => {
     const { container } = render(<WorldMap />);
     act(() => useGameStore.setState({ discoveredRegions: ['forgotten_forest', 'mirror_lake'] }));
     act(() => game().toggleMap());
-    const shown = REGION_IDS.filter((id) => screen.queryByText(REGION_NAMES[id]));
+    const shown = REGION_IDS.filter((id) => screen.queryByText(regionName(id)));
     expect(shown).toEqual(['forgotten_forest', 'mirror_lake']);
     const drawn = REGION_IDS.filter((id) => container.querySelector(`.map__region--${id}`));
     expect(drawn).toEqual(['forgotten_forest', 'mirror_lake']);

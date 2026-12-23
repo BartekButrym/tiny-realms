@@ -7,10 +7,12 @@ import {
   type GameState,
   type QuestId,
 } from '@tiny-realms/engine';
-import { ABILITY_NAMES, signed } from '../text/labels';
+import type { Script } from '../../i18n/script';
+import { texts } from '../../i18n/texts';
+import { checkLabel, signed } from '../text/labels';
 import type { DialogueChoice, DialogueLine, DialogueScript, DialogueSpeaker } from './dialogue';
 
-/** What the static conversations are put together from. */
+/** What the static conversations are put together from; their words are in `i18n`. */
 export type Conversation = {
   readonly lines: DialogueScript;
   readonly choices: readonly DialogueChoice[];
@@ -27,8 +29,8 @@ export function actionLabel(state: GameState, label: string, action: GameAction)
   const check = actionCheck(state, action);
   if (!check) return label;
   const { ability, difficultyClass, assistBonus } = check;
-  const help = assistBonus ? `, Mira ${signed(assistBonus)}` : '';
-  return `${label} (${ABILITY_NAMES[ability]}, DC ${difficultyClass}${help})`;
+  const help = assistBonus ? `, ${texts().labels.mira} ${signed(assistBonus)}` : '';
+  return `${label} (${checkLabel(ability, difficultyClass)}${help})`;
 }
 
 /** The reply that asks for `action`, or nothing when the rules would refuse it right now. */
@@ -37,9 +39,15 @@ export function offer(state: GameState, label: string, action: GameAction): Dial
   return [{ label: actionLabel(state, label, action), effect: { type: 'action', action } }];
 }
 
+/** One line of somebody, or several in a row. */
 export const says =
   (speaker: DialogueSpeaker) =>
-  (text: string): DialogueLine => ({ speaker, text });
+  (words: string | Script): DialogueScript => {
+    const line = (text: string): DialogueLine => ({ speaker, text });
+    if (typeof words === 'string') return [line(words)];
+    const [first, ...rest] = words;
+    return [line(first), ...rest.map(line)];
+  };
 export const narrator = says('narrator');
 
 export const isBridgeOpen = (state: GameState) => state.flags.includes(BRIDGE_OPEN);

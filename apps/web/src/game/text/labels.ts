@@ -1,75 +1,44 @@
-import type { Ability, CheckOutcome, CheckPurpose, ItemId, RestPlace } from '@tiny-realms/engine';
+import type { Ability, CheckPurpose, ItemId, RestPlace } from '@tiny-realms/engine';
+import { textFor } from '../../i18n/script';
+import { texts } from '../../i18n/texts';
 import type { RegionId } from '../world/regions';
 
-/** English names of game terms shown in the HUD, the dialogue and the event log. */
+/** Names of game terms in the language of the game, for the HUD, the dialogue and the event log. */
 
-export const ABILITY_NAMES: Readonly<Record<Ability, string>> = {
-  strength: 'Strength',
-  dexterity: 'Dexterity',
-  charisma: 'Charisma',
-  constitution: 'Constitution',
-};
+export const abilityName = (ability: Ability): string => texts().labels.abilities[ability];
 
-export const ITEM_NAMES: Readonly<Record<ItemId, string>> = {
-  ranger_amulet: "Ranger's amulet",
-  health_potion: 'Healing potion',
-  herbs: 'Herbs',
-  timber: 'Bundle of timber',
-  medallion: 'Tarnished medallion',
-};
+/** "Bundle of timber ×3". */
+export const itemsLabel = (item: ItemId, quantity: number): string =>
+  `${texts().labels.items[item]} ×${quantity}`;
 
-export const REGION_NAMES: Readonly<Record<RegionId, string>> = {
-  forgotten_forest: 'Forgotten Forest',
-  birchford: 'Birchford',
-  mirror_lake: 'Mirror Lake',
-  gloomfen: 'Gloomfen',
-  greyridge: 'Greyridge',
-};
+/** A region, or the woods between them. */
+export const regionName = (region: RegionId | null): string =>
+  region === null ? texts().places.wilds : texts().places.regions[region];
 
 /** Where the hero rests and wakes up, after "You rest" and "You wake up". */
-export const REST_PLACE_NAMES: Readonly<Record<RestPlace, string>> = {
-  camp: 'by the campfire',
-  inn: 'at the inn',
-};
-
-/** The woods between the regions. */
-export const WILDS_NAME = 'The wilds';
-
-const CHECK_NAMES: Readonly<Record<string, string>> = {
-  persuade_goblin: 'Persuasion',
-  steal_amulet: 'Theft',
-  lift_stones: 'Lifting the stones',
-  lure_crabs: 'Luring the crabs',
-  sneak_past: 'Sneaking',
-  heave_trunk: 'Heaving the tree',
-  comfort_ghost: 'Comforting the ghost',
-  collapse_shaft: 'Bringing down the shaft',
-  flee: 'Escape',
-};
+export const restPlaceName = (place: RestPlace): string => texts().labels.restPlaces[place];
 
 /** The name of an ability check by its purpose: a quest approach or an escape. */
 export function checkName(purpose: CheckPurpose): string {
-  return CHECK_NAMES[purpose] ?? 'Check';
+  const { checks, check } = texts().labels;
+  return textFor(checks, purpose) ?? check;
 }
 
-export const OUTCOME_NAMES: Readonly<Record<CheckOutcome, string>> = {
-  critical_success: 'critical success!',
-  success: 'success',
-  failure: 'failure',
-  critical_failure: 'critical failure!',
-};
+/** "Charisma, DC 12". */
+export const checkLabel = (ability: Ability, difficultyClass: number): string =>
+  `${abilityName(ability)}, ${texts().labels.dc} ${difficultyClass}`;
 
 /** "+2", "0", "-1": a modifier as the roll breakdown shows it. */
 export function signed(value: number): string {
   return value >= 0 ? `+${value}` : String(value);
 }
 
+/** "Health: 12/20". */
+export const healthLabel = ({ current, max }: { current: number; max: number }): string =>
+  `${texts().labels.health}: ${current}/${max}`;
+
 /** "1 ability point", "2 ability points". */
-export function abilityPointsLabel(amount: number): string {
-  return `${amount} ability ${amount === 1 ? 'point' : 'points'}`;
-}
+export const abilityPointsLabel = (amount: number): string => texts().labels.abilityPoints(amount);
 
 /** "1 coin", "10 coins". */
-export function coinsLabel(amount: number): string {
-  return `${amount} ${amount === 1 ? 'coin' : 'coins'}`;
-}
+export const coinsLabel = (amount: number): string => texts().labels.coins(amount);

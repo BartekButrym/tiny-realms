@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 import {
-  COMBAT_RESULT_TITLES,
   combatChoices,
   combatantCards,
   fightTitle,
+  resultTitle,
   turnOrder,
   turnTitle,
   type CombatChoice,
   type CombatantCard,
   type TurnOrderEntry,
 } from '../game/combat/combatView';
+import { useTexts } from '../i18n/texts';
 import { combatShown, isCombatShown, useGameStore } from '../store/gameStore';
 
 function Combatant({
@@ -21,6 +22,7 @@ function Combatant({
   acts?: boolean;
   children?: ReactNode;
 }) {
+  const { labels, ui } = useTexts();
   const { current, max } = card.hp;
   const percent = max > 0 ? Math.round((current / max) * 100) : 0;
   return (
@@ -29,22 +31,24 @@ function Combatant({
     >
       <div className="combatant__header">
         <span className="combatant__name">{card.name}</span>
-        <span className="combatant__ac" title="Armor class">
-          AC {card.armorClass}
+        <span className="combatant__ac" title={ui.combat.armorClass}>
+          {labels.ac} {card.armorClass}
         </span>
       </div>
       <div className="combatant__health">
         <div
           className="hp-bar"
           role="meter"
-          aria-label={`Hit points: ${card.name}`}
+          aria-label={`${ui.hitPoints}: ${card.name}`}
           aria-valuemin={0}
           aria-valuemax={max}
           aria-valuenow={current}
         >
           <div className="hp-bar__fill" style={{ width: `${percent}%` }} />
         </div>
-        <span className="combatant__hp">{current === 0 ? 'Down' : `${current}/${max} HP`}</span>
+        <span className="combatant__hp">
+          {current === 0 ? ui.combat.down : `${current}/${max} ${labels.hp}`}
+        </span>
       </div>
       {children}
     </li>
@@ -68,8 +72,9 @@ function ChoiceButton({ choice, className }: { choice: CombatChoice; className: 
 }
 
 function TurnOrder({ order }: { order: readonly TurnOrderEntry[] }) {
+  const words = useTexts().ui.combat;
   return (
-    <ol className="turn-order" aria-label="Turn order">
+    <ol className="turn-order" aria-label={words.turnOrder}>
       {order.map(({ id, name, state }) => (
         <li
           key={id}
@@ -97,9 +102,10 @@ export function CombatPanel() {
   const fight = useGameStore(combatShown);
   const result = useGameStore((state) => state.combatResult);
   const note = useGameStore((state) => state.combatNote);
+  const words = useTexts().ui.combat;
 
   if (!shown || !fight || rolling) return null;
-  const title = result ? COMBAT_RESULT_TITLES[result] : fightTitle(fight);
+  const title = result ? resultTitle(result) : fightTitle(fight);
   const cards = combatantCards(rules, fight);
   const choices = combatChoices(rules, result);
   const attackOn = (id: string) =>
@@ -125,19 +131,19 @@ export function CombatPanel() {
           {title}
         </h2>
         <span className="combat__round">
-          {result ? `Round ${fight.round}` : `Round ${fight.round} · ${turnTitle(fight)}`}
+          {`${words.round} ${fight.round}${result ? '' : ` · ${turnTitle(fight)}`}`}
         </span>
       </header>
       {!result && <TurnOrder order={turnOrder(rules, fight)} />}
       <div
         className={`combat__sides${cards.enemies.length + cards.party.length === 2 ? ' combat__sides--duel' : ''}`}
       >
-        <ul className="combat__side" aria-label="Your side">
+        <ul className="combat__side" aria-label={words.yourSide}>
           {cards.party.map((card) => (
             <Combatant key={card.id} card={card} acts={!result && card.id === fight.turn} />
           ))}
         </ul>
-        <ul className="combat__side combat__side--enemies" aria-label="Enemies">
+        <ul className="combat__side combat__side--enemies" aria-label={words.enemies}>
           {cards.enemies.map((card) => {
             const attack = attackOn(card.id);
             return (
@@ -153,7 +159,7 @@ export function CombatPanel() {
           {note.join('\n')}
         </p>
       )}
-      <ol className="combat__choices" aria-label="Actions">
+      <ol className="combat__choices" aria-label={words.actions}>
         {others.map((choice) => (
           <li key={choice.key}>
             <ChoiceButton choice={choice} className="combat__choice" />

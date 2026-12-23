@@ -12,6 +12,7 @@ import { DialogueBox } from '../ui/DialogueBox';
 import { EventLog } from '../ui/EventLog';
 import { Hint } from '../ui/Hint';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
+import { LanguageSwitch } from '../ui/LanguageSwitch';
 import { Minimap } from '../ui/Minimap';
 import { PlayerHud } from '../ui/PlayerHud';
 import { QuestJournal } from '../ui/QuestJournal';
@@ -21,6 +22,7 @@ import { ServerStatus } from '../ui/ServerStatus';
 import { SoundToggles } from '../ui/SoundToggles';
 import { WorldMap } from '../ui/WorldMap';
 import { useInteractionKeys } from '../ui/useInteractionKeys';
+import { useLanguage } from '../i18n/language';
 import { GameCanvas } from '../scene/GameCanvas';
 
 export function App() {
@@ -29,6 +31,12 @@ export function App() {
   useEffect(() => {
     void checkServerHealth();
   }, [checkServerHealth]);
+
+  // For the browser and for screen readers.
+  const language = useLanguage((state) => state.language);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   useInteractionKeys();
   useGameAudio();
@@ -42,6 +50,7 @@ export function App() {
         <h1>Tiny Realms</h1>
         <ServerStatus />
         <SoundToggles />
+        <LanguageSwitch />
         <ControlsButton />
       </div>
       <aside className="hud-side">

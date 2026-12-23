@@ -1,6 +1,7 @@
 import { journal, trackableQuests, type JournalEntry } from '../game/quests/questView';
-import { REGION_NAMES } from '../game/text/labels';
+import { regionName as nameOf } from '../game/text/labels';
 import { regionAt } from '../game/world/regions';
+import { useTexts } from '../i18n/texts';
 import { useGameStore } from '../store/gameStore';
 
 /**
@@ -15,6 +16,7 @@ export function QuestJournal() {
 
 function OpenJournal() {
   const rules = useGameStore((state) => state.shownRules);
+  const { close, journal: words } = useTexts().ui;
   const toggleJournal = useGameStore((state) => state.toggleJournal);
   const { active, available, completed } = journal(rules);
   const keys = trackableQuests(rules);
@@ -36,17 +38,17 @@ function OpenJournal() {
       <div className="journal__card">
         <header className="journal__header">
           <h2 id="journal-title" className="journal__title">
-            Quest journal
+            {words.title}
           </h2>
           <button type="button" className="screen__choice" onClick={toggleJournal}>
-            <kbd>J</kbd> Close
+            <kbd>J</kbd> {close}
           </button>
         </header>
-        {section('Active', active)}
-        {section('Available', available)}
-        {section('Completed', completed)}
+        {section(words.active, active)}
+        {section(words.available, available)}
+        {section(words.completed, completed)}
         {active.length + available.length + completed.length === 0 && (
-          <p className="journal__empty">You have not heard of any quests yet.</p>
+          <p className="journal__empty">{words.empty}</p>
         )}
       </div>
     </section>
@@ -55,13 +57,14 @@ function OpenJournal() {
 
 /** `number` is the key that tracks the quest; 0 for a quest that cannot be tracked. */
 function Quest({ entry, number }: { readonly entry: JournalEntry; readonly number: number }) {
+  const words = useTexts().ui.journal;
   const tracked = useGameStore((state) => state.trackedQuest === entry.id);
   const discovered = useGameStore((state) => state.discoveredRegions);
   const trackQuest = useGameStore((state) => state.trackQuest);
   const { target } = entry;
   const region = target && regionAt(target.position);
   // A place in a region the hero has not found yet is not given away.
-  const regionName = region && discovered.includes(region) ? REGION_NAMES[region] : null;
+  const regionName = region && discovered.includes(region) ? nameOf(region) : null;
 
   return (
     <li className="journal__quest" data-status={entry.status}>
@@ -74,28 +77,28 @@ function Quest({ entry, number }: { readonly entry: JournalEntry; readonly numbe
             aria-pressed={tracked}
             onClick={() => trackQuest(entry.id)}
           >
-            {number <= 9 && <kbd>{number}</kbd>} {tracked ? 'Tracked' : 'Track'}
+            {number <= 9 && <kbd>{number}</kbd>} {tracked ? words.tracked : words.track}
           </button>
         )}
       </div>
       {entry.status !== 'available' && (
-        <ul className="journal__objectives" aria-label="Objectives">
+        <ul className="journal__objectives" aria-label={words.objectives}>
           {entry.objectives.map((objective) => (
             <li key={objective.id} data-done={objective.done}>
               <span aria-hidden="true">{objective.done ? '✓' : '○'}</span> {objective.text}
               {objective.count !== null && ` (${objective.count})`}
-              {objective.done && <span className="visually-hidden"> (done)</span>}
+              {objective.done && <span className="visually-hidden"> ({words.done})</span>}
             </li>
           ))}
         </ul>
       )}
       {entry.ways.length > 0 && (
         <>
-          <p className="journal__detail">Any of these will do:</p>
-          <ul className="journal__ways" aria-label="Ways">
+          <p className="journal__detail">{words.anyWay}</p>
+          <ul className="journal__ways" aria-label={words.ways}>
             {entry.ways.map((way) => (
               <li key={way.id} data-failed={way.failed}>
-                {way.failed && <span className="visually-hidden">Failed: </span>}
+                {way.failed && <span className="visually-hidden">{words.failed}: </span>}
                 <span className="journal__way">{way.text}</span>
                 {way.count !== null && ` (${way.count})`}
               </li>
@@ -104,18 +107,22 @@ function Quest({ entry, number }: { readonly entry: JournalEntry; readonly numbe
         </>
       )}
       <p className="journal__step">
-        {entry.status === 'completed' ? entry.step : `Next: ${entry.step}`}
+        {entry.status === 'completed' ? entry.step : `${words.next}: ${entry.step}`}
       </p>
       {target && (
         <p className="journal__detail">
-          Where: {target.name}
+          {words.where}: {target.name}
           {regionName !== null && `, ${regionName}`}
         </p>
       )}
       {entry.recommendedLevel !== null && (
-        <p className="journal__detail">For a fight: level {entry.recommendedLevel} or higher</p>
+        <p className="journal__detail">{words.recommended(entry.recommendedLevel)}</p>
       )}
-      {entry.approach !== null && <p className="journal__detail">How: {entry.approach}</p>}
+      {entry.approach !== null && (
+        <p className="journal__detail">
+          {words.how}: {entry.approach}
+        </p>
+      )}
     </li>
   );
 }

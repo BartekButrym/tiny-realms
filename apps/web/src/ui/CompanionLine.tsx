@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTexts } from '../i18n/texts';
 import { isBusy, useGameStore } from '../store/gameStore';
 
 /** How long a line of the companion stays on screen, in milliseconds. */
@@ -9,6 +10,7 @@ export function CompanionLine() {
   const line = useGameStore((state) => state.companionLine);
   const busy = useGameStore(isBusy);
   const [doneId, setDoneId] = useState<number | null>(null);
+  const { labels } = useTexts();
   const id = line?.id;
 
   useEffect(() => {
@@ -20,8 +22,8 @@ export function CompanionLine() {
   if (!line || line.id === doneId || busy) return null;
   return (
     <p key={line.id} className="companion-line" role="status">
-      <span className="companion-line__name">Mira</span> {line.text}{' '}
-      {line.byGameMaster && <span className="game-master-label">Game Master</span>}
+      <span className="companion-line__name">{labels.mira}</span> {line.text}{' '}
+      {line.byGameMaster && <span className="game-master-label">{labels.gameMaster}</span>}
     </p>
   );
 }

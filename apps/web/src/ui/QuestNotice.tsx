@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FINAL_QUEST, type GameEvent, type QuestId } from '@tiny-realms/engine';
 import { questTexts } from '../game/quests/questTexts';
+import { useTexts } from '../i18n/texts';
 import { useGameStore } from '../store/gameStore';
 import { BANNER_MS } from './RegionBanner';
 
@@ -17,6 +18,7 @@ type Shown = { readonly id: QuestId; readonly key: number };
 
 /** "Quest completed", for a moment. */
 export function QuestNotice() {
+  const words = useTexts().ui.journal;
   const [shown, setShown] = useState<Shown | null>(null);
 
   useEffect(
@@ -38,7 +40,7 @@ export function QuestNotice() {
   if (!shown) return null;
   return (
     <div key={shown.key} className="region-banner quest-notice" role="status">
-      <p className="region-banner__note">Quest completed</p>
+      <p className="region-banner__note">{words.questCompleted}</p>
       <p className="region-banner__name">{questTexts(shown.id).title}</p>
     </div>
   );

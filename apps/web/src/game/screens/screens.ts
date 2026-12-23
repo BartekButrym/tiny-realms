@@ -1,6 +1,8 @@
 import { FINAL_QUEST, QUESTS, questState, questStatus, type GameState } from '@tiny-realms/engine';
 import { questTexts } from '../quests/questTexts';
-import { FIRST_CONTROLS } from './controls';
+import { texts } from '../../i18n/texts';
+import { textFor } from '../../i18n/script';
+import { healthLabel } from '../text/labels';
 
 /**
  * The full-screen moments of the adventure (GDD 12, stage 6): the title before it starts and
@@ -9,17 +11,6 @@ import { FIRST_CONTROLS } from './controls';
 export type ScreenId = 'title' | 'ending';
 
 export type ScreenChoice = { readonly label: string; readonly key: string };
-
-export const TITLE_TEXT = {
-  title: 'Tiny Realms',
-  subtitle: 'A small adventure in five lands',
-  story: [
-    'You reach a camp in the Forgotten Forest with a sword and an empty purse. The ranger by the fire has lost a family amulet near the old ruins.',
-    'Beyond the trees lie a village, a lake, a swamp and the mountains, and people there need help too.',
-    'Talk, sneak or fight your way through. The dice have the last word.',
-  ],
-  controls: FIRST_CONTROLS,
-} as const;
 
 export type EndingSummary = {
   readonly title: string;
@@ -33,29 +24,34 @@ export function endingSummary(state: GameState): EndingSummary {
   const { approach } = questState(state, FINAL_QUEST);
   const all = Object.keys(QUESTS);
   const done = all.filter((id) => questStatus(state, id) === 'completed');
-  const way = approach === null ? undefined : approaches[approach];
+  const way = textFor(approaches, approach);
+  const words = texts().ui.ending;
   return {
-    title: `Quest completed: ${title}`,
+    title: words.title(title),
     lines: [
       ...(way ? [way] : []),
       ending,
-      `Quests completed: ${done.length} of ${all.length}`,
-      `Health: ${hp.current}/${hp.max} · Coins: ${coins}`,
+      words.quests(done.length, all.length),
+      `${healthLabel(hp)} · ${words.coins}: ${coins}`,
     ],
   };
 }
 
 /** The title offers to continue when there is a saved adventure. */
 export function titleChoices(hasSave: boolean): readonly ScreenChoice[] {
+  const words = texts().ui.title;
   return hasSave
     ? [
-        { label: 'Continue the adventure', key: '1' },
-        { label: 'New adventure', key: '2' },
+        { label: words.continue, key: '1' },
+        { label: words.new, key: '2' },
       ]
-    : [{ label: 'Start the adventure', key: 'E' }];
+    : [{ label: words.start, key: 'E' }];
 }
 
-export const ENDING_CHOICES: readonly ScreenChoice[] = [
-  { label: 'Keep exploring', key: '1' },
-  { label: 'New adventure', key: '2' },
-];
+export function endingChoices(): readonly ScreenChoice[] {
+  const words = texts().ui.ending;
+  return [
+    { label: words.explore, key: '1' },
+    { label: words.new, key: '2' },
+  ];
+}

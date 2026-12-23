@@ -17,7 +17,7 @@ import {
   GM_WORLD_FLAGS,
   type GameMasterEngineAction,
 } from '@tiny-realms/shared';
-import { REGION_NAMES } from '../../apps/web/src/game/text/labels';
+import { REGION_IDS } from '../../apps/web/src/game/world/regions';
 import { NPC_PROFILES } from '../../apps/server/src/game-master/profiles';
 import { QUEST_TEXTS } from '../../apps/server/src/game-master/world';
 
@@ -45,7 +45,7 @@ describe('the Game Master contract and the engine', () => {
   });
 
   it('have the same regions', () => {
-    expect([...GM_REGION_IDS].sort()).toEqual(Object.keys(REGION_NAMES).sort());
+    expect([...GM_REGION_IDS].sort()).toEqual([...REGION_IDS].sort());
   });
 
   it('agree on what an action looks like', () => {

@@ -111,6 +111,7 @@ import {
   remarkRequest,
 } from '../game/gameMaster/remark';
 import { gameMasterTurn } from '../game/gameMaster/response';
+import { texts } from '../i18n/texts';
 import { describeEvents } from '../game/text/describeEvent';
 
 const STAND_STILL: Vec2 = { x: 0, z: 0 };
@@ -602,7 +603,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       if (!isCombatShown(get())) {
         if (!releaseRemark()) companionSays((turn) => healingComment(healing, turn));
       } else if (get().combatResult === null) {
-        const text = `Mira: “${healingComment(healing, nextCompanionLineId++)}”`;
+        const text = `${texts().labels.mira}: “${healingComment(healing, nextCompanionLineId++)}”`;
         set({ combatNote: [...get().combatNote, text] });
       }
     }

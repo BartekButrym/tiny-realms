@@ -4,12 +4,15 @@ import {
   HERO_ID,
   type AttackResult,
   type CheckOutcome,
+  type D20Result,
   type DamageResult,
   type GameEvent,
   type Modifier,
 } from '@tiny-realms/engine';
-import { fighterInfo, isEnemyId } from '../combat/enemyInfo';
-import { ABILITY_NAMES, checkName } from '../text/labels';
+import { textFor } from '../../i18n/script';
+import { texts } from '../../i18n/texts';
+import { fighterName, isEnemyId } from '../combat/enemyInfo';
+import { checkLabel, checkName, healthLabel } from '../text/labels';
 
 /**
  * What the dice panel shows for one roll (GDD 11.1): what is rolled and against what, the dice,
@@ -27,8 +30,8 @@ export type RollDisplay = {
   readonly dice: readonly number[];
   readonly modifiers: readonly { readonly label: string; readonly value: number }[];
   readonly total: number;
-  /** The number to reach, for d20 rolls. */
-  readonly target: { readonly label: 'DC' | 'AC'; readonly value: number } | null;
+  /** The number to reach, for d20 rolls: "DC" or "AC". */
+  readonly target: { readonly label: string; readonly value: number } | null;
   readonly verdict: string;
   readonly tone: RollTone;
   /** For attack rolls: who swings at whom and whether it lands, so the scene can animate the blow. */
@@ -41,43 +44,51 @@ export type RollDisplay = {
   readonly movesOn?: true;
 };
 
-const MODIFIER_LABELS: Readonly<Record<string, string>> = {
-  ...ABILITY_NAMES,
-  attack_bonus: 'attack bonus',
-  healing: 'healing',
-  companion: 'Mira',
-};
-
 function modifierRows(modifiers: readonly Modifier[]) {
-  return modifiers.map((modifier) => ({
-    label: MODIFIER_LABELS[modifier.source] ?? modifier.source,
-    value: modifier.value,
+  const { labels, ui } = texts();
+  return modifiers.map(({ source, value }) => ({
+    label: textFor(labels.abilities, source) ?? textFor(ui.dice.sources, source) ?? source,
+    value,
   }));
 }
 
-const CHECK_VERDICT: Readonly<Record<CheckOutcome, { verdict: string; tone: RollTone }>> = {
-  critical_success: { verdict: 'Critical success!', tone: 'critical-success' },
-  success: { verdict: 'Success', tone: 'success' },
-  failure: { verdict: 'Failure', tone: 'failure' },
-  critical_failure: { verdict: 'Critical failure!', tone: 'critical-failure' },
+const CHECK_TONES: Readonly<Record<CheckOutcome, RollTone>> = {
+  critical_success: 'critical-success',
+  success: 'success',
+  failure: 'failure',
+  critical_failure: 'critical-failure',
 };
 
-const ATTACK_VERDICT: Readonly<
-  Record<AttackResult['outcome'], { verdict: string; tone: RollTone }>
-> = {
-  critical_hit: { verdict: 'Critical hit!', tone: 'critical-success' },
-  hit: { verdict: 'Hit', tone: 'success' },
-  miss: { verdict: 'Miss', tone: 'failure' },
-  critical_miss: { verdict: 'Critical miss!', tone: 'critical-failure' },
+const ATTACK_TONES: Readonly<Record<AttackResult['outcome'], RollTone>> = {
+  critical_hit: 'critical-success',
+  hit: 'success',
+  miss: 'failure',
+  critical_miss: 'critical-failure',
 };
 
-function damageRoll(title: string, damage: DamageResult, verdict: string): RollDisplay {
+/** The d20 of a check: the die, what is added, the number to reach and how it went. */
+function checkRoll(title: string, stake: string, check: D20Result & { outcome: CheckOutcome }) {
   return {
     title,
-    stake: damage.rolls.length === 2 ? 'critical hit: double dice' : 'd6',
+    stake,
+    die: 'd20',
+    dice: [check.natural],
+    modifiers: modifierRows(check.modifiers),
+    total: check.total,
+    target: { label: texts().labels.dc, value: check.target },
+    verdict: texts().ui.dice.checks[check.outcome],
+    tone: CHECK_TONES[check.outcome],
+  } satisfies RollDisplay;
+}
+
+function damageRoll(title: string, damage: DamageResult, verdict: string): RollDisplay {
+  const { labels, ui } = texts();
+  return {
+    title,
+    stake: damage.rolls.length === 2 ? ui.dice.criticalHit : labels.dice.d6,
     die: 'd6',
     dice: damage.rolls,
-    modifiers: damage.modifier === 0 ? [] : [{ label: 'modifier', value: damage.modifier }],
+    modifiers: damage.modifier === 0 ? [] : [{ label: ui.dice.modifier, value: damage.modifier }],
     total: damage.total,
     target: null,
     verdict,
@@ -88,20 +99,22 @@ function damageRoll(title: string, damage: DamageResult, verdict: string): RollD
 function attackRolls(attack: AttackResult): RollDisplay[] {
   const byPlayer = attack.attackerId === HERO_ID;
   const byEnemy = isEnemyId(attack.attackerId);
-  const attacker = fighterInfo(attack.attackerId).name;
+  const attacker = fighterName(attack.attackerId);
+  const { labels, ui } = texts();
+  const words = ui.dice;
   // Only with Mira there is more than one the enemies can go for.
-  const onMira = attack.targetId === COMPANION_ID ? 'on Mira, ' : '';
-  const { verdict, tone } = ATTACK_VERDICT[attack.outcome];
+  const onMira = attack.targetId === COMPANION_ID ? `${words.onMira}, ` : '';
+  const tone = ATTACK_TONES[attack.outcome];
   const rolls: RollDisplay[] = [
     {
-      title: byPlayer ? 'Your attack' : `${attacker}'s attack`,
-      stake: `${onMira}against AC ${attack.roll.target}`,
+      title: byPlayer ? words.yourAttack : words.attackOf(attacker),
+      stake: `${onMira}${labels.against} ${labels.ac} ${attack.roll.target}`,
       die: 'd20',
       dice: [attack.roll.natural],
       modifiers: modifierRows(attack.roll.modifiers),
       total: attack.roll.total,
-      target: { label: 'AC', value: attack.roll.target },
-      verdict,
+      target: { label: labels.ac, value: attack.roll.target },
+      verdict: words.attacks[attack.outcome],
       // An enemy who hits is bad news, whatever the dice say about the enemy.
       tone: byEnemy ? invert(tone) : tone,
       strike: {
@@ -112,12 +125,12 @@ function attackRolls(attack: AttackResult): RollDisplay[] {
     },
   ];
   if (attack.damage) {
-    const target = fighterInfo(attack.targetId).name;
+    const target = fighterName(attack.targetId);
     rolls.push(
       damageRoll(
-        byPlayer ? 'Damage' : `${attacker}'s damage`,
+        byPlayer ? words.damage : words.damageOf(attacker),
         attack.damage,
-        `${target}: ${attack.targetHp.current}/${attack.targetHp.max} HP`,
+        `${target}: ${attack.targetHp.current}/${attack.targetHp.max} ${labels.hp}`,
       ),
     );
   }
@@ -145,23 +158,15 @@ function healingRolls({
   roll,
   hp,
 }: Extract<GameEvent, { type: 'companion_healing' }>): RollDisplay[] {
-  const amount = `d6 + ${COMPANION.healing.modifier}`;
-  const rolls: RollDisplay[] = [
-    {
-      title: "Mira's healing",
-      stake: `DC ${check.target} · heals ${amount}`,
-      die: 'd20',
-      dice: [check.natural],
-      modifiers: modifierRows(check.modifiers),
-      total: check.total,
-      target: { label: 'DC', value: check.target },
-      ...CHECK_VERDICT[check.outcome],
-    },
-  ];
+  const { labels, ui } = texts();
+  const words = ui.dice;
+  const amount = `${labels.dice.d6} + ${COMPANION.healing.modifier}`;
+  const stake = `${labels.dc} ${check.target} · ${words.heals} ${amount}`;
+  const rolls: RollDisplay[] = [checkRoll(words.miraHeals, stake, check)];
   if (roll) {
     rolls.push({
-      ...damageRoll('Healing', roll, `Health: ${hp.current}/${hp.max}`),
-      stake: roll.rolls.length === 2 ? `critical success: 2${amount}` : amount,
+      ...damageRoll(words.healing, roll, healthLabel(hp)),
+      stake: roll.rolls.length === 2 ? `${words.criticalSuccess}: 2${amount}` : amount,
       tone: 'success',
     });
   }
@@ -189,18 +194,8 @@ export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
     switch (event.type) {
       case 'ability_check': {
         const { check } = event;
-        return [
-          {
-            title: checkName(event.purpose),
-            stake: `${ABILITY_NAMES[check.ability]}, DC ${check.target}`,
-            die: 'd20',
-            dice: [check.natural],
-            modifiers: modifierRows(check.modifiers),
-            total: check.total,
-            target: { label: 'DC', value: check.target },
-            ...CHECK_VERDICT[check.outcome],
-          },
-        ];
+        const stake = checkLabel(check.ability, check.target);
+        return [checkRoll(checkName(event.purpose), stake, check)];
       }
       case 'attack': {
         const rolls = attackRolls(event.attack);
@@ -210,12 +205,8 @@ export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
       case 'healed':
         return [
           {
-            ...damageRoll(
-              'Healing potion',
-              event.roll,
-              `Health: ${event.hp.current}/${event.hp.max}`,
-            ),
-            stake: 'd6 + 2',
+            ...damageRoll(texts().ui.dice.potion, event.roll, healthLabel(event.hp)),
+            stake: `${texts().labels.dice.d6} + 2`,
             tone: 'success',
           },
         ];

@@ -1,6 +1,5 @@
 import {
   COMPANION,
-  REST_COST,
   enemyState,
   isEnemyStanding,
   isWounded,
@@ -9,8 +8,8 @@ import {
   type GameState,
   type RestPlace,
 } from '@tiny-realms/engine';
+import { texts } from '../../i18n/texts';
 import type { ConversationId } from '../interactables';
-import { coinsLabel } from '../text/labels';
 import { brokenBridgeConversation, elderConversation } from './brokenBridge';
 import { close, isBridgeOpen, narrator, offer, says, type Conversation } from './conversation';
 import { crabsConversation, fishermanConversation } from './crabTrouble';
@@ -38,112 +37,78 @@ const goblin = says('goblin');
 const AMULET = { questId: 'lost_amulet' } as const;
 
 function rangerConversation(state: GameState): Conversation {
+  const { amulet: words, replies } = texts().conversations;
   switch (questStatus(state, AMULET.questId)) {
     case 'locked':
     case 'available':
       return {
-        lines: [
-          ranger('Greetings, traveller. Few wander this deep into the forest.'),
-          ranger(
-            'On my last patrol I lost my family amulet. The last time I had it was by the old ruins, at the end of the path.',
-          ),
-          ranger('If you go that way, be careful. A goblin has been prowling there for days.'),
-        ],
+        lines: ranger(words.offer),
         choices: [
-          ...offer(state, 'I will help you find the amulet.', { type: 'accept_quest', ...AMULET }),
-          close('Maybe later.'),
+          ...offer(state, words.accept, { type: 'accept_quest', ...AMULET }),
+          close(replies.maybeLater),
         ],
       };
     case 'active':
-      return {
-        lines: [
-          ranger(
-            'Thank you, traveller. The amulet must be somewhere by the old ruins, at the end of the path. Watch out for the goblin.',
-          ),
-        ],
-        choices: [close('I am on my way.')],
-      };
+      return { lines: ranger(words.active), choices: [close(replies.onMyWay)] };
     case 'ready_to_turn_in':
       return {
-        lines: [ranger('Is that… my amulet? I cannot believe you found it!')],
+        lines: ranger(words.ready),
         choices: [
-          ...offer(state, 'Here is your amulet.', { type: 'turn_in_quest', ...AMULET }),
-          close('Not just yet.'),
+          ...offer(state, words.turnIn, { type: 'turn_in_quest', ...AMULET }),
+          close(replies.notYet),
         ],
       };
     case 'completed':
       return {
         lines: [
-          ranger(
-            'Thank you once again. Take these coins, you have earned them. The forest feels brighter today.',
-          ),
-          ...(isBridgeOpen(state)
-            ? [ranger('And the old bridge is mended, they say. I can patrol the far bank again.')]
-            : []),
+          ...ranger(words.completed),
+          ...(isBridgeOpen(state) ? ranger(words.bridgeNews) : []),
         ],
-        choices: [close('Farewell.')],
+        choices: [close(replies.farewell)],
       };
   }
 }
 
 function goblinConversation(state: GameState): Conversation {
+  const { goblin: words, replies } = texts().conversations;
   const { disposition, items } = enemyState(state, 'goblin');
   if (!isEnemyStanding(state, 'goblin')) {
-    return {
-      lines: [narrator('The goblin lies still among the stones of the ruins.')],
-      choices: [close('Walk away.')],
-    };
+    return { lines: narrator(words.down), choices: [close(replies.walkAway)] };
   }
   const confront = [
-    ...offer(state, 'Try to persuade the goblin to give the amulet back.', {
+    ...offer(state, words.persuade, {
       type: 'attempt_approach',
       approachId: 'persuade_goblin',
       ...AMULET,
     }),
-    ...offer(state, 'Try to take the amulet unseen.', {
+    ...offer(state, words.steal, {
       type: 'attempt_approach',
       approachId: 'steal_amulet',
       ...AMULET,
     }),
-    ...offer(state, 'Attack the goblin.', { type: 'start_combat', encounterId: 'goblin' }),
+    ...offer(state, words.attack, { type: 'start_combat', encounterId: 'goblin' }),
   ];
   if (!items.includes('ranger_amulet')) {
-    const line =
-      disposition === 'friendly'
-        ? 'Take the shiny thing and leave me alone! These are my ruins!'
-        : disposition === 'hostile'
-          ? 'Grrr! Thief! Get out of my ruins!'
-          : 'Hm? Something went missing… No, nothing. Go away!';
     // The amulet is gone, so all that is left of `confront` is a fight.
-    return { lines: [goblin(line)], choices: [...confront, close('Walk away.')] };
-  }
-  if (disposition === 'hostile') {
     return {
-      lines: [goblin('Grrr! You tried to trick me once already! Away, or I bite!')],
-      choices: [...confront, close('Back away.')],
+      lines: goblin(words.robbed[disposition]),
+      choices: [...confront, close(replies.walkAway)],
     };
   }
-  return {
-    lines: [
-      goblin('Stop! These are my ruins. My stones, my treasures!'),
-      goblin('Nothing here. Nothing shiny. Not at all!'),
-    ],
-    choices: [...confront, close('Walk away.')],
-  };
+  if (disposition === 'hostile') {
+    return { lines: goblin(words.hostile), choices: [...confront, close(replies.backAway)] };
+  }
+  return { lines: goblin(words.greeting), choices: [...confront, close(replies.walkAway)] };
 }
 
 function chestConversation(state: GameState): Conversation {
+  const { chest: words, replies } = texts().conversations;
   if (state.chest.opened) {
-    return {
-      lines: [narrator('The old chest stands open. There is nothing more inside.')],
-      choices: [close('Walk away.')],
-    };
+    return { lines: narrator(words.opened), choices: [close(replies.walkAway)] };
   }
   return {
-    lines: [
-      narrator('A wooden chest bound with iron. Moss covers the hinges, but the lid looks intact.'),
-    ],
-    choices: [...offer(state, 'Open the chest.', { type: 'open_chest' }), close('Leave it.')],
+    lines: narrator(words.closed),
+    choices: [...offer(state, words.open, { type: 'open_chest' }), close(words.leave)],
   };
 }
 
@@ -157,45 +122,31 @@ const restHelps = (state: GameState, place: RestPlace) =>
 
 function innkeeperConversation(state: GameState): Conversation {
   const innkeeper = says('innkeeper');
+  const { inn: words, replies } = texts().conversations;
   const { lines: news, choices } = innkeeperNews(state);
-  const farewell = close('Farewell.');
+  const farewell = close(replies.farewell);
   if (!restHelps(state, 'inn')) {
-    return {
-      lines: [innkeeper('Slept well? The bed is yours whenever you need it.'), ...news],
-      choices: [...choices, farewell],
-    };
+    return { lines: [...innkeeper(words.rested), ...news], choices: [...choices, farewell] };
   }
-  const price = coinsLabel(REST_COST.inn);
-  const room = offer(state, `Take a bed for the night (${price}).`, { type: 'rest', place: 'inn' });
-  const bed =
-    room.length > 0
-      ? `A warm bed is ${price}, if you need one. You look like you do.`
-      : `A warm bed is ${price}. Come back when you have them; the porch is free.`;
+  const room = offer(state, words.take, { type: 'rest', place: 'inn' });
   return {
     lines: [
-      innkeeper(
-        'Come in out of the wind! Well, up to the porch at least. I have just scrubbed the floors.',
-      ),
+      ...innkeeper(words.welcome),
       ...news,
-      innkeeper(bed),
+      ...innkeeper(room.length > 0 ? words.bed : words.tooDear),
     ],
     choices: [...choices, ...room, farewell],
   };
 }
 
 function campfireConversation(state: GameState): Conversation {
+  const words = texts().conversations.camp;
   if (!restHelps(state, 'camp')) {
-    return {
-      lines: [narrator('The fire is warm and you are rested. If you fall, you will wake up here.')],
-      choices: [close('Get up.')],
-    };
+    return { lines: narrator(words.rested), choices: [close(words.getUp)] };
   }
   return {
-    lines: [narrator('The campfire crackles. A rest here would heal you, and it costs nothing.')],
-    choices: [
-      ...offer(state, 'Rest by the fire.', { type: 'rest', place: 'camp' }),
-      close('Not now.'),
-    ],
+    lines: narrator(words.tired),
+    choices: [...offer(state, words.rest, { type: 'rest', place: 'camp' }), close(words.notNow)],
   };
 }
 

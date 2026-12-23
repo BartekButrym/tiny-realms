@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
-import { REGION_NAMES, WILDS_NAME } from '../game/text/labels';
+import { regionName } from '../game/text/labels';
 import { MAP_HALF_HEIGHT, MAP_HALF_WIDTH, mapHeading, mapPoint } from '../game/world/minimap';
 import { regionAt } from '../game/world/regions';
+import { useTexts } from '../i18n/texts';
 import { bridgeShown, useGameStore } from '../store/gameStore';
 import { HERO_ARROW, MAP_VIEW_BOX, MapPicture } from './MapPicture';
 
@@ -19,6 +20,7 @@ export function Minimap() {
   const regionId = useGameStore((state) => regionAt(state.player.position));
   const discovered = useGameStore((state) => state.discoveredRegions);
   const bridge = useGameStore(bridgeShown);
+  const words = useTexts().ui.hud;
   const marker = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -37,7 +39,7 @@ export function Minimap() {
   }, []);
 
   return (
-    <section className="minimap" aria-label="Minimap">
+    <section className="minimap" aria-label={words.minimap}>
       <div className="minimap__view" style={{ width: WIDTH, height: HEIGHT }} aria-hidden="true">
         <svg width={WIDTH} height={HEIGHT} viewBox={MAP_VIEW_BOX}>
           <MapPicture id="minimap-world" discovered={discovered} bridge={bridge} here={regionId} />
@@ -48,7 +50,7 @@ export function Minimap() {
           </svg>
         </div>
       </div>
-      <p className="minimap__name">{regionId ? REGION_NAMES[regionId] : WILDS_NAME}</p>
+      <p className="minimap__name">{regionName(regionId)}</p>
     </section>
   );
 }

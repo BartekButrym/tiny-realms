@@ -7,7 +7,8 @@ import {
   type Ability,
   type GameState,
 } from '@tiny-realms/engine';
-import { ABILITY_NAMES, signed } from '../text/labels';
+import { texts } from '../../i18n/texts';
+import { abilityName, signed } from '../text/labels';
 
 /** What the character panel shows about one ability. */
 export type AbilityView = {
@@ -21,29 +22,27 @@ export type AbilityView = {
   readonly atCap: boolean;
 };
 
-const AFFECTS: Readonly<Record<Ability, string>> = {
-  strength: 'Attack rolls and damage in a fight.',
-  dexterity: 'Armor class, stealing and escaping from a fight.',
-  charisma: 'Persuading others.',
-  constitution: 'Maximum health.',
-};
-
 /** The effects of a point, from the rules before and after it. */
 function changes(state: GameState, ability: Ability): string[] {
   const { player } = state;
+  const { labels, ui } = texts();
+  const words = ui.character;
   const raised = raiseAbility(player, ability);
   const roll = `${signed(player.stats[ability])} → ${signed(raised.stats[ability])}`;
   switch (ability) {
     case 'strength':
-      return [`Attack and damage ${roll}`];
+      return [`${words.attackAndDamage} ${roll}`];
     case 'dexterity': {
       const after = playerCombatant({ ...state, player: raised }).armorClass;
-      return [`AC ${playerCombatant(state).armorClass} → ${after}`, `Theft and escape ${roll}`];
+      return [
+        `${labels.ac} ${playerCombatant(state).armorClass} → ${after}`,
+        `${words.theftAndEscape} ${roll}`,
+      ];
     }
     case 'charisma':
-      return [`Persuasion ${roll}`];
+      return [`${words.persuasion} ${roll}`];
     case 'constitution':
-      return [`Max health ${player.hp.max} → ${raised.hp.max}`];
+      return [`${words.maxHealth} ${player.hp.max} → ${raised.hp.max}`];
   }
 }
 
@@ -51,9 +50,9 @@ function changes(state: GameState, ability: Ability): string[] {
 export function abilityViews(state: GameState): readonly AbilityView[] {
   return ABILITIES.map((id) => ({
     id,
-    name: ABILITY_NAMES[id],
+    name: abilityName(id),
     value: signed(state.player.stats[id]),
-    affects: AFFECTS[id],
+    affects: texts().ui.character.affects[id],
     preview: isActionAllowed(state, { type: 'spend_ability_point', ability: id })
       ? changes(state, id)
       : null,

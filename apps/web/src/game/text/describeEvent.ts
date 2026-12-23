@@ -7,95 +7,61 @@ import {
   type GameEvent,
   type RejectionReason,
 } from '@tiny-realms/engine';
-import { capitalized, describeGroup, enemyInfo, fighterInfo } from '../combat/enemyInfo';
-import {
-  ABILITY_NAMES,
-  ITEM_NAMES,
-  OUTCOME_NAMES,
-  REST_PLACE_NAMES,
-  abilityPointsLabel,
-  checkName,
-  coinsLabel,
-  signed,
-} from './labels';
+import { texts } from '../../i18n/texts';
+import { countKinds, enemyInfo, fighterName } from '../combat/enemyInfo';
 import { questTexts } from '../quests/questTexts';
+import { abilityName, checkName, healthLabel, itemsLabel, restPlaceName, signed } from './labels';
 
 /**
- * Turns engine events into English sentences for the dialogue and the event log. Rolls show the
+ * Turns engine events into sentences for the dialogue and the event log. Rolls show the
  * whole sum (die, modifiers, total, target), so the math is never hidden (GDD 11.1). Pure:
  * the text only describes what the engine already decided.
  */
 
-const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
-  hero_fallen: 'You have fallen. Wake up first.',
-  hero_not_fallen: 'You are wide awake.',
-  in_combat: 'Not now: you are in a fight!',
-  not_in_combat: 'You are not fighting anyone.',
-  not_your_turn: 'Somebody else acts first.',
-  quest_locked: 'It is too early for that.',
-  quest_already_started: 'You already promised to help.',
-  quest_not_started: 'Nobody has asked for your help with that yet.',
-  quest_already_completed: 'That is already done.',
-  quest_not_finished: 'You are not done with that yet.',
-  approach_already_used: 'You have already found a way.',
-  approach_closed: 'You have tried that. There must be another way.',
-  already_taken: 'You have already taken that.',
-  chest_already_opened: 'The chest is already empty.',
-  inventory_full: 'That will not fit in your pack.',
-  enemy_defeated: 'There is nobody left to face there.',
-  enemy_lacks_item: 'What you want is not there any more.',
-  enemy_hostile: 'They will not listen to you.',
-  invalid_target: 'You cannot attack that.',
-  not_enough_coins: 'You do not have enough coins.',
-  missing_item: 'You do not have that item.',
-  item_not_usable: 'That cannot be used.',
-  full_health: 'You are at full health.',
-  companion_unavailable: 'There is nobody to ask.',
-  companion_already_following: 'Mira is with you already.',
-  companion_not_following: 'Mira is not with you.',
-  no_healing_attempts: 'Mira has no herbs left. She can heal you again after a rest.',
-  no_ability_points: 'You have no ability points to spend.',
-  ability_at_cap: 'That ability cannot go any higher.',
-};
-
 /** Why something cannot be done now. */
-export const rejectionText = (reason: RejectionReason): string => REJECTION_TEXT[reason];
+export const rejectionText = (reason: RejectionReason): string => texts().events.rejections[reason];
 
 /** "d20 14 +1 = 15" (modifiers left out when there are none). */
 function rollSum(roll: D20Result): string {
-  if (roll.modifiers.length === 0) return `d20 ${roll.natural}`;
-  return `d20 ${roll.natural} ${signed(roll.modifierTotal)} = ${roll.total}`;
+  const { d20 } = texts().labels.dice;
+  if (roll.modifiers.length === 0) return `${d20} ${roll.natural}`;
+  return `${d20} ${roll.natural} ${signed(roll.modifierTotal)} = ${roll.total}`;
 }
 
 /** "d6 4 +2 = 6", "2d6 3+5 = 8". */
 function damageSum(damage: DamageResult): string {
-  const dice = damage.rolls.length === 1 ? 'd6' : `${damage.rolls.length}d6`;
+  const { d6 } = texts().labels.dice;
+  const dice = damage.rolls.length === 1 ? d6 : `${damage.rolls.length}${d6}`;
   const faces = damage.rolls.join('+');
   const modifier = damage.modifier === 0 ? '' : ` ${signed(damage.modifier)}`;
   return `${dice} ${faces}${modifier} = ${damage.total}`;
 }
 
+/** The verdict ends the sentence: "hit.", but "critical hit!". */
+const ended = (verdict: string): string => (verdict.endsWith('!') ? verdict : `${verdict}.`);
+
+/** "d20 14 +2 = 16 against AC 12". */
+const rollAgainst = (roll: D20Result, target: 'ac' | 'dc'): string => {
+  const { labels } = texts();
+  return `${rollSum(roll)} ${labels.against} ${labels[target]} ${roll.target}`;
+};
+
+function describeAttacker({ attackerId, targetId }: AttackResult): string {
+  const { events, enemies } = texts();
+  if (attackerId === HERO_ID) return events.youAttack;
+  if (attackerId === COMPANION_ID) return events.miraAttacks;
+  const enemy = enemyInfo(attackerId);
+  return targetId === COMPANION_ID ? enemies.attacksMira(enemy) : enemies.attacks(enemy);
+}
+
 function describeAttack(attack: AttackResult): string {
-  const who =
-    attack.attackerId === HERO_ID
-      ? 'You attack'
-      : `${capitalized(fighterInfo(attack.attackerId).inText)} attacks`;
-  const whom = attack.targetId === COMPANION_ID ? ' Mira' : '';
-  const hit = attack.outcome === 'hit' || attack.outcome === 'critical_hit';
-  const verdict = {
-    critical_hit: 'critical hit!',
-    hit: 'hit',
-    miss: 'miss',
-    critical_miss: 'critical miss!',
-  }[attack.outcome];
-  const end = verdict.endsWith('!') ? '' : '.';
-  const parts = [
-    `${who}${whom}: ${rollSum(attack.roll)} against AC ${attack.roll.target} — ${verdict}${end}`,
-  ];
-  if (hit && attack.damage) {
-    const target = fighterInfo(attack.targetId).name;
+  const { events, labels } = texts();
+  const verdict = ended(events.attackOutcomes[attack.outcome]);
+  const parts = [`${describeAttacker(attack)}: ${rollAgainst(attack.roll, 'ac')} — ${verdict}`];
+  if (attack.damage) {
+    const { current, max } = attack.targetHp;
     parts.push(
-      `Damage: ${damageSum(attack.damage)}. ${target}: ${attack.targetHp.current}/${attack.targetHp.max} HP.`,
+      `${events.damage}: ${damageSum(attack.damage)}. ${fighterName(attack.targetId)}: ${current}/${max} ${labels.hp}.`,
     );
   }
   return parts.join(' ');
@@ -105,106 +71,94 @@ function describeQuestStatus(
   event: Extract<GameEvent, { type: 'quest_status_changed' }>,
 ): string | null {
   const { title, started, ready, completed } = questTexts(event.questId);
+  const { quest } = texts().events;
   switch (event.to) {
     case 'locked':
     case 'available':
       // The hero has to hear of it first.
       return null;
     case 'active':
-      return `Quest "${title}": ${started}`;
+      return quest(title, started);
     case 'ready_to_turn_in':
-      return `Quest "${title}": ${ready}`;
+      return quest(title, ready);
     case 'completed':
-      return `Quest "${title}": ${completed}`;
+      return quest(title, completed);
   }
 }
 
 /** One sentence per event, or null for events that need no text of their own. */
 export function describeEvent(event: GameEvent): string | null {
+  const { events, enemies, labels } = texts();
   switch (event.type) {
     case 'action_rejected':
-      return REJECTION_TEXT[event.reason];
+      return events.rejections[event.reason];
     case 'ability_check': {
       const { check } = event;
-      return `${checkName(event.purpose)} (${ABILITY_NAMES[check.ability]}): ${rollSum(check)} against DC ${check.target} — ${OUTCOME_NAMES[check.outcome]}`;
+      return `${checkName(event.purpose)} (${abilityName(check.ability)}): ${rollAgainst(check, 'dc')} — ${labels.outcomes[check.outcome]}`;
     }
     case 'attack':
       return describeAttack(event.attack);
     case 'combat_started':
-      return {
-        ambush: `${capitalized(describeGroup(event.enemies))} ${event.enemies.length === 1 ? 'attacks' : 'attack'} you!`,
-        player_attack: 'You draw your weapon. The fight begins!',
-        persuasion_backfired: 'The goblin flies into a rage and lunges at you. Fight!',
-        theft_noticed: 'The goblin catches you red-handed. Fight!',
-        lure_failed: 'The crabs lose interest in the bait and turn on you. Fight!',
-        shaft_noticed: 'The prop cracks too early, and the cyclops turns around. Fight!',
-        sneak_noticed: 'A twig snaps, and both mushrooms turn towards you. Fight!',
-      }[event.reason];
+      return event.reason === 'ambush'
+        ? enemies.ambush(countKinds(event.enemies))
+        : events.fightStarts[event.reason];
     case 'enemy_fallen':
-      return `${capitalized(enemyInfo(event.enemyId).inText)} falls, defeated.`;
+      return enemies.falls(enemyInfo(event.enemyId));
     case 'combat_ended':
       switch (event.outcome) {
         case 'victory':
           // With one enemy its fall has said it all.
-          return event.enemies.length === 1 ? null : 'The fight is won.';
+          return event.enemies.length === 1 ? null : events.fightWon;
         case 'defeat':
-          return 'You fall to the ground…';
+          return events.defeat;
         case 'fled':
-          return 'You manage to escape. Nobody follows you.';
+          return events.fled;
       }
       break;
-    case 'enemy_disposition_changed': {
-      const who = capitalized(enemyInfo(event.enemyId).inText);
-      return {
-        friendly: `${who} looks at you more kindly.`,
-        neutral: `${who} calms down.`,
-        hostile: `${who} is hostile now.`,
-      }[event.to];
-    }
+    case 'enemy_disposition_changed':
+      return enemies.becomes(enemyInfo(event.enemyId), event.to);
     case 'item_added':
-      return `You get: ${ITEM_NAMES[event.itemId]} ×${event.quantity}.`;
+      return events.itemAdded(itemsLabel(event.itemId, event.quantity));
     case 'item_removed':
-      return `You lose: ${ITEM_NAMES[event.itemId]} ×${event.quantity}.`;
+      return events.itemRemoved(itemsLabel(event.itemId, event.quantity));
     case 'coins_added':
-      return `You get ${coinsLabel(event.amount)}.`;
+      return events.coinsAdded(event.amount);
     case 'coins_removed':
-      return `You lose ${coinsLabel(event.amount)}.`;
+      return events.coinsRemoved(event.amount);
     case 'xp_gained':
-      return `You gain ${event.amount} XP.`;
+      return events.xpGained(event.amount);
     case 'level_up':
-      return `You reach level ${event.level}! You get ${abilityPointsLabel(event.points)}. Health: ${event.hp.current}/${event.hp.max}.`;
+      return `${events.levelUp(event.level, event.points)} ${healthLabel(event.hp)}.`;
     case 'ability_increased': {
-      const health =
-        event.ability === 'constitution' ? ` Health: ${event.hp.current}/${event.hp.max}.` : '';
-      return `${ABILITY_NAMES[event.ability]} rises to ${signed(event.value)}.${health}`;
+      const health = event.ability === 'constitution' ? ` ${healthLabel(event.hp)}.` : '';
+      return `${events.abilityRises(event.ability, signed(event.value))}${health}`;
     }
     case 'chest_opened':
-      return 'The lid creaks and gives way.';
+      return events.chestOpened;
     case 'healed':
-      return `You drink the potion: ${damageSum(event.roll)} HP. Health: ${event.hp.current}/${event.hp.max}.`;
+      return `${events.potion}: ${damageSum(event.roll)} ${labels.hp}. ${healthLabel(event.hp)}.`;
     case 'quest_status_changed':
       return describeQuestStatus(event);
     case 'quest_objective_progressed': {
       const { title, objectives } = questTexts(event.questId);
       const text = objectives[event.objectiveId]?.text ?? event.objectiveId;
-      return `Quest "${title}": ${text} (${event.current}/${event.required})`;
+      return events.quest(title, `${text} (${event.current}/${event.required})`);
     }
     case 'companion_joined':
-      return 'Mira joins you.';
+      return events.miraJoins;
     case 'companion_left':
-      return 'Mira goes back to the inn.';
+      return events.miraLeaves;
     case 'companion_guarding':
-      return `Mira steps in front of you: AC ${signed(event.armorClassBonus)} until the end of the round.`;
+      return events.miraGuards(signed(event.armorClassBonus));
     case 'companion_fallen':
-      return 'Mira falls, unconscious.';
+      return events.miraFalls;
     case 'companion_revived':
-      return `Mira is back on her feet: ${event.hp.current}/${event.hp.max} HP.`;
+      return `${events.miraRevived}: ${event.hp.current}/${event.hp.max} ${labels.hp}.`;
     case 'companion_healing': {
       const { check, roll, hp } = event;
-      const outcome = OUTCOME_NAMES[check.outcome];
-      const verdict = `Mira tends your wounds: ${rollSum(check)} against DC ${check.target} — ${outcome}${outcome.endsWith('!') ? '' : '.'}`;
+      const verdict = `${events.miraHeals}: ${rollAgainst(check, 'dc')} — ${ended(labels.outcomes[check.outcome])}`;
       return roll
-        ? `${verdict} Healing: ${damageSum(roll)} HP. Health: ${hp.current}/${hp.max}.`
+        ? `${verdict} ${events.healing}: ${damageSum(roll)} ${labels.hp}. ${healthLabel(hp)}.`
         : verdict;
     }
     case 'talked_to':
@@ -214,9 +168,9 @@ export function describeEvent(event: GameEvent): string | null {
     case 'player_defeated':
       return null;
     case 'rested':
-      return `You rest ${REST_PLACE_NAMES[event.place]}. Health: ${event.hp.current}/${event.hp.max}.`;
+      return `${events.rested(restPlaceName(event.place))} ${healthLabel(event.hp)}.`;
     case 'woke_up':
-      return `You wake up ${REST_PLACE_NAMES[event.place]}, sore but alive. Health: ${event.hp.current}/${event.hp.max}.`;
+      return `${events.wokeUp(restPlaceName(event.place))} ${healthLabel(event.hp)}.`;
   }
 }
 

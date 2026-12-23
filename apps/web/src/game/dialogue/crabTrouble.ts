@@ -1,4 +1,6 @@
 import { questState, type GameState } from '@tiny-realms/engine';
+import { textFor } from '../../i18n/script';
+import { texts } from '../../i18n/texts';
 import {
   close,
   isBridgeOpen,
@@ -14,111 +16,71 @@ const CRABS = { questId: 'crab_trouble' } as const;
 
 const fisherman = says('fisherman');
 
-/** What the fisherman says once the crabs are gone, by how that came about. */
-const READY_LINES: Readonly<Record<string, string>> = {
-  lure_crabs:
-    'I saw it from here! They trotted after that bait like two puppies, straight into the deep.',
-  fight_crabs: 'I heard the clatter all the way out here. Those two will not steal bait again.',
-};
-
 export function fishermanConversation(state: GameState): Conversation {
+  const { crabs: words, replies } = texts().conversations;
   const { status, approach } = questState(state, CRABS.questId);
   const accept = { type: 'accept_quest', ...CRABS } as const;
-  const news = isBridgeOpen(state)
-    ? [
-        fisherman(
-          'They mended the bridge, I hear. All that hammering upstream. The fish heard it too.',
-        ),
-      ]
-    : [];
+  const news = isBridgeOpen(state) ? fisherman(words.bridgeNews) : [];
   switch (status) {
     case 'locked':
     case 'available':
       if (approach !== null) {
         return {
           lines: [
-            fisherman('Shh. Listen. No snapping! The crabs at my crates are gone.'),
-            fisherman(READY_LINES[approach] ?? 'Somebody has chased them off.'),
-            fisherman('That was you? Then I owe you something.'),
+            ...fisherman(words.goneAlready),
+            ...fisherman(textFor(words.done, approach) ?? words.doneBySomebody),
+            ...fisherman(words.wasItYou),
             ...news,
           ],
-          choices: [...offer(state, 'It was me.', accept), close('Maybe later.')],
+          choices: [...offer(state, words.itWasMe, accept), close(replies.maybeLater)],
         };
       }
       return {
-        lines: [
-          fisherman('Shh. You will scare the fish. If there are any left to scare.'),
-          fisherman(
-            'It is the crabs. Two big ones, over at my crates on the shore. They eat my bait, and without bait there is no fish.',
-          ),
-          fisherman(
-            'A quick hand could lead them back into the lake with a bit of that bait. Or you give them a good whack.',
-          ),
-          ...news,
-        ],
-        choices: [...offer(state, 'I will get rid of the crabs.', accept), close('Maybe later.')],
+        lines: [...fisherman(words.offer), ...news],
+        choices: [...offer(state, words.accept, accept), close(replies.maybeLater)],
       };
     case 'active':
       return {
         lines: [
-          fisherman(
-            isClosed(state, CRABS.questId, 'lure_crabs')
-              ? 'So they liked your fingers better than the bait? It will have to be the whack, then.'
-              : 'They are still there. I can hear them chewing. Take some bait from the crates, or take a weapon.',
+          ...fisherman(
+            isClosed(state, CRABS.questId, 'lure_crabs') ? words.activeNoBait : words.active,
           ),
-          fisherman('My crates are on the shore, just right of the pier.'),
+          ...fisherman(words.where),
         ],
-        choices: [close('I am on it.')],
+        choices: [close(words.onIt)],
       };
     case 'ready_to_turn_in':
       return {
-        lines: [fisherman(READY_LINES[approach ?? ''] ?? 'The crabs are gone!')],
+        lines: fisherman(textFor(words.done, approach) ?? words.ready),
         choices: [
-          ...offer(state, 'Your bait is safe now.', { type: 'turn_in_quest', ...CRABS }),
-          close('Not just yet.'),
+          ...offer(state, words.turnIn, { type: 'turn_in_quest', ...CRABS }),
+          close(replies.notYet),
         ],
       };
     case 'completed':
       return {
-        lines: [
-          fisherman(
-            'Shh. Three bites since this morning. Three! I had forgotten what it feels like.',
-          ),
-          ...news,
-        ],
-        choices: [close('Farewell.')],
+        lines: [...fisherman(words.completed), ...news],
+        choices: [close(replies.farewell)],
       };
   }
 }
 
 /** The crabs while they are there, and the moment they leave. */
 export function crabsConversation(state: GameState): Conversation {
+  const { crabs: words, replies } = texts().conversations;
   if (questState(state, CRABS.questId).approach !== null) {
-    return {
-      lines: [
-        narrator(
-          'You toss the bait further and further out. The crabs scuttle after it, into the lake and out of sight.',
-        ),
-      ],
-      choices: [close('Wipe your hands.')],
-    };
+    return { lines: narrator(words.leave), choices: [close(words.wipeHands)] };
   }
   return {
-    lines: [
-      narrator(
-        isClosed(state, CRABS.questId, 'lure_crabs')
-          ? 'The crabs click their claws at you. They will not fall for the bait any more.'
-          : 'Two crabs, each as big as a shield, are plundering the crates of bait. They have not noticed you.',
-      ),
-    ],
+    lines: narrator(isClosed(state, CRABS.questId, 'lure_crabs') ? words.wary : words.plunder),
     choices: [
-      ...offer(state, 'Lure them into the lake with some bait.', {
+      ...offer(state, words.lure, {
         type: 'attempt_approach',
         approachId: 'lure_crabs',
         ...CRABS,
       }),
-      ...offer(state, 'Attack the crabs.', { type: 'start_combat', encounterId: 'pier_crabs' }),
-      close('Back away.'),
+      ...offer(state, words.attack, { type: 'start_combat', encounterId: 'pier_crabs' }),
+      close(replies.backAway),
     ],
   };
 }
