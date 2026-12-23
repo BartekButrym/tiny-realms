@@ -14,7 +14,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 12 Levels | done |
 | 13 Enemies and party-ready combat | done |
 | 14 New quests | done |
-| 15 Companion | in progress: slices 1 and 2 of 4 (join and follow, healing) done |
+| 15 Companion | in progress: slices 1 to 3 of 4 (join and follow, healing, combat) done |
 | 16 AI Game Master for the new world | not started |
 | 17 Polish | not started |
 

@@ -7,6 +7,7 @@ import {
   gainXp,
   questState,
   raiseAbility,
+  type CompanionState,
   type GameAction,
   type GameState,
 } from '@tiny-realms/engine';
@@ -542,5 +543,43 @@ describe('a version 5 save', () => {
     const { active } = savesV5;
     expect(fromSavedGame({ ...active, trackedQuest: 5 })).toBeNull();
     expect(fromSavedGame({ ...active, rules: { ...active.rules, taken: null } })).toBeNull();
+  });
+});
+
+describe('a fight with Mira in a save', () => {
+  const following = withMiraFollowing();
+  const fighting = (patch: Partial<CompanionState> = {}, turn = 'player'): GameState => {
+    const rules = { ...following, companion: { ...following.companion, ...patch } };
+    const combat = { ...fightWith(rules, 'lake_crabs'), turn };
+    expect(combat.party).toEqual(['player', 'mira']);
+    return { ...rules, combat };
+  };
+
+  it('goes on at the turn it was saved at', () => {
+    for (const turn of ['player', 'mira']) {
+      const state = fighting({ healingAttempts: 1 }, turn);
+      expect(fromSavedGame(save(state))?.rules).toEqual(state);
+    }
+  });
+
+  it('may have her unconscious, but then it is not her turn', () => {
+    const hp = { current: 0, max: 16 };
+    const state = fighting({ hp });
+    expect(fromSavedGame(save(state))?.rules).toEqual(state);
+    expect(fromSavedGame(save(fighting({ hp }, 'mira')))).toBeNull();
+    // Outside a fight she is always up.
+    expect(fromSavedGame(save({ ...state, combat: null }))).toBeNull();
+  });
+
+  it('may have begun without her, before she fought at all', () => {
+    const state = fighting();
+    const combat = state.combat && { ...state.combat, party: ['player'] };
+    expect(fromSavedGame(save({ ...state, combat }))?.rules.combat?.party).toEqual(['player']);
+  });
+
+  it('cannot have her while she waits at the inn', () => {
+    const state = fighting();
+    const companion = { ...state.companion, status: 'waiting' as const };
+    expect(fromSavedGame(save({ ...state, companion }))).toBeNull();
   });
 });

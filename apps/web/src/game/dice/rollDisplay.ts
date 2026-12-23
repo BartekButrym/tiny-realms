@@ -1,5 +1,6 @@
 import {
   COMPANION,
+  COMPANION_ID,
   HERO_ID,
   type AttackResult,
   type CheckOutcome,
@@ -7,7 +8,7 @@ import {
   type GameEvent,
   type Modifier,
 } from '@tiny-realms/engine';
-import { enemyInfo } from '../combat/enemyInfo';
+import { fighterInfo, isEnemyId } from '../combat/enemyInfo';
 import { ABILITY_NAMES, checkName } from '../text/labels';
 
 /**
@@ -85,20 +86,23 @@ function damageRoll(title: string, damage: DamageResult, verdict: string): RollD
 
 function attackRolls(attack: AttackResult): RollDisplay[] {
   const byPlayer = attack.attackerId === HERO_ID;
-  const attacker = byPlayer ? '' : enemyInfo(attack.attackerId).name;
+  const byEnemy = isEnemyId(attack.attackerId);
+  const attacker = fighterInfo(attack.attackerId).name;
+  // Only with Mira there is more than one the enemies can go for.
+  const onMira = attack.targetId === COMPANION_ID ? 'on Mira, ' : '';
   const { verdict, tone } = ATTACK_VERDICT[attack.outcome];
   const rolls: RollDisplay[] = [
     {
       title: byPlayer ? 'Your attack' : `${attacker}'s attack`,
-      stake: `against AC ${attack.roll.target}`,
+      stake: `${onMira}against AC ${attack.roll.target}`,
       die: 'd20',
       dice: [attack.roll.natural],
       modifiers: modifierRows(attack.roll.modifiers),
       total: attack.roll.total,
       target: { label: 'AC', value: attack.roll.target },
       verdict,
-      // An enemy hitting the hero is bad news, whatever the dice say about the enemy.
-      tone: byPlayer ? tone : invert(tone),
+      // An enemy who hits is bad news, whatever the dice say about the enemy.
+      tone: byEnemy ? invert(tone) : tone,
       strike: {
         attacker: attack.attackerId,
         target: attack.targetId,
@@ -107,7 +111,7 @@ function attackRolls(attack: AttackResult): RollDisplay[] {
     },
   ];
   if (attack.damage) {
-    const target = attack.targetId === HERO_ID ? 'You' : enemyInfo(attack.targetId).name;
+    const target = fighterInfo(attack.targetId).name;
     rolls.push(
       damageRoll(
         byPlayer ? 'Damage' : `${attacker}'s damage`,
@@ -178,7 +182,7 @@ export function isRollEvent(event: GameEvent): boolean {
 /** The rolls to show for a list of engine events, in the order they happened. */
 export function rollsFromEvents(events: readonly GameEvent[]): RollDisplay[] {
   const enemyAttacks = events.filter(
-    (event) => event.type === 'attack' && event.attack.attackerId !== HERO_ID,
+    (event) => event.type === 'attack' && isEnemyId(event.attack.attackerId),
   );
   return events.flatMap((event): RollDisplay[] => {
     switch (event.type) {

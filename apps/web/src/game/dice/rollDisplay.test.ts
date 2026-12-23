@@ -176,3 +176,47 @@ describe("Mira's healing", () => {
     expect(isRollEvent(healing(9, [4]))).toBe(true);
   });
 });
+
+const attackOf = (attackerId: string, targetId: string, hit: boolean): GameEvent => ({
+  type: 'attack',
+  attack: {
+    attackerId,
+    targetId,
+    roll: resolveD20(hit ? 15 : 3, [{ source: 'attack_bonus', value: 2 }], 11),
+    outcome: hit ? 'hit' : 'miss',
+    damage: hit ? { rolls: [4], modifier: 0, total: 4 } : null,
+    targetHp: { current: 3, max: 14 },
+  },
+});
+
+describe('the attacks of a fight with Mira', () => {
+  it('has hers as those of a friend', () => {
+    const [attack, damage] = rollsFromEvents([attackOf('mira', 'lake_crab_1', true)]);
+    expect(attack).toMatchObject({
+      title: "Mira's attack",
+      stake: 'against AC 11',
+      tone: 'success',
+      strike: { attacker: 'mira', target: 'lake_crab_1', hit: true },
+    });
+    expect(damage).toMatchObject({ title: "Mira's damage", verdict: 'Crab 1: 3/14 HP' });
+  });
+
+  it('says when an enemy goes for her', () => {
+    const [attack, damage] = rollsFromEvents([attackOf('lake_crab_1', 'mira', true)]);
+    expect(attack).toMatchObject({
+      title: "Crab 1's attack",
+      stake: 'on Mira, against AC 11',
+      tone: 'failure',
+    });
+    expect(damage?.verdict).toBe('Mira: 3/14 HP');
+  });
+
+  it('waits for the player after her roll, but not after those of many enemies', () => {
+    const rolls = rollsFromEvents([
+      attackOf('mira', 'lake_crab_1', false),
+      attackOf('lake_crab_1', 'mira', false),
+      attackOf('lake_crab_2', 'player', false),
+    ]);
+    expect(rolls.map(({ movesOn }) => movesOn ?? false)).toEqual([false, true, true]);
+  });
+});

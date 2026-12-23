@@ -7,11 +7,13 @@ import {
   enemyState,
   isPositionFree,
   type GameState,
+  type Vec2,
 } from '@tiny-realms/engine';
 import {
   FIGHT_DISTANCE,
   FIRST_STRIKE_MARGIN,
   QUEST_GROUPS,
+  companionStance,
   exitOf,
   ROAMING_GROUPS,
   fightStances,
@@ -213,5 +215,41 @@ describe('fightStances', () => {
     const stances = fightStances(state, 'fen_bats', hero, 0, () => true);
     expect(Object.keys(stances).sort()).toEqual(['fen_bat_1', 'fen_bat_3']);
     expect(fightStances(fresh, 'goblin', hero, 0, () => true)).toEqual({});
+  });
+});
+
+describe('companionStance', () => {
+  const hero = { x: 0, z: 0 };
+  const enemies = [
+    { x: 1.2, z: 0.8 },
+    { x: 1.4, z: -0.4 },
+  ];
+  const everywhere = () => true;
+  const apart = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
+
+  it('is beside the hero, never among the enemies or in front of the hero', () => {
+    for (const from of [
+      { x: -1, z: 0 },
+      { x: 0, z: 1.2 },
+      { x: 1.3, z: 0.2 },
+      { x: 0, z: -9 },
+    ]) {
+      const spot = companionStance(hero, enemies, from, everywhere);
+      expect(apart(spot, hero)).toBeGreaterThan(0.9);
+      expect(apart(spot, hero)).toBeLessThan(1.6);
+      for (const enemy of enemies) expect(apart(spot, enemy)).toBeGreaterThan(0.9);
+      expect(spot.x).toBeLessThan(0.5);
+    }
+  });
+
+  it('is on her own side of the hero', () => {
+    expect(companionStance(hero, enemies, { x: -0.2, z: 1.2 }, everywhere).z).toBeGreaterThan(0);
+    expect(companionStance(hero, enemies, { x: -0.2, z: -1.2 }, everywhere).z).toBeLessThan(0);
+  });
+
+  it('takes free ground only, or leaves her where she is', () => {
+    const from = { x: -1, z: 0.5 };
+    expect(companionStance(hero, enemies, from, (p) => p.z < 0).z).toBeLessThan(0);
+    expect(companionStance(hero, enemies, from, () => false)).toEqual(from);
   });
 });

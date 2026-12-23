@@ -1,6 +1,8 @@
 import {
+  COMPANION_ID,
   HERO_ID,
   enemyState,
+  isCompanionFollowing,
   standingEnemies,
   type CombatState,
   type EncounterId,
@@ -23,5 +25,6 @@ export function withEnemyHp(state: GameState, id: EnemyId, current: number): Gam
 /** A fight as it is right after its start, for the `combat` of a state. */
 export function fightWith(state: GameState, encounterId: EncounterId): CombatState {
   const enemies = standingEnemies(state, encounterId);
-  return { encounterId, round: 1, turn: HERO_ID, party: [HERO_ID], enemies };
+  const party = isCompanionFollowing(state) ? [HERO_ID, COMPANION_ID] : [HERO_ID];
+  return { encounterId, round: 1, turn: HERO_ID, party, enemies };
 }

@@ -198,3 +198,26 @@ describe("the sound of Mira's healing", () => {
     expect(eventSounds([healing(2)])).toEqual([]);
   });
 });
+
+describe('the blows of a fight with Mira', () => {
+  const blow = (attackerId: string, targetId: string) => {
+    const event: GameEvent = {
+      type: 'attack',
+      attack: {
+        attackerId,
+        targetId,
+        roll: resolveD20(15, [], 12),
+        outcome: 'hit',
+        damage: { rolls: [4], modifier: 0, total: 4 },
+        targetHp: { current: 3, max: 9 },
+      },
+    };
+    const [roll] = rollsFromEvents([event]);
+    return roll ? rollRevealSounds(roll) : [];
+  };
+
+  it('have the voices of the enemies only', () => {
+    expect(blow('mira', 'goblin')).toEqual(['diceLand', 'hit', 'goblinHurt']);
+    expect(blow('goblin', 'mira')).toEqual(['diceLand', 'goblinAttack', 'hit']);
+  });
+});

@@ -1,4 +1,5 @@
 import {
+  COMPANION_ID,
   HERO_ID,
   type AttackResult,
   type D20Result,
@@ -6,7 +7,7 @@ import {
   type GameEvent,
   type RejectionReason,
 } from '@tiny-realms/engine';
-import { capitalized, describeGroup, enemyInfo } from '../combat/enemyInfo';
+import { capitalized, describeGroup, enemyInfo, fighterInfo } from '../combat/enemyInfo';
 import {
   ABILITY_NAMES,
   ITEM_NAMES,
@@ -30,6 +31,7 @@ const REJECTION_TEXT: Readonly<Record<RejectionReason, string>> = {
   hero_not_fallen: 'You are wide awake.',
   in_combat: 'Not now: you are in a fight!',
   not_in_combat: 'You are not fighting anyone.',
+  not_your_turn: 'Somebody else acts first.',
   quest_locked: 'It is too early for that.',
   quest_already_started: 'You already promised to help.',
   quest_not_started: 'Nobody has asked for your help with that yet.',
@@ -77,7 +79,8 @@ function describeAttack(attack: AttackResult): string {
   const who =
     attack.attackerId === HERO_ID
       ? 'You attack'
-      : `${capitalized(enemyInfo(attack.attackerId).inText)} attacks`;
+      : `${capitalized(fighterInfo(attack.attackerId).inText)} attacks`;
+  const whom = attack.targetId === COMPANION_ID ? ' Mira' : '';
   const hit = attack.outcome === 'hit' || attack.outcome === 'critical_hit';
   const verdict = {
     critical_hit: 'critical hit!',
@@ -87,10 +90,10 @@ function describeAttack(attack: AttackResult): string {
   }[attack.outcome];
   const end = verdict.endsWith('!') ? '' : '.';
   const parts = [
-    `${who}: ${rollSum(attack.roll)} against AC ${attack.roll.target} — ${verdict}${end}`,
+    `${who}${whom}: ${rollSum(attack.roll)} against AC ${attack.roll.target} — ${verdict}${end}`,
   ];
   if (hit && attack.damage) {
-    const target = attack.targetId === HERO_ID ? 'You' : enemyInfo(attack.targetId).name;
+    const target = fighterInfo(attack.targetId).name;
     parts.push(
       `Damage: ${damageSum(attack.damage)}. ${target}: ${attack.targetHp.current}/${attack.targetHp.max} HP.`,
     );
@@ -190,6 +193,12 @@ export function describeEvent(event: GameEvent): string | null {
       return 'Mira joins you.';
     case 'companion_left':
       return 'Mira goes back to the inn.';
+    case 'companion_guarding':
+      return `Mira steps in front of you: AC ${signed(event.armorClassBonus)} until the end of the round.`;
+    case 'companion_fallen':
+      return 'Mira falls, unconscious.';
+    case 'companion_revived':
+      return `Mira is back on her feet: ${event.hp.current}/${event.hp.max} HP.`;
     case 'companion_healing': {
       const { check, roll, hp } = event;
       const outcome = OUTCOME_NAMES[check.outcome];

@@ -27,6 +27,7 @@ export * from './stats/stats';
 export * from './checks/checks';
 export * from './hp/hp';
 export * from './progression/progression';
+export * from './combat/damage';
 export * from './combat/combat';
 export * from './companion/types';
 export * from './companion/companion';

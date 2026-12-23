@@ -1,17 +1,22 @@
 import { rollAbilityCheck } from '../checks/checks';
 import {
+  COMPANION_ID,
   COMPANION_QUEST,
   companionAtLevel,
+  companionCombatant,
+  isCompanionFollowing,
   restedCompanion,
+  revivedCompanion,
   rollHealing,
 } from '../companion/companion';
 import type { CompanionStatus } from '../companion/types';
 import {
   resolveCombatTurn,
-  resolveDamage,
+  type CombatCommand,
   type CombatOutcome,
   type Combatant,
 } from '../combat/combat';
+import { resolveDamage } from '../combat/damage';
 import { rollDice } from '../dice/dice';
 import { enemyCombatant, enemyState, isEnemyStanding, standingEnemies } from '../enemy/enemies';
 import type { EncounterId, EnemyDisposition, EnemyId, EnemyState } from '../enemy/types';
@@ -151,7 +156,8 @@ function takeFromEnemy(step: Step, enemyId: EnemyId, itemId: ItemId): void {
 function startCombat(step: Step, encounterId: EncounterId, reason: CombatStartReason): void {
   const enemies = standingEnemies(step.state, encounterId);
   for (const id of enemies) setDisposition(step, id, 'hostile');
-  const combat = { encounterId, round: 1, turn: HERO_ID, party: [HERO_ID], enemies };
+  const party = isCompanionFollowing(step.state) ? [HERO_ID, COMPANION_ID] : [HERO_ID];
+  const combat = { encounterId, round: 1, turn: HERO_ID, party, enemies };
   step.state = { ...step.state, combat };
   step.events.push({ type: 'combat_started', reason, enemies });
 }
@@ -282,6 +288,14 @@ function recordCombatApproach(step: Step, encounterId: EncounterId, quests: Ques
   }
 }
 
+/** Once the fight is over, or after a lost one when the hero wakes up. */
+function reviveCompanion(step: Step): void {
+  const companion = revivedCompanion(step.state.companion);
+  if (companion === step.state.companion) return;
+  step.state = { ...step.state, companion };
+  step.events.push({ type: 'companion_revived', hp: companion.hp });
+}
+
 /**
  * The fight is over. Whoever is beaten by then is beaten for good, also after an escape: only now
  * they give their XP and what they held. A lost fight undoes all of that, so nothing is given for
@@ -303,6 +317,7 @@ function endCombat(
   const defeated = enemies.filter((id) => !isEnemyStanding(step.state, id));
   step.state = { ...step.state, combat: null };
   step.events.push({ type: 'combat_ended', outcome, enemies, defeated });
+  reviveCompanion(step);
   for (const id of defeated) {
     for (const itemId of enemyState(step.state, id).items) takeFromEnemy(step, id, itemId);
   }
@@ -312,19 +327,50 @@ function endCombat(
 }
 
 function partyCombatant(state: GameState, id: string): Combatant {
-  if (id !== HERO_ID) throw new Error(`"${id}" is not in the party`);
-  return playerCombatant(state);
+  if (id === HERO_ID) return playerCombatant(state);
+  if (id === COMPANION_ID) return companionCombatant(state.companion);
+  throw new Error(`"${id}" is not in the party`);
 }
 
 /** Writes the HP back to their only home. */
 function setHitPoints(step: Step, id: string, hp: HitPoints): void {
   if (id === HERO_ID) step.state = { ...step.state, player: { ...step.state.player, hp } };
-  else changeEnemy(step, id, { hp });
+  else if (id === COMPANION_ID) {
+    step.state = { ...step.state, companion: { ...step.state.companion, hp } };
+  } else changeEnemy(step, id, { hp });
+}
+
+/** One of her attempts is used up, whatever the roll; the hero's `hp` is written back by the caller. */
+function recordHealing(
+  step: Step,
+  healing: Omit<Extract<GameEvent, { type: 'companion_healing' }>, 'type' | 'attemptsLeft'>,
+): void {
+  const { check, roll, hp } = healing;
+  const { companion } = step.state;
+  const attemptsLeft = companion.healingAttempts - 1;
+  step.state = { ...step.state, companion: { ...companion, healingAttempts: attemptsLeft } };
+  step.events.push({ type: 'companion_healing', check, roll, hp, attemptsLeft });
+}
+
+type CombatAction = Extract<
+  GameAction,
+  { type: 'attack' | 'flee' | 'companion_guard' | 'companion_heal' }
+>;
+
+function combatCommand(action: CombatAction): CombatCommand {
+  switch (action.type) {
+    case 'companion_guard':
+      return { type: 'guard' };
+    case 'companion_heal':
+      return { type: 'heal' };
+    default:
+      return action;
+  }
 }
 
 function combatTurn(
   state: GameState,
-  action: Extract<GameAction, { type: 'attack' | 'flee' }>,
+  action: CombatAction,
   rng: Rng,
   quests: QuestCatalog,
 ): ActionResult {
@@ -338,7 +384,7 @@ function combatTurn(
       turn: combat.turn,
     },
     state.player.stats,
-    action,
+    combatCommand(action),
     rng,
   );
   const round = combat.round + (roundOver && outcome === 'ongoing' ? 1 : 0);
@@ -352,10 +398,21 @@ function combatTurn(
       step.events.push({ type: 'ability_check', purpose: 'flee', check: done.check });
       continue;
     }
+    if (done.type === 'guard') {
+      step.events.push({ type: 'companion_guarding', armorClassBonus: done.armorClassBonus });
+      continue;
+    }
+    if (done.type === 'healing') {
+      recordHealing(step, done);
+      continue;
+    }
     const { attack } = done;
     step.events.push({ type: 'attack', attack });
     if (isDefeated(attack.targetHp) && combat.enemies.includes(attack.targetId)) {
       step.events.push({ type: 'enemy_fallen', enemyId: attack.targetId });
+    }
+    if (isDefeated(attack.targetHp) && attack.targetId === COMPANION_ID) {
+      step.events.push({ type: 'companion_fallen' });
     }
   }
   if (outcome !== 'ongoing') endCombat(step, outcome, combat, quests);
@@ -366,19 +423,13 @@ function withCompanionStatus(state: GameState, status: CompanionStatus): GameSta
   return { ...state, companion: { ...state.companion, status } };
 }
 
-/** One of her attempts is used up, whatever the roll. */
+/** Outside a fight; in one it is a turn (`combatTurn`). */
 function companionHeal(state: GameState, rng: Rng): ActionResult {
   const { check, roll } = rollHealing(rng);
   const hp = roll ? heal(state.player.hp, roll.total) : state.player.hp;
-  const attemptsLeft = state.companion.healingAttempts - 1;
-  return {
-    state: {
-      ...state,
-      player: { ...state.player, hp },
-      companion: { ...state.companion, healingAttempts: attemptsLeft },
-    },
-    events: [{ type: 'companion_healing', check, roll, hp, attemptsLeft }],
-  };
+  const step: Step = { state: { ...state, player: { ...state.player, hp } }, events: [] };
+  recordHealing(step, { check, roll, hp });
+  return step;
 }
 
 function rest(state: GameState, place: RestPlace): ActionResult {
@@ -414,6 +465,7 @@ function wakeUp(state: GameState): ActionResult {
   }
   takeCoins(step, Math.floor((state.player.coins * DEFEAT_COINS_PERCENT) / 100));
   step.events.push({ type: 'woke_up', place: state.restPlace, hp });
+  reviveCompanion(step);
   return step;
 }
 
@@ -497,11 +549,14 @@ function perform(
     case 'dismiss_companion':
       return { state: withCompanionStatus(state, 'waiting'), events: [{ type: 'companion_left' }] };
     case 'companion_heal':
-      return companionHeal(state, rng);
+      return state.combat === null
+        ? companionHeal(state, rng)
+        : combatTurn(state, action, rng, quests);
     case 'start_combat':
       return startCombatAction(state, action);
     case 'attack':
     case 'flee':
+    case 'companion_guard':
       return combatTurn(state, action, rng, quests);
     case 'rest':
       return rest(state, action.place);

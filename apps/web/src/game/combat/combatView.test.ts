@@ -6,6 +6,7 @@ import {
   type CombatState,
   type GameState,
 } from '@tiny-realms/engine';
+import { withMiraFollowing } from '../../test/companion';
 import { withEnemyHp } from '../../test/enemies';
 import { combatChoices, combatantCards, fightTitle, turnOrder } from './combatView';
 
@@ -99,5 +100,70 @@ describe('the sides of a fight', () => {
     expect(fightTitle(combatOf(goblin))).toBe('Fight with the goblin');
     expect(fightTitle(combatOf(crabs))).toBe('Fight with 2 crabs');
     expect(fightTitle(combatOf(fight('ridge_bats')))).toBe('Fight with a skull and 2 bats');
+  });
+});
+
+describe('a fight with Mira', () => {
+  /** Her turn: the hero, with this many of 22 HP, has just had theirs. */
+  const mirasTurn = (hp = 22, healingAttempts = 3): GameState => {
+    const rules = withMiraFollowing(undefined, { healingAttempts });
+    const state = fight('lake_crabs', {
+      ...rules,
+      player: { ...rules.player, hp: { current: hp, max: 22 } },
+    });
+    return { ...state, combat: { ...combatOf(state), turn: 'mira' } };
+  };
+  const options = (state: GameState) =>
+    combatChoices(state, null).map(({ key, label, available }) => [key, label, available]);
+
+  it('has her card and her place in the order', () => {
+    const state = mirasTurn();
+    expect(combatantCards(state, combatOf(state)).party).toEqual([
+      { id: 'player', name: 'You', hp: { current: 22, max: 22 }, armorClass: 12 },
+      { id: 'mira', name: 'Mira', hp: { current: 16, max: 16 }, armorClass: 11 },
+    ]);
+    expect(turnOrder(state, combatOf(state)).map(({ name, state: s }) => [name, s])).toEqual([
+      ['You', 'waits'],
+      ['Mira', 'now'],
+      ['Crab 1', 'waits'],
+      ['Crab 2', 'waits'],
+    ]);
+  });
+
+  it('offers her attack, Guard and Heal with their dice, but no escape', () => {
+    expect(options(mirasTurn(10))).toEqual([
+      ['1', 'Attack crab 1', true],
+      ['2', 'Attack crab 2', true],
+      ['G', 'Guard', true],
+      ['H', 'Heal', true],
+    ]);
+    expect(combatChoices(mirasTurn(10), null).map(({ detail }) => detail)).toEqual([
+      'd20 +2 · damage d6',
+      'd20 +2 · damage d6',
+      'your AC +2 until the end of the round',
+      'd20 +3, DC 11 · heals d6 +3 · 3 of 3 left',
+    ]);
+    expect(effects(mirasTurn(10), null)).toEqual([
+      'attack',
+      'attack',
+      'companion_guard',
+      'companion_heal',
+    ]);
+  });
+
+  it('says why she cannot heal now', () => {
+    const heal = (state: GameState) => combatChoices(state, null).at(-1);
+    expect(heal(mirasTurn(22))).toMatchObject({
+      available: false,
+      detail: 'You are at full health.',
+    });
+    expect(heal(mirasTurn(10, 0))?.available).toBe(false);
+    expect(heal(mirasTurn(10, 0))?.detail).toMatch(/rest/);
+  });
+
+  it("offers the hero's own actions on the hero's turn", () => {
+    const state = mirasTurn(10);
+    const heros = { ...state, combat: { ...combatOf(state), turn: 'player' } };
+    expect(options(heros).map(([key]) => key)).toEqual(['1', '2', 'F']);
   });
 });

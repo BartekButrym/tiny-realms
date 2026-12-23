@@ -24,6 +24,7 @@ export const TITLE_TEXT = {
     ['C', 'open the character panel'],
     ['T', 'talk to a companion'],
     ['H', 'ask a companion to heal you'],
+    ['G', 'have a companion guard you in a fight'],
     ['1–4', 'choose a reply or an enemy'],
     ['F', 'flee from a fight'],
     ['Esc', 'close the conversation or a panel'],

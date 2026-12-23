@@ -1,8 +1,9 @@
 import { resolveD20, type D20Result } from '../checks/checks';
-import { resolveDamage, type DamageResult } from '../combat/combat';
+import type { Combatant } from '../combat/combat';
+import { resolveDamage, type DamageResult } from '../combat/damage';
 import { rollD20, rollDice } from '../dice/dice';
 import { COMPANION } from '../game/config';
-import { createHitPoints, raiseMaxHitPoints } from '../hp/hp';
+import { createHitPoints, isDefeated, raiseMaxHitPoints } from '../hp/hp';
 import type { Rng } from '../rng/rng';
 import type { CompanionState } from './types';
 
@@ -35,6 +36,27 @@ export function restedCompanion(companion: CompanionState): CompanionState {
     ...companion,
     hp: createHitPoints(companion.hp.max),
     healingAttempts: COMPANION.healingAttempts,
+  };
+}
+
+/** How she fights; fixed numbers, not the hero's formulas. */
+export function companionCombatant({ hp }: CompanionState): Combatant {
+  return {
+    id: COMPANION_ID,
+    hp,
+    armorClass: COMPANION.armorClass,
+    attackModifiers: [{ source: 'attack_bonus', value: COMPANION.attackBonus }],
+    damageModifier: COMPANION.damageModifier,
+  };
+}
+
+/** Whoever fell in a fight is up again after it, with a quarter of her HP, rounded up. */
+export function revivedCompanion(companion: CompanionState): CompanionState {
+  const { hp } = companion;
+  if (!isDefeated(hp)) return companion;
+  return {
+    ...companion,
+    hp: { ...hp, current: Math.ceil(hp.max / COMPANION.revivedHitPointsDivisor) },
   };
 }
 

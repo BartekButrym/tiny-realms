@@ -1,5 +1,5 @@
 import { HERO_ID, type GameEvent, type ItemId } from '@tiny-realms/engine';
-import { enemyInfo } from '../game/combat/enemyInfo';
+import { enemyInfo, isEnemyId } from '../game/combat/enemyInfo';
 import type { RollDisplay } from '../game/dice/rollDisplay';
 import { ENEMY_VOICES, type SoundId } from './sounds';
 
@@ -85,9 +85,11 @@ export function rollRevealSounds(roll: RollDisplay): SoundId[] {
   if (roll.strike) {
     const { attacker, target, hit } = roll.strike;
     const voice = (id: string) => ENEMY_VOICES[enemyInfo(id).kind];
-    sounds.push(attacker === HERO_ID ? 'swordSwing' : voice(attacker).attack);
+    // Mira strikes with her bare hands: only the hit or the miss is heard.
+    if (attacker === HERO_ID) sounds.push('swordSwing');
+    else if (isEnemyId(attacker)) sounds.push(voice(attacker).attack);
     sounds.push(hit ? 'hit' : 'miss');
-    if (hit && target !== HERO_ID) sounds.push(voice(target).hurt);
+    if (hit && isEnemyId(target)) sounds.push(voice(target).hurt);
     return sounds;
   }
   if (roll.target) {

@@ -49,6 +49,11 @@ describe('interactionCommandFromKey', () => {
     expect(interactionCommandFromKey('KeyT', true)).toBeNull();
   });
 
+  it('maps G to standing guard, only while something is open', () => {
+    expect(interactionCommandFromKey('KeyG', true)).toBe('guard');
+    expect(interactionCommandFromKey('KeyG', false)).toBeNull();
+  });
+
   it('maps H to healing', () => {
     expect(interactionCommandFromKey('KeyH', false)).toBe('heal');
   });

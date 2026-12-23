@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyAction, createScriptedRng, rngForRolls } from '@tiny-realms/engine';
 import { useGameStore } from '../store/gameStore';
+import { withMiraFollowing } from '../test/companion';
 import { CombatPanel } from './CombatPanel';
 import { DialogueBox } from './DialogueBox';
 
@@ -129,5 +130,54 @@ describe('CombatPanel', () => {
     expect(
       screen.queryByRole('button', { name: 'Close the conversation' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Mira's turn on the combat panel", () => {
+  beforeEach(() => {
+    useGameStore.setState(initialState, true);
+    const rules = withMiraFollowing();
+    const player = { ...rules.player, hp: { current: 10, max: 22 } };
+    useGameStore.setState({ rules: { ...rules, player } });
+    render(<CombatPanel />);
+    startFight('lake_crabs');
+  });
+  const scripted = (...rolls: readonly (readonly [number, number])[]) =>
+    act(() =>
+      useGameStore.setState({
+        rng: rngForRolls(rolls.map(([sides, value]) => ({ sides, value }))),
+      }),
+    );
+  const click = (name: RegExp) => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    act(() => useGameStore.getState().skipRolls());
+  };
+
+  it('has her card, and says whose turn it is', () => {
+    const panel = screen.getByRole('dialog');
+    expect(screen.getByRole('meter', { name: 'Hit points: Mira' })).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Round 1 · Your turn');
+    expect(screen.queryByRole('button', { name: /Guard/ })).not.toBeInTheDocument();
+    scripted([20, 2]);
+    click(/Attack crab 1/);
+    expect(panel).toBeTruthy();
+    expect(screen.getByRole('dialog')).toHaveTextContent("Round 1 · Mira's turn");
+    expect(screen.queryByRole('button', { name: /Flee/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Guard/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Heal/ })).toBeEnabled();
+  });
+
+  it('heals from the panel, and cannot at full health', () => {
+    scripted([20, 2]);
+    click(/Attack crab 1/);
+    scripted([20, 20], [6, 6], [6, 6], [2, 2], [20, 2], [2, 2], [20, 2]);
+    click(/Heal/);
+    expect(screen.getByRole('meter', { name: 'Hit points: You' })).toHaveAttribute(
+      'aria-valuenow',
+      '22',
+    );
+    scripted([20, 2]);
+    click(/Attack crab 1/);
+    expect(screen.getByRole('button', { name: /Heal/ })).toBeDisabled();
   });
 });

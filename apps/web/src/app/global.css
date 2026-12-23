@@ -769,6 +769,11 @@ kbd {
   opacity: 0.55;
 }
 
+/* Whose turn it is, on the hero's side. */
+.combatant--acts {
+  border-color: #ffd68a;
+}
+
 .combatant__header {
   display: flex;
   justify-content: space-between;
@@ -852,6 +857,11 @@ kbd {
   padding: 6px 10px;
   font-size: 15px;
   text-align: left;
+}
+
+.combat__choice:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .combat__choice-label {

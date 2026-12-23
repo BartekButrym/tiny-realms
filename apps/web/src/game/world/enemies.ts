@@ -1,5 +1,6 @@
 import {
   ENEMY_PROFILES,
+  FOLLOW,
   enemyState,
   hasEnemyLeft,
   isEnemyStanding,
@@ -310,4 +311,35 @@ export function fightStances(
     stances[id] = spot;
   });
   return stances;
+}
+
+/**
+ * Where Mira stands in a fight: at the side of the hero or behind them, never between them and the
+ * enemies. The nearest such spot to where she is; without free ground there she stays put.
+ */
+export function companionStance(
+  hero: Vec2,
+  enemies: readonly Vec2[],
+  from: Vec2,
+  isFree: (p: Vec2) => boolean,
+): Vec2 {
+  const ahead = Math.atan2(
+    enemies.reduce((sum, p) => sum + p.z - hero.z, 0),
+    enemies.reduce((sum, p) => sum + p.x - hero.x, 0),
+  );
+  const away = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
+  // From one side of the hero, around their back, to the other.
+  const spots = Array.from({ length: 13 }, (_, step): Vec2 => {
+    const angle = ahead + Math.PI / 2 + (step / 12) * Math.PI;
+    return {
+      x: hero.x + Math.cos(angle) * FOLLOW.distance,
+      z: hero.z + Math.sin(angle) * FOLLOW.distance,
+    };
+  }).filter((p) => isFree(p) && enemies.every((enemy) => away(p, enemy) > 2 * ROOM));
+  return (
+    spots.reduce<Vec2 | null>(
+      (best, p) => (best === null || away(p, from) < away(best, from) ? p : best),
+      null,
+    ) ?? from
+  );
 }

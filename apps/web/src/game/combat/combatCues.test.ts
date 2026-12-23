@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@tiny-realms/engine';
+import { withMiraFollowing } from '../../test/companion';
 import { withEnemyHp } from '../../test/enemies';
 import type { RollDisplay } from '../dice/rollDisplay';
 import { combatPose, strikeCue } from './combatCues';
@@ -63,5 +64,17 @@ describe('combatPose', () => {
     expect(combatPose(goblinDead, 'victory', true, 'player')).toBeNull();
     expect(combatPose(goblinDead, 'victory', false, 'player')).toBe('victory');
     expect(combatPose(goblinDead, null, false, 'player')).toBeNull();
+  });
+});
+
+describe('the pose of Mira', () => {
+  const unhurt = withMiraFollowing();
+  const fallen = withMiraFollowing(undefined, { hp: { current: 0, max: 16 } });
+
+  it('is down while she is unconscious, and a cheer after a won fight', () => {
+    expect(combatPose(fallen, null, false, 'mira')).toBe('down');
+    expect(combatPose(unhurt, null, false, 'mira')).toBeNull();
+    expect(combatPose(unhurt, 'victory', true, 'mira')).toBeNull();
+    expect(combatPose(unhurt, 'victory', false, 'mira')).toBe('victory');
   });
 });

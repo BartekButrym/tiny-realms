@@ -4,10 +4,13 @@ import {
   type AbilityCheckResult,
   type D20Result,
 } from '../checks/checks';
+import { rollHealing, type HealingResult } from '../companion/companion';
 import { rollD20, rollDice, rollDie } from '../dice/dice';
-import { applyDamage, isDefeated, type HitPoints } from '../hp/hp';
+import { COMPANION } from '../game/config';
+import { applyDamage, heal, isDefeated, type HitPoints } from '../hp/hp';
 import type { Rng } from '../rng/rng';
 import { abilityModifier, type Modifier, type Stats } from '../stats/stats';
+import { resolveDamage, type DamageResult } from './damage';
 
 /** Everything combat needs to know about one side of a fight. */
 export type Combatant = {
@@ -23,14 +26,6 @@ export type Combatant = {
 /** Attack roll outcome: critical hits double the damage dice, critical misses always miss. */
 export type AttackOutcome = 'critical_hit' | 'hit' | 'miss' | 'critical_miss';
 
-export type DamageResult = {
-  /** Every d6 rolled: one, or two on a critical hit. */
-  readonly rolls: readonly number[];
-  readonly modifier: number;
-  /** Sum of the dice plus the modifier, at least 1. */
-  readonly total: number;
-};
-
 export type AttackResult = {
   readonly attackerId: string;
   readonly targetId: string;
@@ -45,17 +40,6 @@ export type AttackResult = {
 export function damageDiceCount(outcome: AttackOutcome): number {
   if (outcome === 'critical_hit') return 2;
   return outcome === 'hit' ? 1 : 0;
-}
-
-/** Pure damage resolution: dice plus modifier, never less than 1 on a hit. */
-export function resolveDamage(rolls: readonly number[], modifier: number): DamageResult {
-  for (const roll of rolls) {
-    if (!Number.isInteger(roll) || roll < 1 || roll > 6) {
-      throw new RangeError(`A d6 roll must be 1–6, got ${roll}`);
-    }
-  }
-  const dice = rolls.reduce((sum, roll) => sum + roll, 0);
-  return { rolls: [...rolls], modifier, total: Math.max(1, dice + modifier) };
 }
 
 function attackOutcome(roll: D20Result): AttackOutcome {
@@ -108,9 +92,15 @@ export function performAttack(attacker: Combatant, target: Combatant, rng: Rng):
 /** DC of the Dexterity check to run away from a fight. */
 export const FLEE_DIFFICULTY_CLASS = 10;
 
-/** What the member of the party whose turn it is does. Only the hero can call a retreat. */
+/**
+ * What the member of the party whose turn it is does. Only the hero can call a retreat, and only
+ * the companion can guard or heal the hero.
+ */
 export type CombatCommand =
-  { readonly type: 'attack'; readonly targetId: string } | { readonly type: 'flee' };
+  | { readonly type: 'attack'; readonly targetId: string }
+  | { readonly type: 'flee' }
+  | { readonly type: 'guard' }
+  | { readonly type: 'heal' };
 
 /** `ongoing`: somebody of the party acts next; the other values end the fight. */
 export type CombatOutcome = 'ongoing' | 'victory' | 'defeat' | 'fled';
@@ -118,7 +108,10 @@ export type CombatOutcome = 'ongoing' | 'victory' | 'defeat' | 'fled';
 /** One step of a fight, in the order it happened. */
 export type CombatStep =
   | { readonly type: 'attack'; readonly attack: AttackResult }
-  | { readonly type: 'flee'; readonly check: AbilityCheckResult };
+  | { readonly type: 'flee'; readonly check: AbilityCheckResult }
+  | { readonly type: 'guard'; readonly armorClassBonus: number }
+  /** `hp` is the hero's afterwards. */
+  | ({ readonly type: 'healing'; readonly hp: HitPoints } & HealingResult);
 
 /**
  * Both sides of a fight, each in the order they act (docs/EXPANSION.md, section 11). The hero is the
@@ -158,7 +151,10 @@ function pickTarget(party: readonly Combatant[], rng: Rng): Combatant {
 /**
  * One turn of a member of the party (GDD 4.3):
  * - `attack`: d20 + attack modifiers vs the target's AC, then d6 + damage modifier on a hit;
- * - `flee`: the hero's Dexterity check vs DC 10; success ends the fight.
+ * - `flee`: the hero's Dexterity check vs DC 10; success ends the fight;
+ * - `guard`: the hero is harder to hit until the end of the round, which is the attacks of the
+ *   enemies right after it, so there is nothing to remember for later;
+ * - `heal`: the companion's attempt to heal the hero (`rollHealing`).
  * After the last of the party every standing enemy attacks, and a new round begins. The fight ends
  * in victory (all enemies at 0 HP), defeat (the hero at 0 HP) or a successful escape.
  */
@@ -174,10 +170,15 @@ export function resolveCombatTurn(
   if (!hero || !actor || !isStanding(hero) || !isStanding(actor)) {
     throw new Error(`It cannot be the turn of "${fight.turn}"`);
   }
+  const isHeroCommand = command.type === 'flee';
+  if (command.type !== 'attack' && isHeroCommand !== (actor.id === hero.id)) {
+    throw new Error(`"${actor.id}" cannot ${command.type}`);
+  }
   if (!fight.enemies.some(isStanding)) throw new Error('A fight needs an enemy that is standing');
 
   const steps: CombatStep[] = [];
   let { party, enemies } = fight;
+  let guardBonus = 0;
   const after = (outcome: CombatOutcome, turn: string, roundOver: boolean): CombatTurnResult => ({
     fight: { party, enemies, turn },
     roundOver,
@@ -192,6 +193,14 @@ export function resolveCombatTurn(
     steps.push({ type: 'attack', attack });
     enemies = hurt(enemies, attack);
     if (!enemies.some(isStanding)) return after('victory', actor.id, false);
+  } else if (command.type === 'guard') {
+    guardBonus = COMPANION.guardBonus;
+    steps.push({ type: 'guard', armorClassBonus: guardBonus });
+  } else if (command.type === 'heal') {
+    const { check, roll } = rollHealing(rng);
+    const hp = roll ? heal(hero.hp, roll.total) : hero.hp;
+    steps.push({ type: 'healing', check, roll, hp });
+    party = party.map((one) => (one.id === hero.id ? { ...one, hp } : one));
   } else {
     const check = resolveAbilityCheck(rollD20(rng), heroStats, 'dexterity', FLEE_DIFFICULTY_CLASS);
     steps.push({ type: 'flee', check });
@@ -202,7 +211,9 @@ export function resolveCombatTurn(
   if (next) return after('ongoing', next.id, false);
 
   for (const enemy of enemies.filter(isStanding)) {
-    const attack = performAttack(enemy, pickTarget(party, rng), rng);
+    const target = pickTarget(party, rng);
+    const armorClass = target.armorClass + (target.id === hero.id ? guardBonus : 0);
+    const attack = performAttack(enemy, { ...target, armorClass }, rng);
     steps.push({ type: 'attack', attack });
     party = hurt(party, attack);
     // The fight is lost with the hero, whoever else still stands.

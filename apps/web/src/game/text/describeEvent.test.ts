@@ -164,3 +164,36 @@ describe("Mira's healing", () => {
     expect(describeEvent(healing(1, null))).toMatch(/critical failure!$/);
   });
 });
+
+const attackOf = (attackerId: string, targetId: string, hit: boolean): GameEvent => ({
+  type: 'attack',
+  attack: {
+    attackerId,
+    targetId,
+    roll: resolveD20(hit ? 15 : 3, [{ source: 'attack_bonus', value: 2 }], 11),
+    outcome: hit ? 'hit' : 'miss',
+    damage: hit ? { rolls: [4], modifier: 0, total: 4 } : null,
+    targetHp: { current: 3, max: 14 },
+  },
+});
+
+describe('a fight with Mira', () => {
+  it('tells who strikes at whom', () => {
+    expect(describeEvent(attackOf('mira', 'lake_crab_1', true))).toBe(
+      'Mira attacks: d20 15 +2 = 17 against AC 11 — hit. Damage: d6 4 = 4. Crab 1: 3/14 HP.',
+    );
+    expect(describeEvent(attackOf('lake_crab_1', 'mira', false))).toBe(
+      'Crab 1 attacks Mira: d20 3 +2 = 5 against AC 11 — miss.',
+    );
+  });
+
+  it('tells of her guard, her fall and that she is up again', () => {
+    expect(describeEvent({ type: 'companion_guarding', armorClassBonus: 2 })).toBe(
+      'Mira steps in front of you: AC +2 until the end of the round.',
+    );
+    expect(describeEvent({ type: 'companion_fallen' })).toMatch(/Mira .*unconscious/);
+    expect(describeEvent({ type: 'companion_revived', hp: { current: 4, max: 14 } })).toMatch(
+      /Mira .*4\/14/,
+    );
+  });
+});

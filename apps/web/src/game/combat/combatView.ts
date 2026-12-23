@@ -1,9 +1,13 @@
 import {
+  COMPANION,
+  COMPANION_ID,
   FLEE_DIFFICULTY_CLASS,
   HERO_ID,
+  actionRejection,
+  companionCombatant,
   enemyCombatant,
-  isActionAllowed,
   isEnemyStanding,
+  isInCombat,
   playerCombatant,
   type CombatEndReason,
   type CombatState,
@@ -12,8 +16,9 @@ import {
   type GameState,
   type HitPoints,
 } from '@tiny-realms/engine';
+import { rejectionText } from '../text/describeEvent';
 import { ABILITY_NAMES, REST_PLACE_NAMES, signed } from '../text/labels';
-import { describeGroup, enemyInfo } from './enemyInfo';
+import { describeGroup, enemyInfo, fighterInfo } from './enemyInfo';
 
 /**
  * What the combat panel shows (GDD 4.3; docs/EXPANSION.md, section 11): both sides, whose turn it
@@ -23,7 +28,10 @@ import { describeGroup, enemyInfo } from './enemyInfo';
 export type CombatChoiceEffect =
   | {
       readonly type: 'action';
-      readonly action: Extract<GameAction, { readonly type: 'attack' | 'flee' }>;
+      readonly action: Extract<
+        GameAction,
+        { readonly type: 'attack' | 'flee' | 'companion_guard' | 'companion_heal' }
+      >;
     }
   /** Leave the result screen and walk on. */
   | { readonly type: 'dismiss' }
@@ -35,7 +43,10 @@ export type CombatChoice = {
   readonly label: string;
   /** The dice behind the option: "d20 +2 · damage d6 +2"; the AC is on the card of the enemy. */
   readonly detail: string | null;
-  /** False for an enemy that is down: it keeps its key, so the others do not change theirs. */
+  /**
+   * False for an enemy that is down (it keeps its key, so the others do not change theirs) and for a
+   * healing that is not possible now, whose detail then says why.
+   */
   readonly available: boolean;
   readonly effect: CombatChoiceEffect;
 };
@@ -54,6 +65,8 @@ export type TurnOrderEntry = {
 };
 
 export const FLEE_KEY = 'F';
+export const GUARD_KEY = 'G';
+export const HEAL_KEY = 'H';
 
 export const COMBAT_RESULT_TITLES: Readonly<Record<CombatEndReason, string>> = {
   victory: 'Victory!',
@@ -66,9 +79,13 @@ export function fightTitle({ enemies }: CombatState): string {
   return `Fight with ${describeGroup(enemies)}`;
 }
 
-const card = (name: string, { id, hp, armorClass }: Combatant): CombatantCard => ({
+/** The fighting numbers of somebody on the hero's side. */
+const partyCombatant = (state: GameState, id: string): Combatant =>
+  id === COMPANION_ID ? companionCombatant(state.companion) : playerCombatant(state);
+
+const card = ({ id, hp, armorClass }: Combatant): CombatantCard => ({
   id,
-  name,
+  name: fighterInfo(id).name,
   hp,
   armorClass,
 });
@@ -79,8 +96,8 @@ export function combatantCards(
   { party, enemies }: CombatState,
 ): { readonly party: readonly CombatantCard[]; readonly enemies: readonly CombatantCard[] } {
   return {
-    party: party.filter((id) => id === HERO_ID).map(() => card('You', playerCombatant(state))),
-    enemies: enemies.map((id) => card(enemyInfo(id).name, enemyCombatant(state, id))),
+    party: party.map((id) => card(partyCombatant(state, id))),
+    enemies: enemies.map((id) => card(enemyCombatant(state, id))),
   };
 }
 
@@ -94,16 +111,57 @@ export function turnOrder(state: GameState, combat: CombatState): readonly TurnO
   }));
 }
 
-function attackDetail(state: GameState): string {
-  const hero = playerCombatant(state);
-  const toHit = hero.attackModifiers.reduce((sum, modifier) => sum + modifier.value, 0);
-  const damage = hero.damageModifier === 0 ? '' : ` ${signed(hero.damageModifier)}`;
+/** "Your turn", "Mira's turn". */
+export const turnTitle = ({ turn }: CombatState): string =>
+  turn === HERO_ID ? 'Your turn' : `${fighterInfo(turn).name}'s turn`;
+
+function attackDetail({ attackModifiers, damageModifier }: Combatant): string {
+  const toHit = attackModifiers.reduce((sum, modifier) => sum + modifier.value, 0);
+  const damage = damageModifier === 0 ? '' : ` ${signed(damageModifier)}`;
   return `d20 ${signed(toHit)} · damage d6${damage}`;
+}
+
+/** What only the hero can do in a fight. */
+const HERO_CHOICES: readonly CombatChoice[] = [
+  {
+    key: FLEE_KEY,
+    label: 'Flee',
+    detail: `${ABILITY_NAMES.dexterity}, DC ${FLEE_DIFFICULTY_CLASS}`,
+    available: true,
+    effect: { type: 'action', action: { type: 'flee' } },
+  },
+];
+
+/** What only Mira can do in a fight: both are for the hero. */
+function companionChoices(state: GameState): readonly CombatChoice[] {
+  const { bonus, difficultyClass, modifier } = COMPANION.healing;
+  const attempts = `${state.companion.healingAttempts} of ${COMPANION.healingAttempts} left`;
+  const heal = { type: 'companion_heal' } as const;
+  const refusal = actionRejection(state, heal);
+  return [
+    {
+      key: GUARD_KEY,
+      label: 'Guard',
+      detail: `your AC ${signed(COMPANION.guardBonus)} until the end of the round`,
+      available: true,
+      effect: { type: 'action', action: { type: 'companion_guard' } },
+    },
+    {
+      key: HEAL_KEY,
+      label: 'Heal',
+      detail: refusal
+        ? rejectionText(refusal)
+        : `d20 ${signed(bonus)}, DC ${difficultyClass} · heals d6 ${signed(modifier)} · ${attempts}`,
+      available: refusal === null,
+      effect: { type: 'action', action: heal },
+    },
+  ];
 }
 
 /**
  * The options of the combat panel. In a fight: an attack for every enemy, whose keys are their
- * places in the list, and then the escape with a key of its own. Afterwards: the way out of the
+ * places in the list, and then what only the hero or only Mira can do, each with a key of its own.
+ * Afterwards: the way out of the
  * result, which after a defeat is waking up.
  */
 export function combatChoices(
@@ -118,22 +176,18 @@ export function combatChoices(
   if (result !== null) {
     return [{ ...only, label: 'Continue', detail: null, effect: { type: 'dismiss' } }];
   }
-  if (!state.combat || !isActionAllowed(state, { type: 'flee' })) return [];
+  if (!state.combat || !isInCombat(state)) return [];
+  const { turn } = state.combat;
+  const attack = attackDetail(partyCombatant(state, turn));
 
   return [
     ...state.combat.enemies.map((targetId, index): CombatChoice => ({
       key: String(index + 1),
       label: `Attack ${enemyInfo(targetId).inText}`,
-      detail: attackDetail(state),
+      detail: attack,
       available: isEnemyStanding(state, targetId),
       effect: { type: 'action', action: { type: 'attack', targetId } },
     })),
-    {
-      key: FLEE_KEY,
-      label: 'Flee',
-      detail: `${ABILITY_NAMES.dexterity}, DC ${FLEE_DIFFICULTY_CLASS}`,
-      available: true,
-      effect: { type: 'action', action: { type: 'flee' } },
-    },
+    ...(turn === COMPANION_ID ? companionChoices(state) : HERO_CHOICES),
   ];
 }

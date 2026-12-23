@@ -19,6 +19,7 @@ import {
   nearestFreePosition,
   placeFollower,
   questStatus,
+  standingEnemies,
   stepFollower,
   stepMovement,
   type Ability,
@@ -63,7 +64,13 @@ import { PLAYER_SPAWN, PLAYER_SPAWN_FACING } from '../game/forestMap';
 import { START_REGIONS, discoverAt, type DiscoveredRegions } from '../game/world/discovery';
 import { bridgeSwitchAtStart } from '../game/world/bridgeSwitch';
 import type { BridgeState } from '../game/world/water';
-import { fightStances, groupNear, type Stances } from '../game/world/enemies';
+import {
+  companionStance,
+  enemyPosition,
+  fightStances,
+  groupNear,
+  type Stances,
+} from '../game/world/enemies';
 import { REST_SPOTS } from '../game/world/restSpots';
 import {
   activeInteractables,
@@ -91,6 +98,9 @@ import { gameMasterTurn } from '../game/gameMaster/response';
 import { describeEvents } from '../game/text/describeEvent';
 
 const STAND_STILL: Vec2 = { x: 0, z: 0 };
+/** How near is at her place in a fight, and how little of a step means that she is stuck. */
+const STANCE_REACHED = 0.05;
+const STANCE_STUCK = 1e-4;
 
 /**
  * How long the browser waits for the Game Master. The server gives up on the model earlier
@@ -152,6 +162,8 @@ export type GameStoreState = {
   readonly nearbyEncounterId: EncounterId | null;
   /** Where the enemies of the fight stand around the hero; empty outside one and for the goblin. */
   readonly stances: Stances;
+  /** Where the companion steps up to in the fight; null outside one and until it is known. */
+  readonly companionStance: Vec2 | null;
   /** The title screen has been left. Before that the hero does not move. */
   readonly started: boolean;
   /** The adventure saved on an earlier visit, offered on the title screen; null once left. */
@@ -390,6 +402,7 @@ function initialState() {
     graceUntil: 0,
     nearbyEncounterId: null as EncounterId | null,
     stances: {} as Stances,
+    companionStance: null as Vec2 | null,
     started: false,
     savedGame: null as LoadedGame | null,
     dismissedEnding: null as QuestId | null,
@@ -471,7 +484,14 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       heldEvents: [],
     });
     const healing = heldEvents.find((event) => event.type === 'companion_healing');
-    if (healing) companionSays((turn) => healingComment(healing, turn));
+    if (healing) {
+      // In a fight her words are on the panel: nothing else is on screen.
+      if (!isCombatShown(get())) companionSays((turn) => healingComment(healing, turn));
+      else if (get().combatResult === null) {
+        const text = `Mira: “${healingComment(healing, nextCompanionLineId++)}”`;
+        set({ combatNote: [...get().combatNote, text] });
+      }
+    }
     // The failed check has been seen: now the enemies come at the hero.
     if (rules.combat && Object.keys(stances).length === 0) takeStances(rules.combat.encounterId);
   }
@@ -576,6 +596,51 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
     turnToEnemy(Object.keys(stances)[0]);
   }
 
+  /** Where an enemy of the fight is; the goblin is an object of its own and never moves. */
+  function enemySpot(id: EnemyId): Vec2 {
+    const { rules, stances, worldClock } = get();
+    return (
+      stances[id] ?? enemyPosition(rules, id, worldClock) ?? getInteractable('goblin').position
+    );
+  }
+
+  /** The companion in a fight: she steps up to her place beside the hero, and stays there. */
+  function companionInFight(current: Follower, deltaSeconds: number): Follower {
+    const { rules, player, pendingRolls, companionStance: known } = get();
+    const { combat } = rules;
+    const { actor } = current;
+    // The enemies wait for the failed check to be seen as well (`finishRolls`).
+    if (!known && (!combat || pendingRolls.length > 0)) return current;
+    const map = combat
+      ? fightCollisionMap(rules, bridgeShown(get()), combat.encounterId)
+      : collisionMapFor(rules, bridgeShown(get()));
+    const enemies = combat ? standingEnemies(rules, combat.encounterId).map(enemySpot) : [];
+    const isFree = (p: Vec2) => isPositionFree(p, PLAYER_MOVEMENT.radius, map);
+    const spot = known ?? companionStance(player.position, enemies, actor.position, isFree);
+    if (!known) set({ companionStance: spot });
+
+    const way = { x: spot.x - actor.position.x, z: spot.z - actor.position.z };
+    const left = Math.hypot(way.x, way.z);
+    const arrived = (): Follower => {
+      const [enemy] = enemies;
+      const looking = enemy ? facing(actor, enemy) : { ...actor, moving: false, sprinting: false };
+      return { ...current, actor: looking };
+    };
+    if (left <= STANCE_REACHED) return !known || actor.moving ? arrived() : current;
+    const seconds = Math.min(deltaSeconds, left / PLAYER_MOVEMENT.speed);
+    const next = stepMovement(actor, way, seconds, map, PLAYER_MOVEMENT);
+    const walked = Math.hypot(
+      next.position.x - actor.position.x,
+      next.position.z - actor.position.z,
+    );
+    if (deltaSeconds > 0 && walked < STANCE_STUCK) {
+      // Something is in the way: this place is as good.
+      set({ companionStance: actor.position });
+      return arrived();
+    }
+    return { ...current, actor: next };
+  }
+
   function turnToEnemy(id: EnemyId | undefined) {
     const { stances, player } = get();
     const at = id === undefined ? undefined : stances[id];
@@ -602,6 +667,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       lastFight: null,
       combatNote: [],
       stances: {},
+      companionStance: null,
       graceUntil: worldClock + ESCAPE_GRACE_SECONDS,
       nearbyInteractableId: nearestInteractableId(player.position, rules),
       nearbyEncounterId: groupNear(rules, player.position, worldClock)?.encounterId ?? null,
@@ -636,7 +702,13 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
         wakeUp();
       } else {
         const { action } = choice.effect;
-        if (action.type === 'attack') turnToEnemy(action.targetId);
+        const { companion } = get();
+        if (action.type === 'attack' && rules.combat?.turn !== COMPANION_ID) {
+          turnToEnemy(action.targetId);
+        } else if (action.type === 'attack' && companion) {
+          const actor = facing(companion.actor, enemySpot(action.targetId));
+          set({ companion: { ...companion, actor } });
+        }
         const result = dispatch(action);
         const ended = result.events.find((event) => event.type === 'combat_ended');
         set({
@@ -680,11 +752,12 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
       }
       const map = collisionMapFor(rules, bridgeShown(state));
       const current = companion ?? placeFollower(player, map, PLAYER_MOVEMENT.radius);
-      // In a conversation she finishes her steps; a fight is no time to walk about.
-      let next = isCombatShown(state)
-        ? current
+      // In a conversation she finishes her steps.
+      const isFight = isCombatShown(state);
+      let next = isFight
+        ? companionInFight(current, deltaSeconds)
         : stepFollower(current, player, deltaSeconds, map, PLAYER_MOVEMENT);
-      const speaker = speakerPosition();
+      const speaker = isFight ? null : speakerPosition();
       if (speaker && !next.actor.moving) next = { ...next, actor: facing(next.actor, speaker) };
       if (next !== companion) set({ companion: next });
     },

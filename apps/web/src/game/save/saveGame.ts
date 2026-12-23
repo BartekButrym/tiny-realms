@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  COMPANION_ID,
   COMPANION,
   COMPANION_QUEST,
   HERO_ID,
@@ -217,26 +218,40 @@ function restoreEnemies(
   return enemies;
 }
 
-/** The saved companion with the max HP of the hero's level, or null when she cannot be. */
+/**
+ * The saved companion with the max HP of the hero's level, or null when she cannot be. She is only
+ * unconscious in a fight.
+ */
 function restoreCompanion(
   fresh: CompanionState,
   { status, hp, healingAttempts }: SavedGame['rules']['companion'],
   heroLevel: number,
+  isFighting: boolean,
 ): CompanionState | null {
   const { max } = companionAtLevel(fresh, heroLevel).hp;
-  if (hp < 1 || hp > max || healingAttempts > COMPANION.healingAttempts) return null;
+  if (hp < (isFighting ? 0 : 1) || hp > max || healingAttempts > COMPANION.healingAttempts)
+    return null;
   return { status, hp: { current: hp, max }, healingAttempts };
 }
 
 /** Whether the saved fight can be: a fallen hero has just lost one, any other still has an enemy. */
-function combatFits(combat: CombatState | null, enemies: EnemyStates, heroHp: number): boolean {
+function combatFits(
+  combat: CombatState | null,
+  enemies: EnemyStates,
+  heroHp: number,
+  companion: CompanionState,
+): boolean {
   if (combat === null) return heroHp > 0;
   const { encounterId, turn, party, enemies: ids } = combat;
   const members = ids.flatMap((id) => (Object.hasOwn(enemies, id) ? (enemies[id] ?? []) : []));
+  // Who follows may still not be in it: until stage 15 was finished, the hero fought alone.
+  const [first, second, ...others] = party;
+  const withCompanion = second === COMPANION_ID && companion.status === 'following';
   return (
-    turn === HERO_ID &&
-    party.length === 1 &&
-    party[0] === HERO_ID &&
+    first === HERO_ID &&
+    (second === undefined || withCompanion) &&
+    others.length === 0 &&
+    (turn === HERO_ID || (withCompanion && turn === COMPANION_ID && companion.hp.current > 0)) &&
     new Set(ids).size === members.length &&
     ids.length === members.length &&
     members.every((enemy) => enemy.encounterId === encounterId) &&
@@ -260,9 +275,10 @@ export function fromSavedGame(raw: unknown): LoadedGame | null {
       all.findIndex((other) => other.id === entry.id) === index,
   );
   const enemies = restoreEnemies(fresh.enemies, saved.enemies);
-  const companion = restoreCompanion(fresh.companion, saved.companion, levels.level);
+  const isFighting = saved.combat?.party.includes(COMPANION_ID) ?? false;
+  const companion = restoreCompanion(fresh.companion, saved.companion, levels.level, isFighting);
   if (saved.player.hp > maxHp || enemies === null || companion === null) return null;
-  if (!combatFits(saved.combat, enemies, saved.player.hp)) return null;
+  if (!combatFits(saved.combat, enemies, saved.player.hp, companion)) return null;
   const questsFit =
     Object.entries(saved.quests).every(
       ([id, quest]) => Object.hasOwn(QUESTS, id) && questFits(questDefinition(QUESTS, id), quest),

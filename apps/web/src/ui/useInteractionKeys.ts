@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { FLEE_KEY } from '../game/combat/combatView';
+import { FLEE_KEY, GUARD_KEY, HEAL_KEY } from '../game/combat/combatView';
 import {
   bindInteractionKeys,
   releaseClickedButtons,
   type InteractionCommand,
 } from '../game/input/interactionKeys';
-import { isBusy, useGameStore } from '../store/gameStore';
+import { isBusy, isCombatShown, useGameStore } from '../store/gameStore';
 
 function runCommand(command: InteractionCommand): void {
   const game = useGameStore.getState();
@@ -39,7 +39,12 @@ function runCommand(command: InteractionCommand): void {
       game.talkToCompanion();
       break;
     case 'heal':
-      game.healByCompanion();
+      // In a fight it is her turn, picked on the panel like any other.
+      if (isCombatShown(game)) game.chooseInCombat(HEAL_KEY);
+      else game.healByCompanion();
+      break;
+    case 'guard':
+      game.chooseInCombat(GUARD_KEY);
       break;
     case 'flee':
       game.chooseInCombat(FLEE_KEY);
@@ -47,7 +52,7 @@ function runCommand(command: InteractionCommand): void {
   }
 }
 
-/** Connects the interaction keys (E, Space, Enter, Escape, M, J, C, T, H, F) to the game store. */
+/** Connects the interaction keys (E, Space, Enter, Escape, M, J, C, T, H, G, F) to the game store. */
 export function useInteractionKeys(): void {
   useEffect(
     () =>

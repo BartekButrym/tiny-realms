@@ -6,10 +6,10 @@ import {
   performAttack,
   resolveAttack,
   resolveCombatTurn,
-  resolveDamage,
   type CombatStep,
   type Combatant,
 } from './combat';
+import { resolveDamage } from './damage';
 
 const stats: Stats = { strength: 2, dexterity: 2, charisma: 1, constitution: 2 };
 

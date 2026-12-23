@@ -9,12 +9,15 @@ import {
   facingFromDirection,
   isPositionFree,
   questStatus,
+  rngForRolls,
   type GameState,
+  type ScriptedRoll,
   type Vec2,
 } from '@tiny-realms/engine';
 import { isAwaitingChoice } from '../game/dialogue/dialogue';
 import { getInteractable } from '../game/interactables';
 import { MIRA_INN_SPOT } from '../game/world/birchford';
+import { enemyPosition } from '../game/world/enemies';
 import { PATHS } from '../game/world/paths';
 import { REST_SPOTS } from '../game/world/restSpots';
 import { collisionMapFor } from '../game/world/worldMap';
@@ -260,5 +263,80 @@ describe('the whole map with Mira', () => {
     expect(furthest).toBeLessThan(4);
     const end = path[path.length - 1];
     expect(end && apart(game().player.position, end)).toBeLessThan(1.5);
+  });
+});
+
+describe('a fight at the side of Mira', () => {
+  const d20 = (value: number): ScriptedRoll => ({ sides: 20, value });
+  const d6 = (value: number): ScriptedRoll => ({ sides: 6, value });
+  const atHero: ScriptedRoll = { sides: 2, value: 1 };
+  const MISS = d20(2);
+  const press = (key: string, ...rolls: ScriptedRoll[]) => {
+    useGameStore.setState({ rng: rngForRolls(rolls) });
+    game().chooseInCombat(key);
+    game().skipRolls();
+  };
+
+  function startFight(hp = 22) {
+    const rules = withMiraFollowing();
+    const at = enemyPosition(rules, 'lake_crab_1', 0);
+    if (!at) throw new Error('no crab');
+    begin(
+      { ...rules, player: { ...rules.player, hp: { current: hp, max: 22 } } },
+      { x: at.x - 3.2, z: at.z },
+    );
+    frames(1);
+    game().interact();
+    expect(game().rules.combat?.party).toEqual(['player', 'mira']);
+  }
+
+  it('has her step up beside the hero and look at the enemies', () => {
+    startFight();
+    frames(120);
+    const spots = Object.values(game().stances);
+    expect(spots).toHaveLength(2);
+    for (const spot of spots) expect(apart(mira().position, spot)).toBeGreaterThan(0.9);
+    expect(gap()).toBeLessThan(1.6);
+    expect(mira().moving).toBe(false);
+    const looks = spots.map((spot) =>
+      facingFromDirection({ x: spot.x - mira().position.x, z: spot.z - mira().position.z }),
+    );
+    expect(looks.some((look) => Math.abs(look - mira().facing) < 1e-6)).toBe(true);
+    // She walks on with the hero afterwards.
+    press('F', d20(18));
+    game().closeDialogue();
+    frames(120, { x: -1, z: 0 });
+    expect(gap()).toBeLessThan(1.7);
+  });
+
+  it('is won with all three of her commands', () => {
+    startFight(10);
+    press('1', MISS);
+    expect(game().rules.combat?.turn).toBe('mira');
+    press('G', atHero, MISS, atHero, MISS);
+    expect(game().combatNote.join(' ')).toMatch(/AC \+2/);
+    press('1', d20(20), d6(6), d6(6));
+    press('H', d20(12), d6(4), atHero, MISS);
+    expect(game().rules.player.hp.current).toBe(17);
+    expect(game().rules.companion.healingAttempts).toBe(2);
+    // What she says about it is read on the panel, as nothing else is on screen in a fight.
+    expect(game().combatNote.join(' ')).toMatch(/Mira: /);
+    expect(game().companionLine).toBeNull();
+    press('2', MISS);
+    press('2', d20(20), d6(6), d6(6));
+    expect(game().combatResult).toBe('victory');
+  });
+
+  it('turns whoever strikes to the target, and only them', () => {
+    startFight();
+    frames(120);
+    press('1', MISS);
+    const { facing } = game().player;
+    press('2', MISS, atHero, MISS, atHero, MISS);
+    expect(game().player.facing).toBe(facing);
+    const spot = game().stances.lake_crab_2;
+    if (!spot) throw new Error('no stance');
+    const at = mira().position;
+    expect(mira().facing).toBeCloseTo(facingFromDirection({ x: spot.x - at.x, z: spot.z - at.z }));
   });
 });

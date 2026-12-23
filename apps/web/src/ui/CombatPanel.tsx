@@ -5,17 +5,28 @@ import {
   combatantCards,
   fightTitle,
   turnOrder,
+  turnTitle,
   type CombatChoice,
   type CombatantCard,
   type TurnOrderEntry,
 } from '../game/combat/combatView';
 import { combatShown, isCombatShown, useGameStore } from '../store/gameStore';
 
-function Combatant({ card, children }: { card: CombatantCard; children?: ReactNode }) {
+function Combatant({
+  card,
+  acts = false,
+  children,
+}: {
+  card: CombatantCard;
+  acts?: boolean;
+  children?: ReactNode;
+}) {
   const { current, max } = card.hp;
   const percent = max > 0 ? Math.round((current / max) * 100) : 0;
   return (
-    <li className={`combatant${current === 0 ? ' combatant--down' : ''}`}>
+    <li
+      className={`combatant${current === 0 ? ' combatant--down' : ''}${acts ? ' combatant--acts' : ''}`}
+    >
       <div className="combatant__header">
         <span className="combatant__name">{card.name}</span>
         <span className="combatant__ac" title="Armor class">
@@ -43,7 +54,12 @@ function Combatant({ card, children }: { card: CombatantCard; children?: ReactNo
 function ChoiceButton({ choice, className }: { choice: CombatChoice; className: string }) {
   const choose = useGameStore((state) => state.chooseInCombat);
   return (
-    <button type="button" className={className} onClick={() => choose(choice.key)}>
+    <button
+      type="button"
+      className={className}
+      onClick={() => choose(choice.key)}
+      disabled={!choice.available}
+    >
       <kbd>{choice.key}</kbd>
       <span className="combat__choice-label">{choice.label}</span>
       {choice.detail && <small className="combat__choice-detail">{choice.detail}</small>}
@@ -108,13 +124,17 @@ export function CombatPanel() {
         <h2 id="combat-title" className="combat__title">
           {title}
         </h2>
-        <span className="combat__round">Round {fight.round}</span>
+        <span className="combat__round">
+          {result ? `Round ${fight.round}` : `Round ${fight.round} · ${turnTitle(fight)}`}
+        </span>
       </header>
       {!result && <TurnOrder order={turnOrder(rules, fight)} />}
-      <div className={`combat__sides${cards.enemies.length === 1 ? ' combat__sides--duel' : ''}`}>
+      <div
+        className={`combat__sides${cards.enemies.length + cards.party.length === 2 ? ' combat__sides--duel' : ''}`}
+      >
         <ul className="combat__side" aria-label="Your side">
           {cards.party.map((card) => (
-            <Combatant key={card.id} card={card} />
+            <Combatant key={card.id} card={card} acts={!result && card.id === fight.turn} />
           ))}
         </ul>
         <ul className="combat__side combat__side--enemies" aria-label="Enemies">

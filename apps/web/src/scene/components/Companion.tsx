@@ -1,27 +1,30 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Group } from 'three';
-import { isCompanionFollowing } from '@tiny-realms/engine';
+import { COMPANION_ID, isCompanionFollowing } from '@tiny-realms/engine';
 import { dampAngle } from '../../game/motion/smoothing';
 import { useGameStore } from '../../store/gameStore';
 import { MIRA_MODEL } from '../assets/characterModels';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
-import { gaitOf, useGait } from './useGait';
+import { useCombatAnimations } from './useCombatAnimations';
+import { gaitClip, gaitOf, useGait } from './useGait';
 
 /** How quickly she turns to where she walks or looks (1/s). */
 const TURN_SHARPNESS = 10;
 
 /**
  * Mira at the hero's side. Where she is comes from the store, which moves her along the hero's
- * trail; this only draws her there.
+ * trail and to her place in a fight; this only draws her there, with the clips of the fight.
  */
 function Mira() {
   const { scene, animations } = useGLTF(MIRA_MODEL.url);
   const character = useMemo(() => prepareModel(scene, MIRA_MODEL.materialColors), [scene]);
   const root = useRef<Group>(null);
-  const { actions } = useAnimations(animations, root);
-  const { changeGait } = useGait(MIRA_MODEL, actions);
+  const { actions, mixer } = useAnimations(animations, root);
+  const { gait, changeGait } = useGait(MIRA_MODEL, actions);
+  const baseClip = useCallback(() => gaitClip(MIRA_MODEL, gait.current), [gait]);
+  const combat = useCombatAnimations(COMPANION_ID, MIRA_MODEL, actions, mixer, baseClip);
 
   useEffect(() => () => disposeModelMaterials(character), [character]);
 
@@ -43,7 +46,15 @@ function Mira() {
     const { actor } = companion;
     group.position.set(actor.position.x, 0, actor.position.z);
     group.rotation.y = dampAngle(group.rotation.y, actor.facing, TURN_SHARPNESS, delta);
-    changeGait(gaitOf(actor));
+    const next = gaitOf(actor);
+    if (next === gait.current || combat.current.down) return;
+    if (combat.current.playing) {
+      // Walking off ends a clip of the fight, which returns to the walk itself.
+      gait.current = next;
+      combat.current.interrupt();
+      return;
+    }
+    changeGait(next);
   });
 
   return (

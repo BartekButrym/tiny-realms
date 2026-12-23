@@ -1,4 +1,10 @@
-import { ENCOUNTERS, type EnemyId, type EnemyKind } from '@tiny-realms/engine';
+import {
+  COMPANION_ID,
+  ENCOUNTERS,
+  HERO_ID,
+  type EnemyId,
+  type EnemyKind,
+} from '@tiny-realms/engine';
 
 /** What the enemies are called: the engine knows only their ids and kinds. */
 type KindName = { readonly one: string; readonly many: string };
@@ -46,6 +52,16 @@ export function enemyInfo(id: EnemyId): EnemyInfo {
   const info = INFO.get(id);
   if (!info) throw new Error(`Enemy "${id}" has no name`);
   return info;
+}
+
+/** Whether an id in a fight is that of an enemy, and not of the hero or of Mira. */
+export const isEnemyId = (id: string): boolean => INFO.has(id);
+
+/** Anybody in a fight, on a card and in a sentence. */
+export function fighterInfo(id: string): Pick<EnemyInfo, 'name' | 'inText'> {
+  if (id === HERO_ID) return { name: 'You', inText: 'you' };
+  if (id === COMPANION_ID) return { name: 'Mira', inText: 'Mira' };
+  return enemyInfo(id);
 }
 
 /** "the goblin", "2 crabs", "a skull and 2 bats". */

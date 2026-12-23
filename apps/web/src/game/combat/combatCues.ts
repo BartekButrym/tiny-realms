@@ -1,5 +1,7 @@
 import {
+  COMPANION_ID,
   HERO_ID,
+  isDefeated,
   isEnemyStanding,
   isHeroFallen,
   type CombatEndReason,
@@ -23,8 +25,13 @@ export function strikeCue(roll: RollDisplay | undefined, id: string): StrikeCue 
   return hit && target === id ? 'hit' : null;
 }
 
+function isDown(shown: GameState, id: string): boolean {
+  if (id === HERO_ID) return isHeroFallen(shown);
+  return id === COMPANION_ID ? isDefeated(shown.companion.hp) : !isEnemyStanding(shown, id);
+}
+
 /**
- * The pose that lasts: down at 0 HP, a victory cheer for the hero after a won fight. It reads
+ * The pose that lasts: down at 0 HP, a victory cheer for the hero and Mira after a won fight. It reads
  * the state the HUD shows, so nobody falls before the deciding roll has been seen.
  */
 export function combatPose(
@@ -33,8 +40,8 @@ export function combatPose(
   rolling: boolean,
   id: string,
 ): CombatPose {
-  const isHero = id === HERO_ID;
-  if (isHero ? isHeroFallen(shown) : !isEnemyStanding(shown, id)) return 'down';
-  if (isHero && combatResult === 'victory' && !rolling) return 'victory';
+  const isFriend = id === HERO_ID || id === COMPANION_ID;
+  if (isDown(shown, id)) return 'down';
+  if (isFriend && combatResult === 'victory' && !rolling) return 'victory';
   return null;
 }

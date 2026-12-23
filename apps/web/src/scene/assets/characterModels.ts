@@ -103,6 +103,7 @@ export const MIRA_MODEL: WalkerModel = {
     Gold: '#d9a441',
     Hair: '#a9592f',
   }),
+  combatClips: { attack: 'Punch', hit: 'RecieveHit', down: 'Death', victory: 'Victory' },
   run: { clip: 'Run', clipSpeed: HERO_RUN_CLIP_SPEED },
 };
 

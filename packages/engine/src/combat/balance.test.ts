@@ -1,56 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { enemyState, isEnemyStanding } from '../enemy/enemies';
-import { applyAction } from '../game/applyAction';
-import { LEVEL_XP } from '../game/config';
-import { createInitialGameState, isHeroFallen, isInCombat } from '../game/state';
-import type { GameState } from '../game/types';
-import { gainXp, raiseAbility } from '../progression/progression';
-import { createSeededRng } from '../rng/rng';
-import type { Ability } from '../stats/stats';
+import { FIGHTER, FIGHTS, TALKER, winRate } from './fixtures/simulateFights';
 
 /**
- * The balance of the encounters (docs/EXPANSION.md, section 10): a rested hero without potions, who
- * always strikes the weakest enemy and never flees. The expected hero puts the ability points into
- * Strength and Dexterity in turn; the other one puts none of them into fighting.
+ * The balance of the encounters (docs/EXPANSION.md, section 10) for a hero who fights alone; with
+ * Mira: `balanceWithMira.test.ts`.
  */
-const FIGHTS = 10_000;
-
-const FIGHTER: readonly Ability[] = ['strength', 'dexterity', 'strength', 'dexterity'];
-const TALKER: readonly Ability[] = ['charisma', 'charisma', 'charisma', 'charisma'];
-
-function heroAt(level: number, points: readonly Ability[]): GameState {
-  const start = createInitialGameState();
-  let player = gainXp(start.player, LEVEL_XP[level - 1] ?? 0);
-  for (const ability of points.slice(0, level - 1)) player = raiseAbility(player, ability);
-  return { ...start, player };
-}
-
-function weakest(state: GameState): string {
-  const standing = (state.combat?.enemies ?? []).filter((id) => isEnemyStanding(state, id));
-  const hp = (id: string) => enemyState(state, id).hp.current;
-  const [first, ...rest] = standing;
-  if (first === undefined) throw new Error('Nobody to attack');
-  return rest.reduce((best, id) => (hp(id) < hp(best) ? id : best), first);
-}
-
-function winRate(encounterId: string, level: number, points: readonly Ability[]): number {
-  const rng = createSeededRng(2026);
-  const start = applyAction(
-    heroAt(level, points),
-    { type: 'start_combat', encounterId },
-    rng,
-  ).state;
-  let wins = 0;
-  for (let i = 0; i < FIGHTS; i += 1) {
-    let state = start;
-    while (isInCombat(state)) {
-      state = applyAction(state, { type: 'attack', targetId: weakest(state) }, rng).state;
-    }
-    if (!isHeroFallen(state)) wins += 1;
-  }
-  return wins / FIGHTS;
-}
-
 describe(`win rate in ${FIGHTS} fights`, () => {
   // Measured with this seed; the aim is 0.75 to 0.95 for the expected hero.
   it.each([

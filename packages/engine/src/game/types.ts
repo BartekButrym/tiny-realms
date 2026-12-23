@@ -1,5 +1,6 @@
 import type { AbilityCheckResult, D20Result } from '../checks/checks';
-import type { AttackResult, DamageResult } from '../combat/combat';
+import type { AttackResult } from '../combat/combat';
+import type { DamageResult } from '../combat/damage';
 import type { CompanionState } from '../companion/types';
 import type { EncounterId, EnemyDisposition, EnemyId, EnemyStates } from '../enemy/types';
 import type { HitPoints } from '../hp/hp';
@@ -79,8 +80,10 @@ export type GameAction =
   /** Ask the companion to come along, or to wait at the inn. */
   | { readonly type: 'recruit_companion' }
   | { readonly type: 'dismiss_companion' }
-  /** The companion tries to heal the hero. */
+  /** The companion tries to heal the hero; in a fight this is her turn. */
   | { readonly type: 'companion_heal' }
+  /** Her turn in a fight: the hero is harder to hit until the end of the round. */
+  | { readonly type: 'companion_guard' }
   /** `ambush`: the enemies noticed the hero and attack; otherwise the hero does. */
   | {
       readonly type: 'start_combat';
@@ -105,6 +108,7 @@ export type RejectionReason =
   | 'hero_not_fallen'
   | 'in_combat'
   | 'not_in_combat'
+  | 'not_your_turn'
   | 'quest_locked'
   | 'quest_already_started'
   | 'quest_not_started'
@@ -200,6 +204,11 @@ export type GameEvent =
   | { readonly type: 'healed'; readonly roll: DamageResult; readonly hp: HitPoints }
   | { readonly type: 'companion_joined' }
   | { readonly type: 'companion_left' }
+  /** Until the end of the round. */
+  | { readonly type: 'companion_guarding'; readonly armorClassBonus: number }
+  /** Unconscious at 0 HP until the end of the fight, and then on her feet again. */
+  | { readonly type: 'companion_fallen' }
+  | { readonly type: 'companion_revived'; readonly hp: HitPoints }
   /** `roll` is null when the check failed; `hp` is the hero's afterwards. */
   | {
       readonly type: 'companion_healing';

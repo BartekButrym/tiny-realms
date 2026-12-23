@@ -1,4 +1,4 @@
-import { isCompanionFollowing } from '../companion/companion';
+import { COMPANION_ID, isCompanionFollowing } from '../companion/companion';
 import { addItem, hasItem } from '../inventory/inventory';
 import { enemyState, isEnemyStanding, standingEnemies } from '../enemy/enemies';
 import { isWounded } from '../hp/hp';
@@ -6,11 +6,16 @@ import { QUESTS } from '../quest/definitions';
 import { attemptableApproach, questDefinition, questPickup, questState } from '../quest/progress';
 import type { ActionCheck, ApproachCost, ApproachRequirement, QuestCatalog } from '../quest/types';
 import { ABILITY_CAP, REST_COST } from './config';
-import { isHeroFallen } from './state';
+import { HERO_ID, isHeroFallen } from './state';
 import type { GameAction, GameActionType, GameState, RejectionReason } from './types';
 
 /** Actions allowed while fighting; everything else waits until the fight is over. */
-export const COMBAT_ACTIONS: ReadonlySet<GameActionType> = new Set(['attack', 'flee']);
+export const COMBAT_ACTIONS: ReadonlySet<GameActionType> = new Set([
+  'attack',
+  'flee',
+  'companion_guard',
+  'companion_heal',
+]);
 
 /** The check `action` is resolved by, or null when it needs no ability check. */
 export function actionCheck(action: GameAction, quests: QuestCatalog = QUESTS): ActionCheck | null {
@@ -151,6 +156,7 @@ export function actionRejection(
       return isCompanionFollowing(state) ? null : 'companion_not_following';
     case 'companion_heal':
       if (!isCompanionFollowing(state)) return 'companion_not_following';
+      if (state.combat !== null && state.combat.turn !== COMPANION_ID) return 'not_your_turn';
       if (state.companion.healingAttempts === 0) return 'no_healing_attempts';
       return isWounded(state.player.hp) ? null : 'full_health';
     case 'start_combat':
@@ -162,7 +168,11 @@ export function actionRejection(
         ? null
         : 'invalid_target';
     case 'flee':
-      return state.combat === null ? 'not_in_combat' : null;
+      if (state.combat === null) return 'not_in_combat';
+      return state.combat.turn === HERO_ID ? null : 'not_your_turn';
+    case 'companion_guard':
+      if (state.combat === null) return 'not_in_combat';
+      return state.combat.turn === COMPANION_ID ? null : 'not_your_turn';
     case 'rest':
       return state.player.coins >= REST_COST[action.place] ? null : 'not_enough_coins';
     case 'wake_up':
