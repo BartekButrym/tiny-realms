@@ -113,6 +113,7 @@ import {
 import { gameMasterTurn } from '../game/gameMaster/response';
 import { texts } from '../i18n/texts';
 import { describeEvents } from '../game/text/describeEvent';
+import { HAS_SERVER } from '../site';
 
 const STAND_STILL: Vec2 = { x: 0, z: 0 };
 /** How near is at her place in a fight, and how little of a step means that she is stuck. */
@@ -429,7 +430,7 @@ function transcriptLines(lines: readonly DialogueLine[]): GameMasterLine[] {
 }
 
 function defaultGameMaster(): GameMasterClient | null {
-  return createGameMasterClient();
+  return HAS_SERVER ? createGameMasterClient() : null;
 }
 
 function initialState() {

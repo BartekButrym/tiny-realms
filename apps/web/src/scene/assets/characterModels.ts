@@ -1,4 +1,5 @@
 import type { EnemyKind } from '@tiny-realms/engine';
+import { ASSETS } from '../../site';
 
 /**
  * Animated characters (Quaternius Ultimate Animated Character Pack, converted glTF -> GLB).
@@ -50,7 +51,7 @@ const HERO_RUN_CLIP_SPEED = 2.05;
 const SKIN_COLOR = '#c98f6b';
 
 export const HERO_MODEL: HeroModel = {
-  url: '/assets/models/characters/hero-knight.glb',
+  url: `${ASSETS}/models/characters/hero-knight.glb`,
   scale: HERO_SCALE,
   clips: { idle: 'Idle', walk: 'Walk' },
   combatClips: { attack: 'SwordSlash', hit: 'RecieveHit', down: 'Death', victory: 'Victory' },
@@ -63,7 +64,7 @@ export const HERO_MODEL: HeroModel = {
 
 /** The ranger NPC (`Elf`): green clothes and a hat; the hat makes it look a bit taller. */
 export const RANGER_MODEL: CharacterModel = {
-  url: '/assets/models/characters/ranger-elf.glb',
+  url: `${ASSETS}/models/characters/ranger-elf.glb`,
   scale: HERO_SCALE,
   clips: { idle: 'Idle', walk: 'Walk' },
   walkClipSpeed: HERO_WALK_CLIP_SPEED,
@@ -73,7 +74,7 @@ export const RANGER_MODEL: CharacterModel = {
 /** The villagers only stand and talk; they share the hero's skeleton, clips and size. */
 const villager = (file: string, materialColors: Readonly<Record<string, string>> = {}) =>
   ({
-    url: `/assets/models/characters/${file}.glb`,
+    url: `${ASSETS}/models/characters/${file}.glb`,
     scale: HERO_SCALE,
     clips: { idle: 'Idle', walk: 'Walk' },
     walkClipSpeed: HERO_WALK_CLIP_SPEED,
@@ -111,7 +112,7 @@ const GOBLIN_SCALE = 0.4;
 
 /** The goblin (`Goblin_Male`): smaller than the hero; its green `Skin` needs no override. */
 export const GOBLIN_MODEL: CharacterModel = {
-  url: '/assets/models/characters/goblin.glb',
+  url: `${ASSETS}/models/characters/goblin.glb`,
   scale: GOBLIN_SCALE,
   clips: { idle: 'Idle', walk: 'Walk' },
   combatClips: { attack: 'Punch', hit: 'RecieveHit', down: 'Death' },
@@ -128,7 +129,7 @@ const ON_FOOT = { idle: 'Idle', walk: 'Walk' };
  */
 const monster = (file: string, scale: number, clip: { idle: string; walk: string }) =>
   ({
-    url: `/assets/models/monsters/${file}.glb`,
+    url: `${ASSETS}/models/monsters/${file}.glb`,
     scale,
     clips: clip,
     combatClips: { attack: 'Bite_Front', hit: 'HitRecieve', down: 'Death' },

@@ -1,4 +1,5 @@
 import type { PropId } from '../forest/props';
+import { ASSETS } from '../../site';
 
 /**
  * Static props (Quaternius Fantasy Props MegaKit, converted glTF -> GLB, textures 512 px).
@@ -14,7 +15,7 @@ export type PropModel = {
  * separate bone animated by the clips in `CHEST_CLIPS`.
  */
 export const CHEST_MODEL: PropModel = {
-  url: '/assets/models/items/chest-wood.glb',
+  url: `${ASSETS}/models/items/chest-wood.glb`,
   scale: 0.75,
 };
 
@@ -25,8 +26,8 @@ export const CHEST_CLIPS = {
   closed: 'Chest_Closed',
 } as const;
 
-const CAMP = '/assets/models/camp';
-const RUINS = '/assets/models/ruins';
+const CAMP = `${ASSETS}/models/camp`;
+const RUINS = `${ASSETS}/models/ruins`;
 
 /**
  * The camp (Low Poly Fantasy Village, textures 512 px WebP) and the ruins (Ultimate Modular
@@ -53,7 +54,7 @@ export const PROP_MODEL_URLS: Readonly<Record<PropId, string>> = {
 
 /** Dungeon & Ruins `flame_01`: a tiny looping flame (0.15 x 0.22 units), clip `burn_loop`. */
 export const FLAME_MODEL = {
-  url: '/assets/models/fx/flame.glb',
+  url: `${ASSETS}/models/fx/flame.glb`,
   clip: 'burn_loop',
   scale: 3.2,
 } as const;

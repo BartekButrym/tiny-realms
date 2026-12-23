@@ -1,4 +1,5 @@
 import type { PlaceModelId } from '../../game/world/placeModels';
+import { ASSETS } from '../../site';
 
 /**
  * Buildings and props of Birchford, Mirror Lake and the bridge (Quaternius Medieval Village and
@@ -16,9 +17,9 @@ export type PlaceModel = {
   readonly glow?: number;
 };
 
-const VILLAGE = '/assets/models/village';
-const RUINS = '/assets/models/ruins';
-const MINE = '/assets/models/mine';
+const VILLAGE = `${ASSETS}/models/village`;
+const RUINS = `${ASSETS}/models/ruins`;
+const MINE = `${ASSETS}/models/mine`;
 
 export const PLACE_MODELS: Readonly<Record<PlaceModelId, PlaceModel>> = {
   inn: { url: `${VILLAGE}/inn.glb`, scale: 0.02 },

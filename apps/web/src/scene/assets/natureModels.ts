@@ -3,6 +3,8 @@
  * variants as separate nodes; variants are selected by node name.
  * Source files and credits: docs/ASSET_CATALOG.md, docs/ASSET_CREDITS.md.
  */
+import { ASSETS } from '../../site';
+
 export type ModelSource = {
   readonly url: string;
   readonly nodes: readonly string[];
@@ -15,7 +17,7 @@ export type ModelSource = {
   readonly tints?: Readonly<Record<string, string>>;
 };
 
-const BASE = '/assets/models/nature';
+const BASE = `${ASSETS}/models/nature`;
 
 export const NATURE_MODELS = {
   pines: {

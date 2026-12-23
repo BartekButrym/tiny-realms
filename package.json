@@ -17,6 +17,7 @@
     "dev:server": "npm run dev -w @tiny-realms/server",
     "start:server": "npm run start -w @tiny-realms/server",
     "build": "npm run build -w @tiny-realms/web",
+    "build:pages": "npm run build:pages -w @tiny-realms/web",
     "preview": "npm run preview -w @tiny-realms/web",
     "test": "vitest run",
     "test:watch": "vitest",

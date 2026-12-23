@@ -19,6 +19,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 17 Polish | done |
 | After 17: the Polish language | done |
 | After 17: the trailer and screenshots | done |
+| After 17: the public version | done |
 
 Each entry has: status, what was built, decisions, known issues, notes for the next stage.
 
@@ -325,6 +326,16 @@ game as it is played. The 1080p master and the scripts are in
 `assets/trailer/`, which git ignores; the README links to a copy of the master on Icedrive.
 
 **Known issues:** the scripts expect the paths of the session that made them, so a new cut needs them adjusted.
+
+## After stage 17 — the public version
+
+**Status:** done, 2026-12-23. The game is played at <https://bartekbutrym.github.io/tiny-realms/>.
+
+**Built:** the build mode `pages` without a server, a workflow that checks and publishes the game after every push to
+`main`, and a link in the README. Architecture decisions 150 and 151.
+
+**Known issues:** it needs a keyboard, so it cannot be played on a phone. The first visit loads up to 35 MB. The AI Game
+Master works only in a local copy.
 
 ## Later
 

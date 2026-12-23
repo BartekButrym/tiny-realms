@@ -674,6 +674,15 @@ on the fly, so there is no separate package build step.
 144. **An enemy saved with more HP than it can have comes back whole.** Otherwise lowering the HP of an enemy in
     `config.ts` would refuse every save made before. The hero and Mira are still checked strictly.
 
+## The public version on GitHub Pages
+
+150. **One switch, the build mode `pages`** (`npm run build:pages`, `apps/web/src/site.ts`). It sets the folder
+    `/tiny-realms/` and `HAS_SERVER = false`: no status line, no health check and no Game Master, so the static
+    words are used at once. Every model and sound gets its address from `ASSETS`, never from the root of the site.
+    `productionBuild.test.ts` builds this version too and looks for both.
+151. **Published by GitHub Actions** (`.github/workflows/pages.yml`) after every push to `main`, and only when
+    `npm run check` passes. The AI stays local, because a key in a static page could be read by anybody.
+
 ## Tools
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Version 7.x is not supported by

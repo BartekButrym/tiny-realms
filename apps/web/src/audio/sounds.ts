@@ -1,4 +1,5 @@
 import type { EnemyKind } from '@tiny-realms/engine';
+import { ASSETS } from '../site';
 
 /**
  * Every sound of the game (GDD 8.4) and how it is played. Files live in
@@ -24,7 +25,7 @@ export type SoundDefinition = {
   readonly streamed?: true;
 };
 
-const AUDIO = '/assets/audio';
+const AUDIO = `${ASSETS}/audio`;
 const variants = (path: string, count: number, digits = 2) =>
   Array.from(
     { length: count },

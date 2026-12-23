@@ -3,6 +3,8 @@
 **Small world. Epic adventure.** A small isometric fantasy RPG that runs in the browser, with D&D-style dice rolls
 and an optional AI agent acting as the Game Master.
 
+<h3 align="center"><a href="https://bartekbutrym.github.io/tiny-realms/">▶ Play now in your browser</a></h3>
+
 <p align="center">
   <a href="https://icedrive.net/s/23x3D549TxWWbZGujhiyFY5PFf8T">
     <img src="./docs/media/trailer-preview.webp" alt="Watch the Tiny Realms trailer" width="960">
@@ -18,7 +20,8 @@ and an optional AI agent acting as the Game Master.
 - **Grow through five levels** and choose which abilities to raise.
 - **Travel with Mira**, a healer who fights at your side and opens ways that a lone hero does not have.
 
-It takes no AI and no account to play from start to end. The game is in English and in Polish.
+It takes no AI, no account and nothing to install to play from start to end. You need a keyboard, so play it on a computer.
+The game is in English and in Polish.
 
 ## Screenshots
 
@@ -344,6 +347,7 @@ at another backend address, set `TINY_REALMS_API_URL` in the environment of `npm
 | `npm run dev:web` | frontend only: Vite on http://localhost:5173 |
 | `npm run start:server` | backend without watch mode |
 | `npm run build` | production build of the frontend into `apps/web/dist` |
+| `npm run build:pages` | the public version for GitHub Pages: in the folder `/tiny-realms/` and without a server |
 | `npm run preview` | preview of the production build |
 | `npm test` | all tests (Vitest projects: web, server, shared, engine, integration) |
 | `npx vitest run --project integration` | only the integration tests, with a playthrough of the whole game (`tests/integration`) |

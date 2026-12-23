@@ -24,6 +24,7 @@ import { WorldMap } from '../ui/WorldMap';
 import { useInteractionKeys } from '../ui/useInteractionKeys';
 import { useLanguage } from '../i18n/language';
 import { GameCanvas } from '../scene/GameCanvas';
+import { HAS_SERVER } from '../site';
 
 export function App() {
   const checkServerHealth = useAppStore((state) => state.checkServerHealth);
@@ -48,7 +49,7 @@ export function App() {
       <div className="vignette" aria-hidden="true" />
       <div className="hud">
         <h1>Tiny Realms</h1>
-        <ServerStatus />
+        {HAS_SERVER && <ServerStatus />}
         <SoundToggles />
         <LanguageSwitch />
         <ControlsButton />
