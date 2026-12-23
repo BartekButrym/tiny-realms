@@ -6,9 +6,12 @@ import type {
   GameMasterTurnRequest,
 } from '@tiny-realms/shared';
 import type { GameMasterClient } from '../api/gameMaster';
+import type { Conversation } from '../game/dialogue/conversation';
 import { conversationFor } from '../game/dialogue/conversations';
+import { miraJoinsConversation, miraLeavesConversation } from '../game/dialogue/mira';
 import { VILLAGERS, getInteractable, type InteractableId } from '../game/interactables';
 import { GAME_MASTER_CLIENT_TIMEOUT_MS, GAME_MASTER_WAITING_TEXT, useGameStore } from './gameStore';
+import { withMiraFollowing, withMiraRescued } from '../test/companion';
 import { withAmuletQuest } from '../test/quests';
 
 const initialState = useGameStore.getState();
@@ -77,7 +80,12 @@ function talkTo(id: InteractableId) {
 }
 
 const text = () => game().dialogue?.lines.map((line) => line.text) ?? [];
+const texts = ({ lines }: Conversation) => lines.map((line) => line.text);
 const labels = () => game().dialogue?.choices.map((choice) => choice.label) ?? [];
+/** Past the lines, to the replies. */
+const readOn = () => {
+  for (let i = 0; i < 9; i += 1) game().advanceDialogue();
+};
 const pick = (prefix: string) =>
   game().chooseOption(labels().findIndex((label) => label.startsWith(prefix)));
 
@@ -252,6 +260,45 @@ describe('conversations with the AI Game Master', () => {
     talkTo(id);
     await gm.calls[1]?.fail();
     expect(game().dialogue?.lines).toEqual(conversationFor(id, game().rules).lines);
+  });
+
+  describe('with Mira', () => {
+    const RECRUIT = { type: 'recruit_companion' } as const;
+    const DISMISS = { type: 'dismiss_companion' } as const;
+    it('voices her on the way, on T', async () => {
+      useGameStore.setState({ rules: withMiraFollowing() });
+      game().talkToCompanion();
+      const { npcId, context } = gm.calls[0]!.request;
+      expect(npcId).toBe('mira');
+      expect(context.companion).toBe('following');
+      expect(context.availableActions).toContainEqual({ action: DISMISS });
+      await gm.calls[0]?.answer(aiAnswer({ speaker: 'mira', narration: 'Yes?' }));
+      expect(text()).toEqual(['Yes?']);
+    });
+
+    it('keeps her words on joining and leaving when the AI has none', async () => {
+      useGameStore.setState({ rules: withMiraRescued() });
+      talkTo('mira');
+      await gm.calls[0]?.fail();
+      readOn();
+      pick('Come with me');
+      expect(game().rules.companion.status).toBe('following');
+      expect(gm.calls[1]?.request.trigger).toMatchObject({
+        type: 'action_result',
+        action: RECRUIT,
+      });
+      await gm.calls[1]?.fail();
+      expect(text()).toEqual(expect.arrayContaining(texts(miraJoinsConversation())));
+      game().closeDialogue();
+
+      game().talkToCompanion();
+      await gm.calls[2]?.fail();
+      readOn();
+      pick('Wait for me');
+      await gm.calls[3]?.fail();
+      expect(text()).toEqual(expect.arrayContaining(texts(miraLeavesConversation())));
+      expect(labels()).toEqual(['See you there.']);
+    });
   });
 
   it('stays static when the contract does not fit', () => {

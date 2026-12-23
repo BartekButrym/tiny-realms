@@ -108,7 +108,8 @@ export function reviewAiTurn(
   }
 
   const words = [turn.narration, proposed?.reason ?? '', ...options.map(({ label }) => label)];
-  const claim = unsupportedClaim(words, `${describeCharacter(npcId)}\n${prompt}`);
+  const heard = request.context.quests.map(({ questId }) => questId);
+  const claim = unsupportedClaim(words, `${describeCharacter(npcId)}\n${prompt}`, heard);
   if (claim !== null) return reject(claim);
 
   return {

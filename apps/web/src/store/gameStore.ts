@@ -41,11 +41,9 @@ import {
   type Vec2,
 } from '@tiny-realms/engine';
 import {
-  GM_SPEAKERS,
   type DialogueLine as GameMasterLine,
   type GameMasterNpcId,
   type GameMasterResponse,
-  type GameMasterSpeaker,
   type GameMasterTrigger,
   type GameMasterTurnRequest,
 } from '@tiny-realms/shared';
@@ -384,18 +382,9 @@ function outcomeTexts(events: readonly GameEvent[]): string[] {
   return describeEvents(events.filter((event) => !isRollEvent(event)));
 }
 
-const GAME_MASTER_SPEAKERS: ReadonlySet<string> = new Set(GM_SPEAKERS);
-const isGameMasterSpeaker = (speaker: string): speaker is GameMasterSpeaker =>
-  GAME_MASTER_SPEAKERS.has(speaker);
-
-/**
- * Lines as the Game Master contract has them (`player` for the hero's replies). The villagers
- * are not part of it: their conversations never reach the Game Master.
- */
+/** Lines as the Game Master contract has them. */
 function transcriptLines(lines: readonly DialogueLine[]): GameMasterLine[] {
-  return lines.flatMap(({ speaker, text }) =>
-    isGameMasterSpeaker(speaker) ? [{ speaker, text }] : [],
-  );
+  return lines.map(({ speaker, text }) => ({ speaker, text }));
 }
 
 function defaultGameMaster(): GameMasterClient | null {

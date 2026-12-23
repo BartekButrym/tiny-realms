@@ -65,4 +65,13 @@ export const NPC_PROFILES: Readonly<Record<GameMasterNpcId, NpcProfile>> = {
     limits:
       'Remembers nothing else of its life or death and knows nobody alive. Finds rest only when the facts say so, never through talk alone.',
   },
+  mira: {
+    name: 'Mira',
+    voice:
+      'Warm, curious, talkative and practical, with a quick joke. Notices wounds before faces.',
+    knowledge:
+      'The healer of Birchford, a herbalist with a bag of herbs and bandages. While picking herbs on an island in Gloomfen she was kept there by two poisonous mushrooms. She can bandage the hero on the way and help in a fight.',
+    limits:
+      'Heals nobody in talk: the game does that when the hero asks for it. Follows or waits only when the action for it is taken.',
+  },
 };

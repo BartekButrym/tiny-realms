@@ -5,7 +5,7 @@ import type { GameMasterSpeaker } from '@tiny-realms/shared';
  * Who says a dialogue line: the speakers of the AI Game Master (GAME_DESIGN.md, section 5.4),
  * so static and generated lines share one format.
  */
-export type DialogueSpeaker = GameMasterSpeaker | 'mira';
+export type DialogueSpeaker = GameMasterSpeaker;
 
 export type DialogueLine = {
   readonly speaker: DialogueSpeaker;

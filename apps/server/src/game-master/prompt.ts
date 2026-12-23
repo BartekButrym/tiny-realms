@@ -59,6 +59,19 @@ const DISPOSITION_TEXT: Readonly<Record<NonNullable<GameMasterContext['dispositi
   friendly: 'The character is friendly to the hero.',
 };
 
+/** Where Mira is, for herself; the others only see her when she walks with the hero. */
+const MIRA_TEXT: Readonly<Record<GameMasterContext['companion'], string>> = {
+  unmet: 'Mira is still on her island in Gloomfen and has only just met the hero.',
+  available: 'Mira is at the inn of Birchford, safe and rested.',
+  following: 'Mira walks with the hero as a companion.',
+  waiting: 'Mira waits at the inn of Birchford until the hero asks her along again.',
+};
+
+function describeCompanion(npcId: GameMasterNpcId, status: GameMasterContext['companion']) {
+  if (npcId === 'mira') return [MIRA_TEXT[status]];
+  return status === 'following' ? ['Mira the healer walks with the hero.'] : [];
+}
+
 /** Player-supplied text must not be able to close or open the prompt's tags. */
 export function escapeTags(text: string): string {
   return text.replaceAll('<', '‹').replaceAll('>', '›');
@@ -109,13 +122,13 @@ function describeHero({ hero }: GameMasterContext): string {
 }
 
 /** The facts of the turn, one per line. */
-export function describeFacts(context: GameMasterContext): string[] {
+export function describeFacts(npcId: GameMasterNpcId, context: GameMasterContext): string[] {
   const { quests, flags, companion, disposition } = context;
   return [
     ...(quests.length === 0 ? ['No quests to speak of.'] : quests.map(describeQuest)),
     ...(flags.length === 0 ? [] : [`World: ${flags.map((flag) => FLAG_TEXTS[flag]).join('; ')}.`]),
     describeHero(context),
-    ...(companion === 'following' ? ['Mira the healer walks with the hero.'] : []),
+    ...describeCompanion(npcId, companion),
     ...(disposition === null ? [] : [DISPOSITION_TEXT[disposition]]),
   ];
 }
@@ -163,10 +176,10 @@ function describeTrigger({ trigger }: GameMasterTurnRequest): string[] {
 
 /** Builds the per-turn user message: facts, allowed actions, recent lines, trigger. */
 export function buildTurnPrompt(request: GameMasterTurnRequest): string {
-  const { context, recentLines } = request;
+  const { npcId, context, recentLines } = request;
   return [
     'Facts:',
-    ...describeFacts(context),
+    ...describeFacts(npcId, context),
     '',
     'Allowed actions:',
     ...describeActions(context),

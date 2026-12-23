@@ -3,6 +3,7 @@ import {
   enemyState,
   questDefinition,
   questState,
+  questStatus,
   type GameState,
   type QuestDefinition,
 } from '@tiny-realms/engine';
@@ -32,12 +33,28 @@ const NPC_QUESTS: Readonly<Record<GameMasterNpcId, readonly GameMasterQuestId[]>
   blacksmith: ['silent_mine', 'broken_bridge'],
   fisherman: ['crab_trouble', 'broken_bridge'],
   ghost: ['fen_lights'],
+  mira: ['lost_healer', 'fen_lights', 'silent_mine'],
 };
 
-/** Whoever stands in front of the ghost knows of it, also before anybody has asked for help. */
+/** What she also speaks of while the hero is at it, as she comes along. */
+const MIRA_WHILE_OPEN: readonly GameMasterQuestId[] = [
+  'lost_amulet',
+  'broken_bridge',
+  'crab_trouble',
+];
+
+/** Whoever stands in front of them knows of their quest, also before anybody has asked for help. */
 const IN_PERSON: Readonly<Partial<Record<GameMasterNpcId, GameMasterQuestId>>> = {
   ghost: 'fen_lights',
+  mira: 'lost_healer',
 };
+
+function questsOf(state: GameState, npcId: GameMasterNpcId): readonly GameMasterQuestId[] {
+  if (npcId !== 'mira') return NPC_QUESTS[npcId];
+  const isOpen = (id: GameMasterQuestId) =>
+    ['active', 'ready_to_turn_in'].includes(questStatus(state, id));
+  return [...NPC_QUESTS.mira, ...MIRA_WHILE_OPEN.filter(isOpen)];
+}
 
 function questFact(
   state: GameState,
@@ -64,7 +81,7 @@ export function gameMasterFacts(
   npcId: GameMasterNpcId,
 ): Omit<GameMasterContext, 'availableActions'> {
   const { player, companion } = state;
-  const quests = NPC_QUESTS[npcId].flatMap((id) => questFact(state, npcId, id) ?? []);
+  const quests = questsOf(state, npcId).flatMap((id) => questFact(state, npcId, id) ?? []);
   const theirs = new Set(quests.flatMap((q) => flagsOf(questDefinition(QUESTS, q.questId))));
   const isTold = (flag: GameMasterWorldFlag) => theirs.has(flag) && state.flags.includes(flag);
   return {

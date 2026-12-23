@@ -36,6 +36,7 @@ export function gameMasterNpc(objectId: ConversationId, state: GameState): GameM
   if (objectId === 'fen_ghost') {
     return questStatus(state, 'fen_lights') === 'locked' ? null : 'ghost';
   }
+  if (objectId === 'mira_trapped') return 'mira';
   return isNpc(objectId) ? objectId : null;
 }
 

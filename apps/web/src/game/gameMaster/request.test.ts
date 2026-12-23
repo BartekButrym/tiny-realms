@@ -47,6 +47,7 @@ describe('gameMasterNpc', () => {
       'innkeeper',
       'blacksmith',
       'fisherman',
+      'mira',
     ] as const) {
       expect(gameMasterNpc(id, start)).toBe(id);
     }
@@ -135,6 +136,15 @@ describe('what a character is told of the quests', () => {
       { questId: 'broken_bridge', status: 'completed', approach: 'pay_masons', closed: [] },
     ]);
     expect(flags).toEqual(['bridge_mended', 'bridge_open']);
+  });
+
+  it('has all of her own quests for Mira, and the others while they are open', () => {
+    expect(gameMasterNpc('mira_trapped', start)).toBe('mira');
+    expect(questsOf('mira', start)).toEqual(['lost_healer']);
+    const open = withQuest('crab_trouble', { status: 'active', known: true });
+    expect(questsOf('mira', open)).toEqual(['lost_healer', 'crab_trouble']);
+    const done = withQuest('crab_trouble', { status: 'completed', known: true });
+    expect(questsOf('mira', done)).toEqual(['lost_healer']);
   });
 
   it('includes the ghost itself, whoever has asked for help', () => {

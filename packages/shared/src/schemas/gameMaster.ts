@@ -21,6 +21,7 @@ export const GM_NPC_IDS = [
   'blacksmith',
   'fisherman',
   'ghost',
+  'mira',
 ] as const;
 export const GM_SPEAKERS = [...GM_NPC_IDS, 'narrator'] as const;
 export const GM_EMOTIONS = ['neutral', 'friendly', 'hostile', 'afraid'] as const;

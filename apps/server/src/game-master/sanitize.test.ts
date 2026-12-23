@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { AiTurn } from './aiTurn';
 import { buildTurnPrompt } from './prompt';
 import { arrangeOptions, END_DIALOGUE_LABEL, reviewAiTurn } from './sanitize';
-import { FIGHT, goblinAiTurn, startContext, STEAL, turnRequest } from './testFixtures';
+import { FIGHT, goblinAiTurn, questFact, startContext, STEAL, turnRequest } from './testFixtures';
 
 function review(turn: Partial<AiTurn>, request = turnRequest()) {
   return reviewAiTurn(goblinAiTurn(turn), request, buildTurnPrompt(request));
@@ -122,6 +122,9 @@ describe('a reply that breaks the rules of the conversation', () => {
     const context = startContext({ companion: 'following' });
     const turn = { narration: 'Who is that Mira?', options: [], proposedCheck: null };
     expect(review(turn, turnRequest({ context })).ok).toBe(true);
+    const quests = [questFact({ questId: 'fen_lights', status: 'available' })];
+    const mira = turnRequest({ npcId: 'mira', context: startContext({ quests }) });
+    expect(review({ ...turn, speaker: 'mira', narration: 'A ghost?' }, mira).ok).toBe(true);
     // Only whole words count.
     expect(review({ ...turn, narration: 'Admirable ghostly gloom!' }).ok).toBe(true);
   });

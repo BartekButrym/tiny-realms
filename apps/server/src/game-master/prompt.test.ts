@@ -55,6 +55,15 @@ describe('buildTurnPrompt', () => {
     expect(prompt).toContain('Mira the healer walks with the hero.');
   });
 
+  it('tells Mira where she is, and the others only that she is there', () => {
+    const facts = (npcId: 'mira' | 'elder', companion: 'following' | 'waiting') =>
+      buildTurnPrompt(turnRequest({ npcId, context: startContext({ companion }) }));
+    expect(facts('mira', 'following')).toContain('Mira walks with the hero as a companion.');
+    expect(facts('mira', 'waiting')).toContain('Mira waits at the inn');
+    expect(facts('elder', 'following')).toContain('Mira the healer walks with the hero.');
+    expect(facts('elder', 'waiting')).not.toContain('Mira');
+  });
+
   it('includes the check rolled by the engine', () => {
     const prompt = buildTurnPrompt(
       turnRequest({
