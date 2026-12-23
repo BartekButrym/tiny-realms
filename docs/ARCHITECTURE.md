@@ -149,32 +149,29 @@ on the fly, so there is no separate package build step.
 
 27. **The contract lives in `packages/shared`.** `schemas/gameMaster.ts` defines the request
     (`GameMasterTurnRequestSchema`) and the response (`GameMasterResponseSchema`) of
-    `POST /api/game-master/turn`. The request carries: the NPC (`ranger` | `goblin`), a trigger
-    (`talk` with an optional player message, or `check_result` with a roll result from the engine),
-    a limited state context (quest, hero, goblin, whether a fight is on) and up to 6 recent lines.
-    The objects are `strict`, so extra fields give a 400. The limits are in `GM_LIMITS`. The enums
-    repeat the engine types; a mismatch shows up as a type error in the web client, which builds the
-    context from `GameState`.
+    `POST /api/game-master/turn`. The request carries the NPC id, a trigger (`talk`, `action_result` or
+    `check_result` with a roll from the engine), a few facts (decision 130) and up to 6 recent lines.
+    The objects are `strict`, so extra fields give a 400. The limits are in `GM_LIMITS`. The ids repeat
+    the engine's; `tests/integration/contract.test.ts` compares them. Since stage 16 it covers every
+    character (decision 128).
 28. **The engine computes the action allowlist.** The context carries `availableActions`, the
-    engine actions allowed right now in this conversation (`accept_quest`, `return_amulet`,
-    `persuade_goblin`, `steal_amulet`, `start_combat`), with the check (ability + DC) where the
+    engine actions allowed right now in this conversation, with the check (ability + DC) where the
     action has one. The `continue_dialogue` and `end_dialogue` dialogue options are always allowed.
-    The server removes options outside the list, keeps one option per engine action and always adds
-    a way out of the conversation. A chosen option is only a proposal: the engine still validates
+    The server refuses a reply with any other action, keeps one option per engine action and always
+    adds a way out of the conversation. A chosen option is only a proposal: the engine still validates
     the action in `applyAction`.
 29. **The model gives no numbers.** The model's response schema (`AiTurnSchema`) has only: the
     speaker, the narration, an emotion, `{ label, action }` options and a check proposal
     `{ action, reason }`. The server copies the ability and DC of a proposal from the engine
     context, so the AI does not set difficulty. There are no fields for HP, items, coins, quest
     status or rolls. Any extra field, an action outside the allowlist, text that is too long or a
-    speaker that is the other NPC rejects the whole answer.
-30. **The fallback always works.** `GameMasterService.respond` never throws. When the AI is off,
+    speaker that is another character rejects the whole answer.
+30. **Without an AI turn the browser speaks.** `GameMasterService` never throws. When the AI is off,
     busy (limit of 2 parallel calls), past its timeout (12 s by default; an abort signal stops the
-    request), returns an error or an invalid answer, the player gets a static answer from
-    `fallback.ts`. The answer depends on the state: the ranger gives the quest and takes the amulet
-    back, the goblin offers persuasion, theft and combat. So the quest can be finished without AI.
-    The fallback goes through the same allowlist. The endpoint then returns 200 with
-    `source: "fallback"`, and the reason only goes to the logs, with the error's name and message.
+    request), returns an error or an invalid answer, the endpoint returns 200 with just
+    `{ source: "fallback" }`, and the reason only goes to the logs, with the error's name and message.
+    The browser then shows its static conversation. The server had static texts of its own until
+    stage 16, but nobody ever saw them.
 31. **The vendor sits behind `GameMasterProvider`.** `complete({ system, prompt, outputSchema },
     { signal })` returns parsed JSON without validation. The service runs the Zod validation, so
     every provider gets the same rules. There are two implementations: `providers/anthropic.ts`
@@ -184,8 +181,8 @@ on the fly, so there is no separate package build step.
     prompt, validation, allowlist and fallback stay unchanged. Configuration:
     `GAME_MASTER_PROVIDER` (`none` by default, no cost) and `GAME_MASTER_MODEL` (`claude-opus-5-5`
     by default for `anthropic`).
-32. **Prompt.** A fixed system prompt (`GAME_MASTER_SYSTEM_PROMPT`) describes the role, the
-    characters and the limits of responsibility. The changing context goes in the user message.
+32. **Prompt.** The system prompt (`systemPrompt(npcId)`) has the role, the limits of responsibility and
+    the profile of one character, and is the same for all its turns. The changing facts go in the user message.
     The player's words are inside `<player_message>` tags as the character's speech, not an
     instruction. Angle brackets in client text are replaced, so the tag cannot be closed. A roll
     result comes from the engine with the whole sum, and the GM must narrate exactly that result.
@@ -260,16 +257,16 @@ on the fly, so there is no separate package build step.
 
 ## AI Game Master in the dialogues
 
-45. **The GM runs the conversations with the ranger and the goblin.** The chest is not a character
-    and stays static. `game/gameMaster/request.ts` builds the request from the engine state:
-    `availableActions` are the actions of this conversation the engine allows right now, with the
+45. **The GM runs the conversations with the characters.** Things, crabs, mushrooms and the cyclops
+    have a static narrator. `game/gameMaster/request.ts` builds the request from the engine state:
+    `availableActions` are the actions the static conversation offers right now, with the
     ability and DC of their check (`actionCheck`). The request goes through
     `GameMasterTurnRequestSchema` before it leaves the browser, so a drift between the engine and
     the contract shows up in tests, not on the server. Only the 6 latest lines of the conversation
     are sent (`gmTranscript`).
 46. **Triggers (GDD 5.3).** Opening a conversation sends `talk`. A `continue_dialogue` option sends
-    `talk` with the hero's words. An engine action with a check (persuasion, theft) sends
-    `check_result` with the rolled numbers, and any other action sends `talk` with the option label.
+    `talk` with the hero's words. An engine action with a check sends `check_result` with the rolled
+    numbers, and any other action sends `action_result` with the action and the option label.
     The request runs in parallel with the dice animation, so the animation hides the model's latency.
     When an action starts a fight, there is no GM turn: the combat panel takes over.
 47. **The answer is a proposal.** `game/gameMaster/response.ts` turns the answer into lines and
@@ -421,8 +418,7 @@ on the fly, so there is no separate package build step.
     edge, behind its own `Suspense`, and keeps it. `ShowWhenReady` hides it until its textures and
     shaders are on the graphics card. The full-screen loading bar is only for the start of the game.
     Characters outside the view are hidden, as the shadow camera would still draw them.
-73. **Villagers are outside the Game Master contract.** They are `DialogueSpeaker`s of the web app only;
-    `gameMasterNpc` returns null for them, so no request is made (tested with a Game Master present).
+73. **Villagers had only static lines** until stage 16, outside the Game Master contract (decision 128).
 74. **Minimap.** An SVG drawn once from the world data (`world/minimap.ts`, `ui/Minimap.tsx`), without a
     second 3D render. One matrix gives it the projection of the camera, so directions on the map and on
     the screen agree. The hero's arrow is a separate element moved by a CSS transform straight from
@@ -479,9 +475,8 @@ on the fly, so there is no separate package build step.
 87. **Approaches.** `attempt_approach` rolls the check. `approach` is the first one that worked, also from
     before the quest was accepted, and it never changes: killing the goblin after a theft is still a theft.
     A fight is started by `start_combat`; the victory records the `combat` approach.
-88. **The Game Master contract knows only the lost amulet.** `gameMaster/request.ts` maps the contract's
-    actions to engine actions (`engineAction`) and the quest status to the old names. The server and
-    `packages/shared` did not change.
+88. **The Game Master contract knew only the lost amulet** until stage 16, with a mapping to the engine's
+    actions in `gameMaster/request.ts` (decision 128).
 89. **Save version 2.** `save/migrations.ts` turns a save into the next version, step by step, and has
     frozen schemas of the old versions that must not follow the engine. A quest missing from a save starts
     fresh, so adding a quest needs no new version; an unknown quest, objective, approach or flag refuses
@@ -613,6 +608,36 @@ on the fly, so there is no separate package build step.
 127. **Save versions 6 and 7.** Version 6 has the companion: `lost_healer` completed gives `available`. Version 7
     has the regions she has commented on, and makes the cyclops neutral unless the save shows a fight
     or a failed collapse. An escape without a scratch leaves no trace in an old save, so it counts as peace.
+
+## The AI Game Master of the new world (expansion, stage 16)
+
+128. **Actions go through as they are.** `EngineActionSchema` has the shape of the engine's `GameAction`: quests
+    and approaches by id, checked to belong together. The model sees one word for each (`actionKey`, e.g.
+    `attempt_approach:fen_lights:comfort_ghost`) and copies it; `pickAction` looks it up in the request, so
+    the model never makes an action up.
+129. **The static conversation is the allowlist.** `availableActions` are read off the replies of
+    `conversationFor`, so the AI leads to nothing that is not possible without it. The same conversation is
+    kept as the fallback of the turn, also right after Mira joins or leaves (`conversationAfter`). If a request
+    does not fit the contract, there is none, and the static conversation is shown.
+130. **Facts, not history.** `gameMaster/facts.ts` sends the quests the hero has heard of and the character has
+    something to say about (`NPC_QUESTS`), each with its status, the approach that worked and those that failed,
+    plus the flags those quests set, the hero's HP, coins and items, and where Mira is.
+131. **The server knows who and what.** `profiles.ts` has the voice, knowledge and limits of each character,
+    `world.ts` the words for quests, approaches, flags and places. The browser only sends ids. A profile is in
+    every prompt, so nothing that depends on the story may be in it.
+132. **A reply may only claim what its prompt says** (`claims.ts`): an amount of coins, XP or HP that is in neither
+    the profile nor the prompt, or a word that gives away a quest that was not sent, rejects the reply. This
+    finds names and numbers, not hints; the state is safe either way.
+133. **One schema for all turns.** Vendors compile a schema before its first use, so the actions of a turn are
+    not an `enum` in it but checked by the server. Prices and checks in a reply's label are added by the browser.
+134. **Remarks are a request of their own** (`POST /api/game-master/remark`): one line of Mira, up to 160
+    characters, about a healing roll, a region, a quest or a wound. The browser waits at most 4 s without
+    stopping the game, and then uses the static line. The server gives up after 3.5 s and only asks while no
+    other call is in flight, so a remark never takes the place of a conversation.
+135. **One AI comment in two minutes** of walking about (`AI_COMMENT_PAUSE_SECONDS`), counted from the request,
+    so that failures do not cost more calls. Healing is asked for by the player and not limited; its words are
+    requested while the dice roll and held back until they have been seen. In a fight she keeps her static words.
+136. **Prompt sizes are tested** (`tests/integration/promptSize.test.ts`) against those of stage 15.
 
 ## Tools
 

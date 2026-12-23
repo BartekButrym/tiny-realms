@@ -15,7 +15,7 @@ of a stage and update it at the end. Keep each stage entry under 25 lines.
 | 13 Enemies and party-ready combat | done |
 | 14 New quests | done |
 | 15 Companion | done |
-| 16 AI Game Master for the new world | not started |
+| 16 AI Game Master for the new world | done |
 | 17 Polish | not started |
 
 Each entry has: status, what was built, decisions, known issues, notes for the next stage.
@@ -244,3 +244,28 @@ animations, her place in narrow fights and the pace of her comments feel has not
   of the Game Master knows neither her nor `assistBonus`; `gameMasterContext` sends `actionCheck` as it is, which
   is enough while the Game Master only voices the ranger and the goblin.
 - Stage 17: tune the fights with her, for example by enemy HP or her attempts; both balance tests pin the rates.
+
+## Stage 16 — AI Game Master for the new world
+
+**Status:** done, 2026-12-23.
+
+**Built:** a general contract with quests and approaches by id, voices for all eight characters with profiles on
+the server, facts instead of a snapshot, Mira's comments and words on healing by the AI (a second, smaller
+endpoint), a check of what a reply claims. No change of the save. Architecture decisions 128–136.
+
+**Measured** (system and turn prompt together, in characters; before: 3730 for the ranger at the start of a talk and
+4458 with six lines of it, nothing for the others). Start / six lines / six lines late in the game: ranger 3040 /
+3796 / 3749, elder 2837 / 3593 / 3787, Mira 3107 / 3863 / 4197. A remark: 2821. Reply schema: 1292 → 1264.
+
+**Decisions:** the static texts of the server are gone, as the browser never showed them. A reply with an action that is
+not allowed is now rejected instead of losing that option. The limit of 2 minutes is for Mira's own comments,
+not for healing. There is no switch in the game: `GAME_MASTER_PROVIDER` decides.
+
+**Known issues:** tested only with scripted models; no real model has been asked, so the voices, the pace of Mira's
+words and how often a slow model misses the 4 seconds have not been judged. The check of claims works by words: it
+misses hints, and an innocent "pale as a ghost" costs the AI turn.
+
+**Notes for the next stages:**
+
+- Stage 17: a new character needs an id in `GM_NPC_IDS`, a profile, its quests in `NPC_QUESTS` and a static
+  conversation. Prices in `world.ts` and `profiles.ts` are texts; `contract.test.ts` compares them with the engine.

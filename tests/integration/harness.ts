@@ -1,6 +1,12 @@
 import { expect, vi } from 'vitest';
 import { createActorMovement, rngForRolls, type ScriptedRoll } from '@tiny-realms/engine';
-import { GameMasterTurnRequestSchema, type GameMasterTurnRequest } from '@tiny-realms/shared';
+import {
+  GAME_MASTER_REMARK_ENDPOINT,
+  GameMasterRemarkRequestSchema,
+  GameMasterTurnRequestSchema,
+  type GameMasterRemarkRequest,
+  type GameMasterTurnRequest,
+} from '@tiny-realms/shared';
 import { buildApp } from '../../apps/server/src/app';
 import type { AiTurn } from '../../apps/server/src/game-master/aiTurn';
 import type { GameMasterProvider } from '../../apps/server/src/game-master/provider';
@@ -20,12 +26,17 @@ import { isCombatShown, useGameStore } from '../../apps/web/src/store/gameStore'
  * network: the client's `fetch` goes through `app.inject`.
  */
 
+/** A model that answers by itself, from what it was sent. */
+export type LiveModel = GameMasterProvider['complete'];
+
 /** What the scripted model does on one call: answer, throw, or reply with garbage. */
 export type ModelStep = AiTurn | Error | { readonly garbage: unknown };
 
 export type Backend = {
   /** Every turn request the game sent, parsed as the server parses it. */
   readonly requests: GameMasterTurnRequest[];
+  /** The same for the remarks of Mira on the way. */
+  readonly remarks: GameMasterRemarkRequest[];
   /** How many times the server called the model. */
   readonly modelCalls: () => number;
 };
@@ -33,13 +44,16 @@ export type Backend = {
 export const d20 = (value: number): ScriptedRoll => ({ sides: 20, value });
 export const d6 = (value: number): ScriptedRoll => ({ sides: 6, value });
 
-function scriptedModel(steps: readonly ModelStep[]): GameMasterProvider & { calls: number } {
-  const queue = [...steps];
+function scriptedModel(
+  steps: readonly ModelStep[] | LiveModel,
+): GameMasterProvider & { calls: number } {
+  const queue = typeof steps === 'function' ? [] : [...steps];
   return {
     name: 'scripted',
     calls: 0,
-    async complete() {
+    async complete(request, options) {
       this.calls += 1;
+      if (typeof steps === 'function') return steps(request, options);
       const step = queue.shift();
       if (!step) throw new Error('The scripted model has no more answers');
       if (step instanceof Error) throw step;
@@ -51,16 +65,22 @@ function scriptedModel(steps: readonly ModelStep[]): GameMasterProvider & { call
 
 /**
  * Starts a fresh adventure (past the title screen) wired to a backend whose model plays
- * `steps` in order; `model: null` runs the server without AI, as by default.
+ * `steps` in order, or answers by itself; `model: null` runs the server without AI, as by default.
  */
-export function startAdventure(model: readonly ModelStep[] | null): Backend {
+export function startAdventure(
+  model: readonly ModelStep[] | LiveModel | null,
+  timeoutMs = 2_000,
+): Backend {
   const provider = model ? scriptedModel(model) : null;
-  const app = buildApp({ gameMaster: new GameMasterService({ provider, timeoutMs: 2_000 }) });
+  const app = buildApp({ gameMaster: new GameMasterService({ provider, timeoutMs }) });
   const requests: GameMasterTurnRequest[] = [];
+  const remarks: GameMasterRemarkRequest[] = [];
 
   const fetchViaServer: typeof fetch = async (input, init) => {
     const body = typeof init?.body === 'string' ? init.body : '';
-    requests.push(GameMasterTurnRequestSchema.parse(JSON.parse(body)));
+    if (input === GAME_MASTER_REMARK_ENDPOINT) {
+      remarks.push(GameMasterRemarkRequestSchema.parse(JSON.parse(body)));
+    } else requests.push(GameMasterTurnRequestSchema.parse(JSON.parse(body)));
     const reply = await app.inject({
       method: 'POST',
       url: String(input),
@@ -72,14 +92,14 @@ export function startAdventure(model: readonly ModelStep[] | null): Backend {
 
   useGameStore.getState().restart();
   useGameStore.setState({ gameMaster: createGameMasterClient(fetchViaServer) });
-  return { requests, modelCalls: () => provider?.calls ?? 0 };
+  return { requests, remarks, modelCalls: () => provider?.calls ?? 0 };
 }
 
 export const game = () => useGameStore.getState();
 
 /** Waits for the Game Master's turn to land (or fall back) in the open dialogue. */
 export async function settled(): Promise<void> {
-  await vi.waitFor(() => expect(game().dialogue?.waiting).not.toBe(true));
+  await vi.waitFor(() => expect(game().dialogue?.waiting).not.toBe(true), { interval: 1 });
 }
 
 /** Past the dice panel and through the lines, to the replies, the combat panel or the end. */

@@ -323,6 +323,16 @@ The limits are the same as in the MVP (GDD 5.2 and 5.5): the AI proposes, the en
 every conversation has a static fallback. New characters speak static dialogues from the stage that
 adds them; stage 16 adds the AI on top.
 
+| Rule | Value |
+|---|---|
+| Voiced characters | ranger, goblin, elder, innkeeper, blacksmith, fisherman, ghost, Mira |
+| Always static | objects, crabs, mushrooms, the cyclops, everything said in a fight |
+| Actions offered | only those of the static conversation at that moment |
+| Told to the AI | quests the hero has heard of and the character has a part in, how they were solved, world flags, the hero's HP, coins and items, where Mira is |
+| Rejected as a whole | extra fields, unknown actions, another speaker, texts over the limit, made-up amounts, names from a quest the hero has not heard of |
+| AI comments of Mira | at most one every 2 minutes of walking about |
+| Wait for a comment or her words on healing | 4 seconds, then the static line; the game goes on |
+
 ## 15. Saves
 
 | Rule | Value |
