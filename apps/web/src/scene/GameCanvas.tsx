@@ -35,20 +35,10 @@ const followPlayer = (): Vec2 => {
   return { x: x + shift, z: z + shift };
 };
 
-/** Dev-only handle for inspecting render statistics and game state from the browser console. */
-function exposeDebugHandle(state: RootState): void {
+/** Shortcuts for the browser console, in a development build only. */
+function loadDevTools(state: RootState): void {
   if (import.meta.env.DEV) {
-    Object.assign(window, {
-      __tinyRealms: {
-        gl: state.gl,
-        scene: state.scene,
-        camera: state.camera,
-        game: useGameStore,
-        setBridge: useGameStore.getState().setBridge,
-        // Live R3F state (frameloop, advance) for stepping frames deterministically.
-        r3f: state.get,
-      },
-    });
+    void import('../dev/devTools').then(({ installDevTools }) => installDevTools(state));
   }
 }
 
@@ -66,7 +56,7 @@ export function GameCanvas() {
         shadows="percentage"
         dpr={[1, 1.5]}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
-        onCreated={exposeDebugHandle}
+        onCreated={loadDevTools}
       >
         <IsometricCamera
           follow={followPlayer}

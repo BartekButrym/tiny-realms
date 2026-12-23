@@ -7,6 +7,7 @@ import { REGIONS, REGION_IDS } from '../game/world/regions';
 import { screenShown, useGameStore } from '../store/gameStore';
 import { withAmuletQuest } from '../test/quests';
 import { useInteractionKeys } from './useInteractionKeys';
+import { setBridge } from '../dev/bridgeSwitch';
 import { WorldMap } from './WorldMap';
 
 const initialState = useGameStore.getState();
@@ -109,7 +110,7 @@ describe('WorldMap', () => {
     const { container } = render(<WorldMap />);
     act(() => game().toggleMap());
     expect(container.querySelectorAll('.map__bridge--broken polyline')).toHaveLength(2);
-    act(() => game().setBridge('open'));
+    act(() => setBridge('open'));
     expect(container.querySelectorAll('.map__bridge--open polyline')).toHaveLength(1);
   });
 });

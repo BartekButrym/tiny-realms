@@ -17,7 +17,6 @@ import {
   isCompanionFollowing,
   isHeroFallen,
   isPositionFree,
-  nearestFreePosition,
   placeFollower,
   questStatus,
   standingEnemies,
@@ -66,7 +65,6 @@ import {
 } from '../game/dialogue/dialogue';
 import { PLAYER_SPAWN, PLAYER_SPAWN_FACING } from '../game/forestMap';
 import { START_REGIONS, discoverAt, type DiscoveredRegions } from '../game/world/discovery';
-import { bridgeSwitchAtStart } from '../game/world/bridgeSwitch';
 import type { BridgeState } from '../game/world/water';
 import {
   companionStance,
@@ -198,7 +196,10 @@ export type GameStoreState = {
   readonly savedGame: LoadedGame | null;
   /** The quest whose ending screen was closed to keep exploring; it does not come back. */
   readonly dismissedEnding: QuestId | null;
-  /** Development only: the bridge as the switch has it. Null: as the quest has left it (`bridgeShown`). */
+  /**
+   * The bridge as the development switch has it (`dev/bridgeSwitch.ts`). Null, as always in a production
+   * build: as the quest has left it (`bridgeShown`).
+   */
   readonly bridgeSwitch: BridgeState | null;
   /** The world map is open. The hero stands still meanwhile. */
   readonly mapOpen: boolean;
@@ -285,8 +286,6 @@ export type GameStoreState = {
   readonly spendAbilityPoint: (ability: Ability) => void;
   /** Follows another quest, if the hero knows of it and it is not finished. */
   readonly trackQuest: (id: QuestId) => void;
-  /** Development only: opens or breaks the bridge, from the browser console; null leaves it to the quest. */
-  readonly setBridge: (bridge: BridgeState | null) => void;
   /** Leaves the title screen for a new adventure (a saved one is dropped). */
   readonly startAdventure: () => void;
   /** Leaves the title screen where the saved adventure stopped. */
@@ -453,7 +452,7 @@ function initialState() {
     mapOpen: false,
     journalOpen: false,
     characterOpen: false,
-    bridgeSwitch: bridgeSwitchAtStart(globalThis.location?.search ?? '', import.meta.env.DEV),
+    bridgeSwitch: null as BridgeState | null,
     discoveredRegions: START_REGIONS,
     trackedQuest: nextTracked(rules, null),
     dialogue: null,
@@ -1174,17 +1173,6 @@ export const useGameStore = create<GameStoreState>()((set, get) => {
 
     trackQuest: (id) => {
       if (isTrackable(get().shownRules, id)) set({ trackedQuest: id });
-    },
-
-    setBridge: (bridgeSwitch) => {
-      const { player, rules } = get();
-      // Whoever stands on the bridge as it breaks is put on the bank.
-      const position = nearestFreePosition(
-        player.position,
-        PLAYER_MOVEMENT.radius,
-        collisionMapFor(rules, bridgeShown({ rules, bridgeSwitch })),
-      );
-      set({ bridgeSwitch, player: { ...player, position } });
     },
 
     startAdventure: () => {
