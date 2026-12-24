@@ -1,7 +1,7 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { Group } from 'three';
+import { Box3, type Group } from 'three';
 import { facingFromDirection, type EnemyId } from '@tiny-realms/engine';
 import type { WorldInteractable } from '../../game/interactables';
 import { isInView } from '../../game/world/chunks';
@@ -10,6 +10,7 @@ import { useGameStore } from '../../store/gameStore';
 import type { CharacterModel } from '../assets/characterModels';
 import { disposeModelMaterials, prepareModel } from '../assets/prepareModel';
 import { cameraView } from './cameraView';
+import { EnemyName } from './EnemyName';
 import { useCombatAnimations } from './useCombatAnimations';
 
 /** How quickly the character turns towards the hero (1/s); slower than the hero itself. */
@@ -33,6 +34,10 @@ type Props = {
 export function Npc({ model, object, enemyId }: Props) {
   const { scene, animations } = useGLTF(model.url);
   const character = useMemo(() => prepareModel(scene, model.materialColors), [scene, model]);
+  const height = useMemo(
+    () => new Box3().setFromObject(character).max.y * model.scale,
+    [character, model],
+  );
   const root = useRef<Group>(null);
   const { actions, mixer } = useAnimations(animations, root);
   const baseClip = useCallback(() => model.clips.idle, [model]);
@@ -74,6 +79,7 @@ export function Npc({ model, object, enemyId }: Props) {
       rotation-y={object.facing}
     >
       <primitive object={character} scale={model.scale} />
+      {enemyId && <EnemyName id={enemyId} height={height} />}
     </group>
   );
 }

@@ -33,8 +33,8 @@ async function accept() {
 }
 
 async function winFight() {
-  await choose('Attack poisonous mushroom 1', [...KILL, MISS]);
-  await choose('Attack poisonous mushroom 2', KILL);
+  await choose('Attack Toksmar', [...KILL, MISS]);
+  await choose('Attack Kapelun', KILL);
   expect(game().combatResult).toBe('victory');
   await choose('Continue');
 }

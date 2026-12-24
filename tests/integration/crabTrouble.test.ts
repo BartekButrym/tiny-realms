@@ -30,8 +30,8 @@ async function accept() {
 }
 
 async function winFight() {
-  await choose('Attack crab 1', [...KILL, MISS]);
-  await choose('Attack crab 2', KILL);
+  await choose('Attack Kradnok', [...KILL, MISS]);
+  await choose('Attack Klapidor', KILL);
   expect(game().combatResult).toBe('victory');
   await choose('Continue');
 }
@@ -137,7 +137,7 @@ describe('crab trouble', () => {
     useGameStore.setState({ rules: hurt, shownRules: hurt });
     await talkTo('pier_crabs');
     await choose(LURE, [d20(3)]);
-    await choose('Attack crab 1', [MISS, d20(19), d6(6)]);
+    await choose('Attack Kradnok', [MISS, d20(19), d6(6)]);
     await choose('Wake up');
     expect(isInWorld('pier_crabs')).toBe(true);
     await talkTo('pier_crabs');

@@ -78,9 +78,9 @@ const KINDS: Readonly<Record<EnemyKind, Forms>> = {
   },
 };
 
-const numbered = (word: string, number: number | null) =>
-  number === null ? word : `${word} ${number}`;
-const name = ({ kind, number }: NamedEnemy) => capitalized(numbered(KINDS[kind].one, number));
+/** "Zaatakuj Klakmora", "Zaatakuj Skrimlę": every name ends in a consonant or in "a". */
+const accusative = (name: string) => (name.endsWith('a') ? `${name.slice(0, -1)}ę` : `${name}a`);
+const name = (enemy: NamedEnemy) => enemy.name ?? capitalized(KINDS[enemy.kind].one);
 
 /** "goblin", "2 kraby", "czaszka i 2 nietoperze". */
 const group = (counts: readonly EnemyCount[]): string =>
@@ -101,7 +101,8 @@ export const enemies: Texts['enemies'] = {
       )
       .join(' i ')}`,
   ambush: (counts) => `${totalOf(counts) === 1 ? 'Atakuje' : 'Atakują'} cię ${group(counts)}!`,
-  attack: ({ kind, number }) => `Zaatakuj ${numbered(KINDS[kind].accusative, number)}`,
+  attack: (enemy) =>
+    `Zaatakuj ${enemy.name === null ? KINDS[enemy.kind].accusative : accusative(enemy.name)}`,
   attacks: (enemy) => `${name(enemy)} atakuje`,
   attacksMira: (enemy) => `${name(enemy)} atakuje Mirę`,
   falls: (enemy) => `${name(enemy)} pada i już się nie podnosi.`,

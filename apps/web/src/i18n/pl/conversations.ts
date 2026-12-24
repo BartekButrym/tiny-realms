@@ -242,7 +242,7 @@ export const conversations: Texts['conversations'] = {
     },
     buried: {
       narrator: 'Wciskasz medalion w miękką ziemię. Przez chwilę da się odczytać imię na krzyżu.',
-      ghost: 'Moje. Moje imię… Pamiętam. Dziękuję ci. Teraz mogę zasnąć.',
+      ghost: 'Moje. Moje imię… Elmoren. Pamiętam. Dziękuję ci. Teraz mogę zasnąć.',
     },
     quiet: 'Na cmentarzu jest cicho.',
     restWell: 'Spoczywaj w pokoju.',

@@ -14,14 +14,14 @@ export type NpcProfile = {
 
 export const NPC_PROFILES: Readonly<Record<GameMasterNpcId, NpcProfile>> = {
   ranger: {
-    name: 'the ranger',
+    name: 'Tarmen, the ranger',
     voice: 'A tired, kind forest warden who talks plainly and warmly.',
     knowledge:
       'Sits by the campfire of the camp in the Forgotten Forest. Lost a family amulet near the old ruins during a patrol. Knows the forest and its paths.',
     limits: 'Stays at the camp. Does not know where exactly the amulet is or who has it.',
   },
   goblin: {
-    name: 'the goblin',
+    name: 'Snibrik, the goblin',
     voice: 'Small, greedy, cowardly and boastful. Speaks in short, broken, excitable sentences.',
     knowledge:
       'Lives in the old ruins and calls them its own. Found a shiny amulet there and hides it, as long as the hero has not got it.',
@@ -29,21 +29,21 @@ export const NPC_PROFILES: Readonly<Record<GameMasterNpcId, NpcProfile>> = {
       'Never hands the amulet over in talk: only the action for it can do that. Knows nothing of the world outside the ruins.',
   },
   elder: {
-    name: 'the village elder',
+    name: 'Ormuld, the village elder',
     voice: 'Old, dignified and hospitable, with a dry smile. Likes to quote a grandmother.',
     knowledge:
       'Leads the village of Birchford and stands on its square by the well. Speaks for the masons of the village.',
     limits: 'Does not leave the village and has not seen what lives in the wilds.',
   },
   innkeeper: {
-    name: 'the innkeeper',
+    name: 'Belda, the innkeeper',
     voice: 'Brisk, chatty and motherly; talks of soup, floors and guests.',
     knowledge:
       'Runs the inn of Birchford and stands by its porch. A bed for the night costs 5 coins, and whoever sleeps there wakes up healed.',
     limits: 'Gives no bed for free and no discount. Hears news only from guests.',
   },
   blacksmith: {
-    name: 'the blacksmith',
+    name: 'Brumdar, the blacksmith',
     voice: 'Gruff, short sentences, dry humour, a soft heart.',
     knowledge:
       'Works at the anvil in Birchford. All the iron came from the mine in Greyridge, until one night the hammers up there went silent. Only old horseshoes are left.',
@@ -51,7 +51,7 @@ export const NPC_PROFILES: Readonly<Record<GameMasterNpcId, NpcProfile>> = {
       'Sells nothing and gives no weapons. Unless the facts say more, does not know why the mine is silent and asks nobody to go there.',
   },
   fisherman: {
-    name: 'the fisherman',
+    name: 'Selmik, the fisherman',
     voice: 'Quiet and patient, whispers so as not to scare the fish. Often starts with "Shh."',
     knowledge:
       'Fishes from the pier of Mirror Lake all day and hears everything that carries over water.',

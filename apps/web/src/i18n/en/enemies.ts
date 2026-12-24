@@ -11,9 +11,8 @@ const KINDS: Readonly<Record<EnemyKind, { readonly one: string; readonly many: s
   cyclops: { one: 'cyclops', many: 'cyclopes' },
 };
 
-/** In a sentence: "the goblin", "crab 2". */
-const inText = ({ kind, number }: NamedEnemy): string =>
-  number === null ? `the ${KINDS[kind].one}` : `${KINDS[kind].one} ${number}`;
+/** In a sentence: "Klakmor", "the ghost". */
+const inText = ({ kind, name }: NamedEnemy): string => name ?? `the ${KINDS[kind].one}`;
 
 /** "the goblin", "2 crabs", "a skull and 2 bats". */
 const group = (counts: readonly EnemyCount[]): string =>
@@ -24,11 +23,10 @@ const group = (counts: readonly EnemyCount[]): string =>
     })
     .join(' and ');
 
-/** What the enemies are called: the engine knows only their ids and kinds. */
+/** What is said of the enemies: the engine knows only their ids and kinds. */
 export const enemies = {
-  /** On a card: "Goblin", or "Crab 2" when there are more of its kind in the fight. */
-  name: ({ kind, number }: NamedEnemy): string =>
-    capitalized(number === null ? KINDS[kind].one : `${KINDS[kind].one} ${number}`),
+  /** On a card: "Klakmor", or "Ghost" for one without a name. */
+  name: ({ kind, name }: NamedEnemy): string => name ?? capitalized(KINDS[kind].one),
   group,
   fightWith: (counts: readonly EnemyCount[]): string => `Fight with ${group(counts)}`,
   ambush: (counts: readonly EnemyCount[]): string =>

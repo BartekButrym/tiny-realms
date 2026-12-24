@@ -55,7 +55,7 @@ describe('the Polish texts', () => {
   it('are translated, all but names and signs', () => {
     const english = new Map(leaves(en).map(({ path, text }) => [path, text]));
     const same = POLISH.filter(({ path, text }) => english.get(path) === text);
-    const names = ['Mira', 'Goblin', 'Tiny Realms', 'W A S D', 'Shift', 'Esc'];
+    const names = ['Mira', 'Tiny Realms', 'W A S D', 'Shift', 'Esc'];
     const signs = /^(?:[A-Z?]|\d–\d)$/;
     expect(same.filter(({ text }) => !names.includes(text) && !signs.test(text))).toEqual([]);
   });
@@ -83,16 +83,18 @@ describe('the Polish texts', () => {
 
   it('put the enemies in the right case', () => {
     const { enemies } = pl;
-    const one = (kind: EnemyKind) => ({ kind, number: null });
-    const second = { kind: 'crab', number: 2 } as const;
+    const nameless = (kind: EnemyKind) => ({ kind, name: null });
+    const crab = { kind: 'crab', name: 'Klakmor' } as const;
     const mixed = [
       { kind: 'skull', count: 1 },
       { kind: 'bat', count: 2 },
     ] as const;
-    expect(enemies.name(second)).toBe('Krab 2');
-    expect(enemies.attack(second)).toBe('Zaatakuj kraba 2');
-    expect(enemies.attack(one('skull'))).toBe('Zaatakuj czaszkę');
-    expect(enemies.attacksMira(second)).toBe('Krab 2 atakuje Mirę');
+    expect(enemies.name(crab)).toBe('Klakmor');
+    expect(enemies.name(nameless('ghost'))).toBe('Duch');
+    expect(enemies.attack(crab)).toBe('Zaatakuj Klakmora');
+    expect(enemies.attack({ kind: 'bat', name: 'Skrimla' })).toBe('Zaatakuj Skrimlę');
+    expect(enemies.attack(nameless('skull'))).toBe('Zaatakuj czaszkę');
+    expect(enemies.attacksMira(crab)).toBe('Klakmor atakuje Mirę');
     expect(enemies.group(mixed)).toBe('czaszka i 2 nietoperze');
     expect(enemies.fightWith(mixed)).toBe('Walka z czaszką i 2 nietoperzami');
     expect(enemies.ambush(mixed)).toBe('Atakują cię czaszka i 2 nietoperze!');

@@ -4,7 +4,7 @@ import { getInteractable, objectName } from '../game/interactables';
 import { useTexts } from '../i18n/texts';
 import { isBusy, useGameStore } from '../store/gameStore';
 
-/** "E — Talk · Ranger", or "E — Attack · 2 crabs": shown while something is in range and nothing is open. */
+/** "E — Talk · Tarmen the Ranger", or "E — Attack · 2 crabs": shown while something is in range and nothing is open. */
 export function InteractionPrompt() {
   const nearbyId = useGameStore((state) => state.nearbyInteractableId);
   const encounterId = useGameStore((state) => state.nearbyEncounterId);

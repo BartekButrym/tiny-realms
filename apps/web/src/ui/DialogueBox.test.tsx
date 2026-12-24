@@ -30,7 +30,7 @@ describe('InteractionPrompt', () => {
     const prompt = screen.getByTestId('interaction-prompt');
     expect(prompt).toHaveTextContent('E');
     expect(prompt).toHaveTextContent('Talk');
-    expect(prompt).toHaveTextContent('Ranger');
+    expect(prompt).toHaveTextContent('Tarmen the Ranger');
   });
 
   it('hides while a dialogue is open', () => {
@@ -52,7 +52,7 @@ describe('DialogueBox', () => {
   it('shows the speaker, the current line and the progress', () => {
     render(<DialogueBox />);
     const lines = openDialogue('ranger');
-    const dialog = screen.getByRole('dialog', { name: 'Ranger' });
+    const dialog = screen.getByRole('dialog', { name: 'Tarmen the Ranger' });
     expect(dialog).toHaveTextContent(lines[0].text);
     expect(dialog).toHaveTextContent(`1 / ${lines.length}`);
   });
@@ -105,7 +105,7 @@ describe('DialogueBox', () => {
         },
       }),
     );
-    const dialog = screen.getByRole('dialog', { name: 'Ranger' });
+    const dialog = screen.getByRole('dialog', { name: 'Tarmen the Ranger' });
     expect(dialog).toHaveTextContent('The Game Master is thinking…');
     fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
     // Without a pending request the static conversation is shown at once.
@@ -123,8 +123,12 @@ describe('DialogueBox', () => {
         }),
       );
     say(true);
-    expect(screen.getByRole('dialog', { name: 'Ranger' })).toHaveTextContent('Game Master');
+    expect(screen.getByRole('dialog', { name: 'Tarmen the Ranger' })).toHaveTextContent(
+      'Game Master',
+    );
     say();
-    expect(screen.getByRole('dialog', { name: 'Ranger' })).not.toHaveTextContent('Game Master');
+    expect(screen.getByRole('dialog', { name: 'Tarmen the Ranger' })).not.toHaveTextContent(
+      'Game Master',
+    );
   });
 });

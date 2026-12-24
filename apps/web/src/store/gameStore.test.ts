@@ -285,7 +285,7 @@ describe('useGameStore with the engine', () => {
     // The combat panel replaces the conversation.
     expect(game().dialogue).toBeNull();
     expect(game().combatNote).toContain('The goblin catches you red-handed. Fight!');
-    expect(choiceLabels()).toEqual(['Attack the goblin', 'Flee']);
+    expect(choiceLabels()).toEqual(['Attack Snibrik', 'Flee']);
     game().closeDialogue();
     game().advanceDialogue();
     expect(game().rules.combat).not.toBeNull();
@@ -392,7 +392,7 @@ describe('useGameStore dice panel', () => {
     expect(game().pendingRolls.map((roll) => roll.title)).toEqual([
       'Your attack',
       'Damage',
-      "Goblin's attack",
+      "Snibrik's attack",
     ]);
     expect(game().rollPhase).toBe('rolling');
   });
@@ -405,7 +405,7 @@ describe('useGameStore dice panel', () => {
     expect(game().pendingRolls[0]).toBe(first);
     game().interact();
     expect(game().rollPhase).toBe('rolling');
-    expect(game().pendingRolls.map((roll) => roll.title)).toEqual(['Damage', "Goblin's attack"]);
+    expect(game().pendingRolls.map((roll) => roll.title)).toEqual(['Damage', "Snibrik's attack"]);
   });
 
   it('holds the HUD state and the log back until the rolls have been seen', () => {

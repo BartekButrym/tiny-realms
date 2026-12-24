@@ -41,12 +41,12 @@ export const labels = {
   } satisfies Record<CheckOutcome, string>,
   /** The narrator is titled with the name of the object. */
   speakers: {
-    ranger: 'Ranger',
-    goblin: 'Goblin',
-    elder: 'Village elder',
-    innkeeper: 'Innkeeper',
-    blacksmith: 'Blacksmith',
-    fisherman: 'Fisherman',
+    ranger: 'Tarmen the Ranger',
+    goblin: 'Snibrik the Goblin',
+    elder: 'Ormuld the Elder',
+    innkeeper: 'Belda the Innkeeper',
+    blacksmith: 'Brumdar the Blacksmith',
+    fisherman: 'Selmik the Fisherman',
     mira: 'Mira',
     ghost: 'Ghost',
   } satisfies Record<Exclude<DialogueSpeaker, 'narrator'>, string>,

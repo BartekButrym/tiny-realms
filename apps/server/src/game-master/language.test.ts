@@ -26,10 +26,10 @@ describe('a prompt in Polish', () => {
 
   it('says in which gender the character speaks', () => {
     expect(systemPrompt('innkeeper', 'pl')).toContain(
-      '"Karczmarka" and speaks of itself in the feminine',
+      '"Karczmarka Belda" and speaks of itself in the feminine',
     );
     expect(systemPrompt('blacksmith', 'pl')).toContain(
-      '"Kowal" and speaks of itself in the masculine',
+      '"Kowal Brumdar" and speaks of itself in the masculine',
     );
     expect(remarkSystemPrompt('pl')).toContain('"Mira" and speaks of itself in the feminine');
   });

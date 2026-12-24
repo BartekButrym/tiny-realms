@@ -340,6 +340,16 @@ Master works only in a local copy.
 **Music:** the theme of unknown origin was replaced by one composed for the game from CC0 samples (168 s, ending in
 silence, so that the gap of a streamed loop is not heard). Its scripts are in `assets/music/`, which git ignores.
 
+## After stage 17 — names for everybody
+
+**Status:** done, 2026-12-24. The names were approved by the user.
+
+**Built:** a made-up name for five villagers and 21 enemies instead of "Crab 1" and "Crab 2", in both languages, over
+the heads of all enemies in a fight, and known to the AI Game Master. Architecture decisions 152 and 153. No change of
+the engine or the save.
+
+**Notes:** a new enemy needs a name in `enemyNames.ts`; a test asks for it.
+
 ## Later
 
 Ideas outside the expansion: music of its own for the village, the fights and the finale; more to spend coins on;

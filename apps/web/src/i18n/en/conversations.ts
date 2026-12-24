@@ -256,7 +256,7 @@ export const conversations = {
     buried: {
       narrator:
         'You press the medallion into the soft earth. For a moment you can read the name on the cross.',
-      ghost: 'Mine. My name… I remember. Thank you, stranger. I can sleep now.',
+      ghost: 'Mine. My name… Elmoren. I remember. Thank you, stranger. I can sleep now.',
     },
     quiet: 'The graveyard is quiet.',
     restWell: 'Rest well.',

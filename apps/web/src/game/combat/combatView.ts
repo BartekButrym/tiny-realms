@@ -99,10 +99,10 @@ export function combatantCards(
   };
 }
 
-/** Whether an enemy needs its name over its head: it still stands, and fights beside others. */
+/** Whether an enemy shows its name over its head: it has one, and still stands in this fight. */
 export function isNamedInFight(state: GameState, id: EnemyId): boolean {
   const enemies = state.combat?.enemies ?? [];
-  return enemies.length > 1 && enemies.includes(id) && isEnemyStanding(state, id);
+  return enemies.includes(id) && enemyInfo(id).name !== null && isEnemyStanding(state, id);
 }
 
 /** Everybody in the order they act in a round (docs/EXPANSION.md, section 11). */

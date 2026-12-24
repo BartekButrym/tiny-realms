@@ -33,7 +33,7 @@ describe('describeEvent', () => {
       },
     };
     expect(describeEvent(event)).toBe(
-      'You attack: d20 20 +2 = 22 against AC 12 — critical hit! Damage: 2d6 3+5 +2 = 10. Goblin: 0/9 HP.',
+      'You attack: d20 20 +2 = 22 against AC 12 — critical hit! Damage: 2d6 3+5 +2 = 10. Snibrik: 0/9 HP.',
     );
   });
 
@@ -49,7 +49,7 @@ describe('describeEvent', () => {
         targetHp: { current: 20, max: 20 },
       },
     };
-    expect(describeEvent(event)).toBe('The goblin attacks: d20 5 +3 = 8 against AC 12 — miss.');
+    expect(describeEvent(event)).toBe('Snibrik attacks: d20 5 +3 = 8 against AC 12 — miss.');
   });
 
   it('tells who attacks, falls and is left', () => {
@@ -68,8 +68,8 @@ describe('describeEvent', () => {
       ]),
     ).toEqual([
       'A skull and 2 bats attack you!',
-      'Bat 2 falls, defeated.',
-      'The skull falls, defeated.',
+      'Kirrap falls, defeated.',
+      'Kostrag falls, defeated.',
       'The fight is won.',
     ]);
   });
@@ -180,10 +180,10 @@ const attackOf = (attackerId: string, targetId: string, hit: boolean): GameEvent
 describe('a fight with Mira', () => {
   it('tells who strikes at whom', () => {
     expect(describeEvent(attackOf('mira', 'lake_crab_1', true))).toBe(
-      'Mira attacks: d20 15 +2 = 17 against AC 11 — hit. Damage: d6 4 = 4. Crab 1: 3/14 HP.',
+      'Mira attacks: d20 15 +2 = 17 against AC 11 — hit. Damage: d6 4 = 4. Klakmor: 3/14 HP.',
     );
     expect(describeEvent(attackOf('lake_crab_1', 'mira', false))).toBe(
-      'Crab 1 attacks Mira: d20 3 +2 = 5 against AC 11 — miss.',
+      'Klakmor attacks Mira: d20 3 +2 = 5 against AC 11 — miss.',
     );
   });
 

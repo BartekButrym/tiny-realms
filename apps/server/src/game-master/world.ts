@@ -132,7 +132,8 @@ export const QUEST_TEXTS: { readonly [Id in GameMasterQuestId]: QuestText<Id> } 
       },
       bury_medallion: {
         attempt: "bury the ghost's medallion in its grave",
-        done: "buried the ghost's medallion in its grave",
+        // Only now does the ghost know its name.
+        done: "buried the ghost's medallion in its grave, and the ghost remembered its name, Elmoren",
       },
       fight_ghost: { attempt: 'fight the ghost', done: 'fought the ghost' },
     },

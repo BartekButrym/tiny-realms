@@ -134,7 +134,7 @@ describe('GDD 14: goblin → fight → amulet → back to the ranger', () => {
     await choose('Draw your sword');
     // The fight belongs to the engine and the combat panel, not to the Game Master.
     expect(game().dialogue).toBeNull();
-    expect(choiceLabels()).toEqual(['Attack the goblin', 'Flee']);
+    expect(choiceLabels()).toEqual(['Attack Snibrik', 'Flee']);
 
     // Two hits of 6 + 2 against 9 HP; the goblin misses once in between.
     await choose('Attack', [d20(18), d6(6), d20(2)]);

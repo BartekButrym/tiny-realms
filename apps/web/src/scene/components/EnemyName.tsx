@@ -9,8 +9,8 @@ import { useGameStore } from '../../store/gameStore';
 const GAP = 0.25;
 
 /**
- * "Bat 2" over an enemy that fights beside others, as on its card in the combat panel: which of the
- * bats is which. `height` is that of the model.
+ * "Zifrik" over an enemy in a fight, as on its card in the combat panel: which of the bats is which.
+ * `height` is that of the model.
  */
 export function EnemyName({ id, height }: { readonly id: EnemyId; readonly height: number }) {
   const shown = useGameStore((state) => isNamedInFight(state.shownRules, id));

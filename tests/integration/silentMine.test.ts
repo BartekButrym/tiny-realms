@@ -42,9 +42,9 @@ async function accept() {
 }
 
 async function winFight() {
-  await choose('Attack the cyclops', [...KILL, MISS, MISS]);
-  await choose('Attack skull 1', [...KILL, MISS]);
-  await choose('Attack skull 2', KILL);
+  await choose('Attack Ombrug', [...KILL, MISS, MISS]);
+  await choose('Attack Kranok', [...KILL, MISS]);
+  await choose('Attack Dentrag', KILL);
   expect(game().combatResult).toBe('victory');
   await choose('Continue');
 }

@@ -76,11 +76,11 @@ describe('DiceRollPanel', () => {
       .map((roll, id) => ({ ...roll, id }));
     act(() => useGameStore.setState({ pendingRolls, rollPhase: 'rolling' }));
     act(() => vi.advanceTimersByTime(ROLL_ANIMATION_MS));
-    expect(screen.getByRole('dialog', { name: "Crab 1's attack" })).toHaveTextContent('Miss');
+    expect(screen.getByRole('dialog', { name: "Klakmor's attack" })).toHaveTextContent('Miss');
     act(() => vi.advanceTimersByTime(NEXT_ROLL_MS));
     act(() => vi.advanceTimersByTime(ROLL_ANIMATION_MS));
     act(() => vi.advanceTimersByTime(NEXT_ROLL_MS * 5));
-    expect(screen.getByRole('dialog', { name: "Crab 2's attack" })).toHaveTextContent('Miss');
+    expect(screen.getByRole('dialog', { name: "Skorpin's attack" })).toHaveTextContent('Miss');
   });
 
   it('shows the face, the sum and the verdict when the animation ends', () => {
@@ -100,7 +100,7 @@ describe('DiceRollPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Show result/ }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Success');
     fireEvent.click(screen.getByRole('button', { name: /Next roll/ }));
-    expect(screen.getByRole('dialog', { name: "Goblin's attack" })).toHaveTextContent(
+    expect(screen.getByRole('dialog', { name: "Snibrik's attack" })).toHaveTextContent(
       'against AC 12',
     );
     act(() => vi.advanceTimersByTime(ROLL_ANIMATION_MS));
@@ -123,6 +123,6 @@ describe('DiceRollPanel', () => {
     queueRolls();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     act(() => useGameStore.getState().skipRolls());
-    expect(screen.getByRole('dialog', { name: 'Goblin' })).toHaveTextContent('Grr.');
+    expect(screen.getByRole('dialog', { name: 'Snibrik the Goblin' })).toHaveTextContent('Grr.');
   });
 });

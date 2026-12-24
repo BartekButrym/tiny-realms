@@ -7,28 +7,28 @@ import {
 } from '@tiny-realms/engine';
 import { texts } from '../../i18n/texts';
 import type { EnemyCount, NamedEnemy } from '../../i18n/types';
+import { ENEMY_NAMES } from './enemyNames';
 
-/** Every enemy with its number, when there are more of its kind in the fight. */
+/** Every enemy with its name, if it has one. */
 const ENEMIES: ReadonlyMap<EnemyId, NamedEnemy> = new Map(
   Object.values(ENCOUNTERS).flatMap(({ enemies }) =>
-    enemies.map(({ id, kind }): [EnemyId, NamedEnemy] => {
-      const alike = enemies.filter((enemy) => enemy.kind === kind);
-      const number = alike.length === 1 ? null : alike.findIndex((enemy) => enemy.id === id) + 1;
-      return [id, { kind, number }];
-    }),
+    enemies.map(({ id, kind }): [EnemyId, NamedEnemy] => [
+      id,
+      { kind, name: ENEMY_NAMES[id] ?? null },
+    ]),
   ),
 );
 
 export function enemyInfo(id: EnemyId): NamedEnemy {
   const enemy = ENEMIES.get(id);
-  if (!enemy) throw new Error(`Enemy "${id}" has no name`);
+  if (!enemy) throw new Error(`Unknown enemy "${id}"`);
   return enemy;
 }
 
 /** Whether an id in a fight is that of an enemy, and not of the hero or of Mira. */
 export const isEnemyId = (id: string): boolean => ENEMIES.has(id);
 
-/** Anybody in a fight, as on a card: "You", "Mira", "Goblin", "Crab 2". */
+/** Anybody in a fight, as on a card: "You", "Mira", "Klakmor", "Ghost". */
 export function fighterName(id: string): string {
   const { labels, enemies } = texts();
   if (id === HERO_ID) return labels.you;

@@ -33,12 +33,12 @@ const ENGLISH_REGIONS: Readonly<Record<GameMasterRegionId, string>> = {
 export const POLISH_NPCS: Readonly<
   Record<GameMasterNpcId, { readonly name: string; readonly gender: 'masculine' | 'feminine' }>
 > = {
-  ranger: { name: 'Strażnik lasu', gender: 'masculine' },
-  goblin: { name: 'Goblin', gender: 'masculine' },
-  elder: { name: 'Starosta', gender: 'masculine' },
-  innkeeper: { name: 'Karczmarka', gender: 'feminine' },
-  blacksmith: { name: 'Kowal', gender: 'masculine' },
-  fisherman: { name: 'Rybak', gender: 'masculine' },
+  ranger: { name: 'Strażnik Tarmen', gender: 'masculine' },
+  goblin: { name: 'Goblin Snibrik', gender: 'masculine' },
+  elder: { name: 'Starosta Ormuld', gender: 'masculine' },
+  innkeeper: { name: 'Karczmarka Belda', gender: 'feminine' },
+  blacksmith: { name: 'Kowal Brumdar', gender: 'masculine' },
+  fisherman: { name: 'Rybak Selmik', gender: 'masculine' },
   ghost: { name: 'Duch', gender: 'masculine' },
   mira: { name: 'Mira', gender: 'feminine' },
 };
@@ -76,7 +76,7 @@ export function languageRules(npcId: GameMasterNpcId, language: Language): strin
 - These instructions and the facts are in English, but every word the player reads must be natural, correct Polish. Only speaker, emotion and action stay exactly as given.
 - Address the hero as "ty". Polish past tense and adjectives show a gender: never use them for the hero, neither when speaking to them nor in their own replies. Not "zrobiłeś", "zrobiłaś", "jesteś gotowy", "znalazłem"; instead "udało ci się", "masz to za sobą", "to moja sprawka", or the present and future tense. Never "wędrowcze", "przyjacielu", "panie" or "pani".
 - The character is called "${name}" and speaks of itself in the ${gender} (${gender === 'feminine' ? FEMININE : MASCULINE}).
-- Names, to be declined as Polish needs: ${PLACES}; the ranger = strażnik lasu, the village elder = starosta, the innkeeper = karczmarka, the blacksmith = kowal, the fisherman = rybak; coins = monety, HP = PW.`,
+- Names, to be declined as Polish needs: ${PLACES}; the ranger = strażnik lasu, the village elder = starosta, the innkeeper = karczmarka, the blacksmith = kowal, the fisherman = rybak; names of people stay, with Polish endings; coins = monety, HP = PW.`,
   ];
 }
 

@@ -683,6 +683,14 @@ on the fly, so there is no separate package build step.
 151. **Published by GitHub Actions** (`.github/workflows/pages.yml`) after every push to `main`, and only when
     `npm run check` passes. The AI stays local, because a key in a static page could be read by anybody.
 
+## Names of the characters
+
+152. **Enemies have names of their own** (`game/combat/enemyNames.ts`), by id and the same in every language;
+    `i18n/pl/enemies.ts` declines them by their ending. The kind stays in titles of fights and in quests. The ghost has
+    none: it says its name, Elmoren, only after its medallion is buried, and the AI is told it only then.
+153. **Villagers are called by role and name** (`speakers` and `places.objects`), as quests speak of their role. The
+    server repeats the names in `profiles.ts`, `prompt.ts` and `language.ts`; the contract test compares the Polish ones.
+
 ## Tools
 
 - TypeScript **6.0** (strict, `noUncheckedIndexedAccess`). Version 7.x is not supported by

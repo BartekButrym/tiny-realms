@@ -1,7 +1,7 @@
 import type { EnemyKind } from '@tiny-realms/engine';
 
-/** An enemy in a fight, with a number when there are more of its kind: "Crab 2". */
-export type NamedEnemy = { readonly kind: EnemyKind; readonly number: number | null };
+/** An enemy with its own name, or null for one that is only called by its kind: "Klakmor", "Ghost". */
+export type NamedEnemy = { readonly kind: EnemyKind; readonly name: string | null };
 
 /** How many of a kind: "2 crabs". */
 export type EnemyCount = { readonly kind: EnemyKind; readonly count: number };

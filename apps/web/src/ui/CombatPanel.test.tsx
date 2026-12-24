@@ -39,12 +39,12 @@ describe('CombatPanel', () => {
       'aria-valuenow',
       '20',
     );
-    expect(screen.getByRole('meter', { name: 'Hit points: Goblin' })).toHaveAttribute(
+    expect(screen.getByRole('meter', { name: 'Hit points: Snibrik' })).toHaveAttribute(
       'aria-valuenow',
       '9',
     );
     expect(screen.getByRole('button', { name: /Attack/ })).toHaveTextContent(
-      '1Attack the goblind20 +2 · damage d6 +2',
+      '1Attack Snibrikd20 +2 · damage d6 +2',
     );
     expect(screen.getByRole('button', { name: /Flee/ })).toHaveTextContent('FFleeDexterity, DC 10');
   });
@@ -82,8 +82,8 @@ describe('CombatPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Attack/ }));
     act(() => useGameStore.getState().skipRolls());
     const panel = screen.getByRole('dialog', { name: 'Victory!' });
-    expect(panel).toHaveTextContent('The goblin falls, defeated.');
-    expect(screen.getByRole('meter', { name: 'Hit points: Goblin' })).toHaveAttribute(
+    expect(panel).toHaveTextContent('Snibrik falls, defeated.');
+    expect(screen.getByRole('meter', { name: 'Hit points: Snibrik' })).toHaveAttribute(
       'aria-valuenow',
       '0',
     );
@@ -99,7 +99,7 @@ describe('CombatPanel', () => {
         .getAllByRole('listitem')
         .map((entry) => entry.textContent);
     expect(screen.getByRole('dialog', { name: 'Fight with 2 crabs' })).toBeInTheDocument();
-    expect(order()).toEqual(['You', 'Crab 1', 'Crab 2']);
+    expect(order()).toEqual(['You', 'Klakmor', 'Skorpin']);
     expect(screen.getByText('You', { selector: '[aria-current=step]' })).toBeInTheDocument();
     const rng = rngForRolls([
       { sides: 20, value: 15 },
@@ -107,15 +107,15 @@ describe('CombatPanel', () => {
       { sides: 20, value: 2 },
     ]);
     act(() => useGameStore.setState({ rng }));
-    fireEvent.click(screen.getByRole('button', { name: /Attack crab 2/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Attack Skorpin/ }));
     act(() => useGameStore.getState().skipRolls());
     const hp = (name: string) => screen.getByRole('meter', { name: `Hit points: ${name}` });
-    expect(hp('Crab 1')).toHaveAttribute('aria-valuenow', '7');
-    expect(hp('Crab 2')).toHaveAttribute('aria-valuenow', '0');
+    expect(hp('Klakmor')).toHaveAttribute('aria-valuenow', '7');
+    expect(hp('Skorpin')).toHaveAttribute('aria-valuenow', '0');
     // The fight goes on with the one that is left.
-    expect(screen.getByRole('dialog')).toHaveTextContent('Crab 2 falls, defeated.');
-    expect(screen.queryByRole('button', { name: /Attack crab 2/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Attack crab 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Skorpin falls, defeated.');
+    expect(screen.queryByRole('button', { name: /Attack Skorpin/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Attack Klakmor/ })).toBeInTheDocument();
   });
 
   it('takes the dialogue’s place', () => {
@@ -159,7 +159,7 @@ describe("Mira's turn on the combat panel", () => {
     expect(panel).toHaveTextContent('Round 1 · Your turn');
     expect(screen.queryByRole('button', { name: /Guard/ })).not.toBeInTheDocument();
     scripted([20, 2]);
-    click(/Attack crab 1/);
+    click(/Attack Klakmor/);
     expect(panel).toBeTruthy();
     expect(screen.getByRole('dialog')).toHaveTextContent("Round 1 · Mira's turn");
     expect(screen.queryByRole('button', { name: /Flee/ })).not.toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("Mira's turn on the combat panel", () => {
 
   it('heals from the panel, and cannot at full health', () => {
     scripted([20, 2]);
-    click(/Attack crab 1/);
+    click(/Attack Klakmor/);
     scripted([20, 20], [6, 6], [6, 6], [2, 2], [20, 2], [2, 2], [20, 2]);
     click(/Heal/);
     expect(screen.getByRole('meter', { name: 'Hit points: You' })).toHaveAttribute(
@@ -177,7 +177,7 @@ describe("Mira's turn on the combat panel", () => {
       '22',
     );
     scripted([20, 2]);
-    click(/Attack crab 1/);
+    click(/Attack Klakmor/);
     expect(screen.getByRole('button', { name: /Heal/ })).toBeDisabled();
   });
 });

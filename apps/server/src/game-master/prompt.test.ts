@@ -55,6 +55,18 @@ describe('buildTurnPrompt', () => {
     expect(prompt).toContain('Mira the healer walks with the hero.');
   });
 
+  it('knows the name of the ghost only once its medallion is buried', () => {
+    const prompt = (approach: 'bury_medallion' | 'comfort_ghost' | null) => {
+      const status = approach === null ? 'active' : 'ready_to_turn_in';
+      const quests = [questFact({ questId: 'fen_lights', status, approach })];
+      const request = turnRequest({ npcId: 'mira', context: startContext({ quests }) });
+      return `${systemPrompt('mira', 'en')}\n${buildTurnPrompt(request)}`;
+    };
+    expect(prompt('bury_medallion')).toContain('Elmoren');
+    expect(prompt('comfort_ghost')).not.toContain('Elmoren');
+    expect(prompt(null)).not.toContain('Elmoren');
+  });
+
   it('tells Mira where she is, and the others only that she is there', () => {
     const facts = (npcId: 'mira' | 'elder', companion: 'following' | 'waiting') =>
       buildTurnPrompt(turnRequest({ npcId, context: startContext({ companion }) }));

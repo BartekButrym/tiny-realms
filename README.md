@@ -271,7 +271,7 @@ advice, nothing is locked. The last quest ends the story, but you can keep explo
 Directions follow the screen, not the world axes. Two keys at once move diagonally at the same
 speed.
 
-When an object is in range, a hint such as `E Talk · Ranger` appears at the bottom of the screen
+When an object is in range, a hint such as `E Talk · Tarmen the Ranger` appears at the bottom of the screen
 and a ring lights up under the object. The hero stands still during a dialogue.
 
 ### Dice, combat and the HUD

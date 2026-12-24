@@ -57,7 +57,7 @@ describe('rollsFromEvents', () => {
       die: 'd6',
       dice: [3, 5],
       total: 10,
-      verdict: 'Goblin: 0/9 HP',
+      verdict: 'Snibrik: 0/9 HP',
     });
   });
 
@@ -75,12 +75,12 @@ describe('rollsFromEvents', () => {
     };
     const [attack, damage] = rollsFromEvents([event]);
     expect(attack).toMatchObject({
-      title: "Goblin's attack",
+      title: "Snibrik's attack",
       modifiers: [{ label: 'attack bonus', value: 3 }],
       tone: 'failure',
       strike: { attacker: 'goblin', target: 'player', hit: true },
     });
-    expect(damage).toMatchObject({ title: "Goblin's damage", verdict: 'You: 17/20 HP' });
+    expect(damage).toMatchObject({ title: "Snibrik's damage", verdict: 'You: 17/20 HP' });
   });
 
   it('names each enemy, and moves on by itself only through the rolls of several', () => {
@@ -97,8 +97,8 @@ describe('rollsFromEvents', () => {
     });
     const both = rollsFromEvents([attackBy('lake_crab_1'), attackBy('lake_crab_2')]);
     expect(both.map(({ title, movesOn }) => [title, movesOn])).toEqual([
-      ["Crab 1's attack", true],
-      ["Crab 2's attack", true],
+      ["Klakmor's attack", true],
+      ["Skorpin's attack", true],
     ]);
     expect(rollsFromEvents([attackBy('goblin')])[0]).not.toHaveProperty('movesOn');
   });
@@ -198,13 +198,13 @@ describe('the attacks of a fight with Mira', () => {
       tone: 'success',
       strike: { attacker: 'mira', target: 'lake_crab_1', hit: true },
     });
-    expect(damage).toMatchObject({ title: "Mira's damage", verdict: 'Crab 1: 3/14 HP' });
+    expect(damage).toMatchObject({ title: "Mira's damage", verdict: 'Klakmor: 3/14 HP' });
   });
 
   it('says when an enemy goes for her', () => {
     const [attack, damage] = rollsFromEvents([attackOf('lake_crab_1', 'mira', true)]);
     expect(attack).toMatchObject({
-      title: "Crab 1's attack",
+      title: "Klakmor's attack",
       stake: 'on Mira, against AC 11',
       tone: 'failure',
     });

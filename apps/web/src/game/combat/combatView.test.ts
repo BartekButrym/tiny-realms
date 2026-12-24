@@ -30,7 +30,7 @@ describe('combatChoices', () => {
     expect(combatChoices(goblin, null)).toEqual([
       {
         key: '1',
-        label: 'Attack the goblin',
+        label: 'Attack Snibrik',
         detail: 'd20 +2 · damage d6 +2',
         available: true,
         effect: { type: 'action', action: { type: 'attack', targetId: 'goblin' } },
@@ -49,13 +49,13 @@ describe('combatChoices', () => {
     const keys = (state: GameState) =>
       combatChoices(state, null).map(({ key, label, available }) => [key, label, available]);
     expect(keys(crabs)).toEqual([
-      ['1', 'Attack crab 1', true],
-      ['2', 'Attack crab 2', true],
+      ['1', 'Attack Klakmor', true],
+      ['2', 'Attack Skorpin', true],
       ['F', 'Flee', true],
     ]);
     expect(keys(withEnemyHp(crabs, 'lake_crab_1', 0))).toEqual([
-      ['1', 'Attack crab 1', false],
-      ['2', 'Attack crab 2', true],
+      ['1', 'Attack Klakmor', false],
+      ['2', 'Attack Skorpin', true],
       ['F', 'Flee', true],
     ]);
   });
@@ -78,11 +78,12 @@ describe('combatChoices', () => {
 });
 
 describe('isNamedInFight', () => {
-  it('names the standing enemies of a group, and nobody who fights alone or not at all', () => {
+  it('names the enemies standing in the fight, but not the ghost, which has forgotten its name', () => {
     expect(isNamedInFight(crabs, 'lake_crab_2')).toBe(true);
     expect(isNamedInFight(withEnemyHp(crabs, 'lake_crab_2', 0), 'lake_crab_2')).toBe(false);
     expect(isNamedInFight(crabs, 'fen_bat_1')).toBe(false);
-    expect(isNamedInFight(goblin, 'goblin')).toBe(false);
+    expect(isNamedInFight(goblin, 'goblin')).toBe(true);
+    expect(isNamedInFight(fight('fen_ghost'), 'fen_ghost')).toBe(false);
     expect(isNamedInFight(start, 'lake_crab_1')).toBe(false);
   });
 });
@@ -91,18 +92,18 @@ describe('the sides of a fight', () => {
   it('shows the hero and every enemy with HP and armour class', () => {
     expect(combatantCards(goblin, combatOf(goblin))).toEqual({
       party: [{ id: 'player', name: 'You', hp: { current: 20, max: 20 }, armorClass: 12 }],
-      enemies: [{ id: 'goblin', name: 'Goblin', hp: { current: 9, max: 9 }, armorClass: 12 }],
+      enemies: [{ id: 'goblin', name: 'Snibrik', hp: { current: 9, max: 9 }, armorClass: 12 }],
     });
     const { enemies } = combatantCards(crabs, combatOf(crabs));
-    expect(enemies.map(({ name }) => name)).toEqual(['Crab 1', 'Crab 2']);
+    expect(enemies.map(({ name }) => name)).toEqual(['Klakmor', 'Skorpin']);
   });
 
   it('has the order of the turns, the fallen included', () => {
     const state = withEnemyHp(crabs, 'lake_crab_1', 0);
     expect(turnOrder(state, combatOf(state)).map(({ name, state: s }) => [name, s])).toEqual([
       ['You', 'now'],
-      ['Crab 1', 'down'],
-      ['Crab 2', 'waits'],
+      ['Klakmor', 'down'],
+      ['Skorpin', 'waits'],
     ]);
   });
 
@@ -135,15 +136,15 @@ describe('a fight with Mira', () => {
     expect(turnOrder(state, combatOf(state)).map(({ name, state: s }) => [name, s])).toEqual([
       ['You', 'waits'],
       ['Mira', 'now'],
-      ['Crab 1', 'waits'],
-      ['Crab 2', 'waits'],
+      ['Klakmor', 'waits'],
+      ['Skorpin', 'waits'],
     ]);
   });
 
   it('offers her attack, Guard and Heal with their dice, but no escape', () => {
     expect(options(mirasTurn(10))).toEqual([
-      ['1', 'Attack crab 1', true],
-      ['2', 'Attack crab 2', true],
+      ['1', 'Attack Klakmor', true],
+      ['2', 'Attack Skorpin', true],
       ['G', 'Guard', true],
       ['H', 'Heal', true],
     ]);
